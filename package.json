@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "docs": "vite build && node docs/live-spec/build.mjs"
   },
   "dependencies": {
     "@tiptap/extension-image": "^3.35.1",
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.1",
+    "marked": "^15.0.7",
     "vite": "^6.0.7"
   }
 }
