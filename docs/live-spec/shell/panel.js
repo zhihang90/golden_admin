@@ -48,9 +48,6 @@
   var mode = 'docked'
   var open = true
   var layingOut = false
-  var reviewEl = null
-  var reviewObserver = null
-  var mountObserver = null
   var layoutRaf = null
   var layoutTimer = null
   var mermaidReady = false
@@ -322,61 +319,19 @@
     if (target && target.id !== currentId) renderModule(target.id)
   }
 
-  /** 设备框左侧可用的最小边界：避开左栏菜单，以及展开中的评审状态面板 */
+  /** 设备框左侧可用的最小边界：避开左栏菜单 */
   function phoneLeftLimit(menuRight) {
-    var limit = menuRight + MIN_LEFT_GAP
-    var review = reviewEl || document.querySelector('[class*="left-[356px]"]')
-    if (review) {
-      var rect = review.getBoundingClientRect()
-      if (rect.width > 0) limit = Math.max(limit, rect.right + 16)
-    }
-    return limit
+    return menuRight + MIN_LEFT_GAP
   }
 
-  /** 评审状态面板会随路由重建、展开/收起，尺寸变化后重新计算文档宽度 */
-  function observeReviewPanel() {
-    if (!window.ResizeObserver) return
-    var review = document.querySelector('[class*="left-[356px]"]')
-    if (review === reviewEl) return
-    if (reviewObserver) {
-      reviewObserver.disconnect()
-      reviewObserver = null
-    }
-    reviewEl = review
-    if (!review) return
-    reviewObserver = new ResizeObserver(function () {
-      layout()
-    })
-    reviewObserver.observe(review)
-  }
-
-  /**
-   * 切路由后评审面板会被 React 重建，挂载时机晚于 hashchange。
-   * 合并到下一帧重算，并在 120ms 后补一次，避免只抓到旧布局。
-   */
   function scheduleLayout() {
-    observeReviewPanel()
     if (layoutRaf !== null) return
     layoutRaf = window.requestAnimationFrame(function () {
       layoutRaf = null
-      observeReviewPanel()
       layout()
       window.clearTimeout(layoutTimer)
-      layoutTimer = window.setTimeout(function () {
-        observeReviewPanel()
-        layout()
-      }, 120)
+      layoutTimer = window.setTimeout(layout, 120)
     })
-  }
-
-  /** 评审面板会随路由挂载/卸载，监听 DOM 增删后再重算 */
-  function watchReviewPanelMount() {
-    if (mountObserver || !window.MutationObserver) return
-    mountObserver = new MutationObserver(function () {
-      var review = document.querySelector('[class*="left-[356px]"]')
-      if (review !== reviewEl) scheduleLayout()
-    })
-    mountObserver.observe(document.body, { childList: true, subtree: true })
   }
 
   function setOpen(value) {
@@ -388,8 +343,8 @@
   }
 
   /**
-   * 停靠布局：左栏（340）与评审面板（240）固定不动，把设备框整体左移，
-   * 让出的宽度全部给需求文档。文档列上限 PANEL_MAX，超出部分在设备框两侧均分。
+   * 停靠布局：左栏菜单固定不动，把设备框整体左移，让出的宽度全部给需求文档。
+   * 文档列上限 PANEL_MAX，超出部分在设备框两侧均分。
    * 只改 doc.html 里的展示外壳，不进入原型源码。
    */
   function layout() {
@@ -446,21 +401,6 @@
     } finally {
       layingOut = false
     }
-  }
-
-  function whenFrameReady(callback, tries) {
-    var count = tries || 0
-    if (document.querySelector('[data-phone-frame]')) {
-      callback()
-      return
-    }
-    if (count > 360) {
-      callback()
-      return
-    }
-    window.requestAnimationFrame(function () {
-      whenFrameReady(callback, count + 1)
-    })
   }
 
   /**
@@ -663,12 +603,9 @@
           throw new Error('docs.json 没有模块')
         }
         buildShell(cssText)
-        whenFrameReady(function () {
-          layout()
-          syncFromLocation()
-          watchReviewPanelMount()
-          scheduleLayout()
-        })
+        layout()
+        syncFromLocation()
+        scheduleLayout()
       })
       .catch(function (error) {
         console.error('[spec] 需求文档加载失败', error)
