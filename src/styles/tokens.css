@@ -1,0 +1,164 @@
+/* ============================================================
+   设计 Token
+   - 所有组件与页面只消费这里的变量，不直接写十六进制色值
+   - 多端复用：小程序 / H5 可复制本文件的颜色、字号、圆角部分
+   ============================================================ */
+:root {
+  /* 品牌 - 微信商户平台绿 */
+  --color-primary: #07c160;
+  --color-primary-hover: #06ad56;
+  --color-primary-active: #058a45;
+  --color-primary-soft: rgba(7, 193, 96, 0.10);
+
+  /* 语义色 */
+  --color-success: #00b42a;
+  --color-success-soft: rgba(0, 180, 42, 0.10);
+  --color-warning: #ff7d00;
+  --color-warning-soft: rgba(255, 125, 0, 0.12);
+  --color-danger: #f53f3f;
+  --color-danger-hover: #f76560;
+  --color-danger-soft: rgba(245, 63, 63, 0.12);
+  --color-info: #3491fa;
+  --color-info-soft: rgba(52, 145, 250, 0.14);
+
+  /* 文本 */
+  --text-main: #2c3039;
+  --text-secondary: #4e5969;
+  --text-muted: #86909c;
+  --text-disabled: #c9cdd4;
+  --text-inverse: #ffffff;
+
+  /* 背景 */
+  --bg-page: #f7f8fa;
+  --bg-card: #ffffff;
+  --bg-muted: #f7f8fa;
+  --bg-hover: #f5f6f8;
+  --bg-hover-strong: #eef0f3;
+  --bg-table-head: #f7f8fa;
+  --bg-sidebar: #ffffff;
+  --bg-sidebar-hover: #f2f3f5;
+  --bg-sidebar-active: var(--color-primary-soft);
+
+  /* 侧边栏语义 token（浅/深主题分别覆盖） */
+  --sidebar-border: var(--border-light);
+  --sidebar-title-text: var(--text-muted);
+  --sidebar-text: var(--text-secondary);
+  --sidebar-text-hover: var(--text-main);
+  --sidebar-active-text: var(--color-primary);
+  --sidebar-active-bar: var(--color-primary);
+  --sidebar-active-bg: var(--color-primary-soft);
+  --sidebar-disabled: var(--text-disabled);
+  --sidebar-icon-bg: var(--bg-muted);
+  --sidebar-icon-text: var(--text-secondary);
+  --sidebar-icon-active-bg: var(--color-primary);
+  --sidebar-icon-active-text: var(--text-inverse);
+  --sidebar-badge-bg: var(--bg-muted);
+  --sidebar-badge-text: var(--text-muted);
+
+  /* 边框 */
+  --border-color: #e5e6eb;
+  --border-light: #f2f3f5;
+  --border-lighter: #f7f8fa;
+
+  /* 间距 */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+
+  /* 字号 */
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-20: 20px;
+  --fs-24: 24px;
+
+  /* 圆角 - 更友好的胶囊感 */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-full: 999px;
+
+  /* 阴影 - 更轻、更干净 */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+  /* 布局尺寸 */
+  --topbar-height: 60px;
+  --sidebar-width: 208px;
+  --sidebar-width-collapsed: 64px;
+  --content-gutter: 20px;
+
+  /* 字体 */
+  --font-base: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  /* 断点（多端预留，PC 管理台默认只使用 lg） */
+  --bp-sm: 640px;
+  --bp-md: 768px;
+  --bp-lg: 1024px;
+  --bp-xl: 1280px;
+}
+
+/* 暗色主题预留：只覆盖颜色类 token，布局与字号不变 */
+:root[data-theme="dark"] {
+  --color-primary: #0fc868;
+  --color-primary-hover: #2dd17b;
+  --color-primary-active: #07c160;
+  --color-primary-soft: rgba(15, 200, 104, 0.16);
+
+  --color-success: #23c343;
+  --color-success-soft: rgba(35, 195, 67, 0.14);
+  --color-warning: #ff9a2e;
+  --color-warning-soft: rgba(255, 154, 46, 0.16);
+  --color-danger: #f76560;
+  --color-danger-hover: #f98a86;
+  --color-danger-soft: rgba(247, 101, 96, 0.16);
+  --color-info: #4096ff;
+  --color-info-soft: rgba(64, 150, 255, 0.18);
+
+  --text-main: #e6e8eb;
+  --text-secondary: #a8adb5;
+  --text-muted: #8f959e;
+  --text-disabled: #5c6370;
+
+  --bg-page: #0f141a;
+  --bg-card: #171c23;
+  --bg-muted: #1d232b;
+  --bg-hover: #262d36;
+  --bg-hover-strong: #2e3641;
+  --bg-table-head: #1b2129;
+  --bg-sidebar: #0b0f14;
+  --bg-sidebar-hover: rgba(255, 255, 255, 0.06);
+  --bg-sidebar-active: rgba(255, 255, 255, 0.08);
+
+  /* 暗色侧栏语义覆盖 */
+  --sidebar-border: rgba(255, 255, 255, 0.06);
+  --sidebar-title-text: rgba(255, 255, 255, 0.45);
+  --sidebar-text: rgba(255, 255, 255, 0.72);
+  --sidebar-text-hover: #ffffff;
+  --sidebar-active-text: #ffffff;
+  --sidebar-active-bar: #ffffff;
+  --sidebar-active-bg: rgba(255, 255, 255, 0.1);
+  --sidebar-disabled: rgba(255, 255, 255, 0.3);
+  --sidebar-icon-bg: rgba(255, 255, 255, 0.08);
+  --sidebar-icon-text: rgba(255, 255, 255, 0.85);
+  --sidebar-icon-active-bg: rgba(255, 255, 255, 0.2);
+  --sidebar-icon-active-text: #ffffff;
+  --sidebar-badge-bg: rgba(255, 255, 255, 0.08);
+  --sidebar-badge-text: rgba(255, 255, 255, 0.4);
+
+  --border-color: #333b45;
+  --border-light: #2a313a;
+  --border-lighter: #232a32;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+}

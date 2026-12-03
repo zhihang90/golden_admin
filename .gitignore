@@ -1,0 +1,10 @@
+node_modules
+dist
+.DS_Store
+*.local
+npm-debug.log*
+
+# 本地工具状态，不入库
+.hsk
+.trae
+.screenshots

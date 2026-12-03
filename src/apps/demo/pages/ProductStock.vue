@@ -1,0 +1,173 @@
+<template>
+  <div class="summary-grid mb-16">
+    <div class="card summary-card"><span>规格总数</span><strong>{{ summary.total }}</strong><small>独立管理库存的 SKU</small></div>
+    <div class="card summary-card"><span>库存总量</span><strong>{{ summary.stock }}</strong><small>全部规格库存合计</small></div>
+    <div class="card summary-card warning"><span>低库存规格</span><strong>{{ summary.low }}</strong><small>库存不高于预警阈值</small></div>
+    <div class="card summary-card danger"><span>售罄规格</span><strong>{{ summary.zero }}</strong><small>用户端已置灰不可购</small></div>
+  </div>
+
+  <div class="tabs-bar">
+    <button class="tabs-item" :class="{ active: activeTab === 'stock' }" @click="activeTab = 'stock'">库存明细</button>
+    <button class="tabs-item" :class="{ active: activeTab === 'records' }" @click="activeTab = 'records'; recordRef?.refresh()">调整记录</button>
+  </div>
+
+  <ListPage v-if="activeTab === 'stock'" ref="listRef" title="库存调整" description="按商品规格调整库存并保留变动流水" :fields="stockFields" :columns="stockColumns" :request="stockRequest">
+    <template #cell-product="{ row }"><div class="goods-cell"><span class="goods-name text-bold">{{ row.productName }}</span><span class="goods-sku">{{ row.productId }}</span></div></template>
+    <template #cell-variant="{ row }"><span class="variant-pill">{{ row.grams }}g</span><span class="variant-id">{{ row.id }}</span></template>
+    <template #cell-stock="{ row }"><strong :class="stockClass(row)">{{ row.stock }}</strong></template>
+    <template #cell-stockStatus="{ row }"><StatusTag :status="stockStatus(row)" :type="stockType(row)" /></template>
+    <template #cell-status="{ value }"><StatusTag :status="value" /></template>
+    <template #cell-updatedAt="{ value }">{{ formatDateTime(value) }}</template>
+    <template #cell-actions="{ row }"><div class="cell-actions"><button class="btn btn-text" @click="openAdjust(row)">调整库存</button></div></template>
+  </ListPage>
+
+  <ListPage v-else ref="recordRef" title="库存调整记录" description="库存变动只读审计流水" :fields="recordFields" :columns="recordColumns" :request="recordRequest">
+    <template #cell-changeQuantity="{ value }"><strong :class="value > 0 ? 'text-green' : 'text-red'">{{ value > 0 ? '+' : '' }}{{ value }}</strong></template>
+    <template #cell-stockChange="{ row }"><span class="text-muted">{{ row.beforeStock }}</span><span class="change-arrow">→</span><strong>{{ row.afterStock }}</strong></template>
+    <template #cell-createdAt="{ value }">{{ formatDateTime(value) }}</template>
+  </ListPage>
+
+  <ProModal v-model:visible="adjustVisible" title="调整规格库存" :confirm-loading="saving" confirm-text="确认调整" @confirm="saveAdjustment">
+    <div v-if="target" class="form-stack">
+      <div class="target-card">
+        <div><strong>{{ target.productName }}</strong><span>{{ target.grams }}g · {{ target.id }}</span></div>
+        <div class="current-stock"><span>当前库存</span><strong>{{ target.stock }}</strong></div>
+      </div>
+      <div class="form-row">
+        <div class="form-item"><label class="form-label"><span class="required">*</span>调整方式</label><select v-model="adjustForm.type" class="form-control"><option value="采购入库">采购入库</option><option value="人工出库">人工出库</option><option value="盘点调整">盘点调整</option></select></div>
+        <div class="form-item"><label class="form-label"><span class="required">*</span>{{ adjustForm.type === '盘点调整' ? '盘点后库存' : '调整数量' }}</label><input v-model.number="adjustForm.quantity" type="number" min="0" step="1" class="form-control" /></div>
+      </div>
+      <div class="form-item"><label class="form-label"><span class="required">*</span>调整原因</label><textarea v-model="adjustForm.reason" class="form-control" placeholder="请填写补货、出库或盘点原因"></textarea></div>
+      <div class="stock-preview"><span>调整后库存</span><strong :class="{ 'text-red': resultStock <= target.threshold }">{{ resultStock }}</strong><span v-if="resultStock <= target.threshold" class="tag tag-warning">将触发低库存预警</span></div>
+      <p v-if="error" class="fs-12 text-red">{{ error }}</p>
+    </div>
+  </ProModal>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import ListPage from '../../../framework/page-templates/ListPage.vue'
+import ProModal from '../../../framework/components/ProModal.vue'
+import StatusTag from '../../../framework/components/StatusTag.vue'
+import { formatDateTime } from '../../../framework/utils/datetime.js'
+import { showToast } from '../../../framework/utils/toast.js'
+import { mock, summarizeProduct } from '../mock.js'
+
+const listRef = ref(null)
+const recordRef = ref(null)
+const activeTab = ref('stock')
+const summary = reactive({ total: 0, stock: 0, low: 0, zero: 0 })
+const stockFields = [
+  { key: 'keyword', label: '关键词', placeholder: '商品名称 / ID / 规格 ID' },
+  { key: 'category', label: '商品分类', type: 'select', options: [{ label: '金条', value: 'bar' }, { label: '生肖金条', value: 'zodiac' }, { label: '金币', value: 'coin' }] },
+  { key: 'status', label: '规格状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
+]
+const stockColumns = [
+  { key: 'product', label: '商品信息', minWidth: 250 },
+  { key: 'variant', label: '克重规格', width: 170 },
+  { key: 'stock', label: '当前库存', width: 100, align: 'right' },
+  { key: 'threshold', label: '预警阈值', width: 100, align: 'right' },
+  { key: 'stockStatus', label: '库存状态', width: 100 },
+  { key: 'status', label: '规格状态', width: 100 },
+  { key: 'updatedAt', label: '更新时间', width: 150 },
+  { key: 'actions', label: '操作', width: 110, align: 'right' },
+]
+const recordFields = [
+  { key: 'keyword', label: '关键词', placeholder: '商品 / 规格 / 流水号 / 原因' },
+  { key: 'changeType', label: '变动类型', type: 'select', options: ['采购入库', '人工出库', '盘点调整', '销售出库', '取消回补'].map((value) => ({ label: value, value })) },
+  { key: 'createdAt', label: '调整时间', type: 'dateRange' },
+]
+const recordColumns = [
+  { key: 'id', label: '流水号', width: 170 },
+  { key: 'productName', label: '商品', minWidth: 210 },
+  { key: 'variantLabel', label: '规格', width: 80 },
+  { key: 'changeType', label: '变动类型', width: 100 },
+  { key: 'changeQuantity', label: '变动数量', width: 100, align: 'right' },
+  { key: 'stockChange', label: '变动前后', width: 120 },
+  { key: 'reason', label: '原因', minWidth: 220 },
+  { key: 'operator', label: '操作人', width: 100 },
+  { key: 'createdAt', label: '时间', width: 150 },
+]
+
+function stockStatus(row) { return Number(row.stock) === 0 ? '售罄' : Number(row.stock) <= Number(row.threshold) ? '低库存' : '有库存' }
+function stockType(row) { return stockStatus(row) === '售罄' ? 'danger' : stockStatus(row) === '低库存' ? 'warning' : 'success' }
+function stockClass(row) { return Number(row.stock) === 0 ? 'text-red' : Number(row.stock) <= Number(row.threshold) ? 'text-orange' : '' }
+
+async function stockRequest(params) {
+  const result = await mock.query('productVariants', params)
+  return { ...result, list: result.list.map((item) => ({ ...item, stockStatus: stockStatus(item) })) }
+}
+function recordRequest(params) { return mock.query('stockRecords', { ...params, sorter: { field: 'createdAt', order: 'desc' } }) }
+
+async function loadSummary() {
+  const result = await mock.query('productVariants', { page: 1, pageSize: 1000 })
+  summary.total = result.total
+  summary.stock = result.list.reduce((sum, item) => sum + Number(item.stock), 0)
+  summary.low = result.list.filter((item) => item.stock > 0 && item.stock <= item.threshold).length
+  summary.zero = result.list.filter((item) => item.stock === 0).length
+}
+
+const adjustVisible = ref(false)
+const saving = ref(false)
+const target = ref(null)
+const error = ref('')
+const adjustForm = reactive({ type: '采购入库', quantity: 0, reason: '' })
+const resultStock = computed(() => {
+  if (!target.value) return 0
+  const quantity = Number(adjustForm.quantity || 0)
+  if (adjustForm.type === '盘点调整') return quantity
+  return Number(target.value.stock) + (adjustForm.type === '采购入库' ? quantity : -quantity)
+})
+function openAdjust(row) { target.value = row; Object.assign(adjustForm, { type: '采购入库', quantity: 0, reason: '' }); error.value = ''; adjustVisible.value = true }
+
+async function saveAdjustment() {
+  error.value = ''
+  const quantity = Number(adjustForm.quantity)
+  if (!Number.isInteger(quantity) || quantity < 0 || (adjustForm.type !== '盘点调整' && quantity === 0)) { error.value = '请输入有效的非负整数数量，出入库数量须大于 0'; return }
+  if (resultStock.value < 0) { error.value = '调整后库存不能小于 0'; return }
+  if (!adjustForm.reason.trim()) { error.value = '请填写库存调整原因'; return }
+  saving.value = true
+  try {
+    const now = new Date().toISOString()
+    const row = target.value
+    const product = await mock.get('products', row.productId)
+    const variants = product.variants.map((item) => item.id === row.id ? { ...item, stock: resultStock.value } : item)
+    const nextProduct = summarizeProduct({ ...product, updatedAt: now }, variants)
+    const changeQuantity = resultStock.value - row.stock
+    await Promise.all([
+      mock.update('productVariants', row.id, { stock: resultStock.value, updatedAt: now }),
+      mock.update('products', product.id, nextProduct),
+      mock.create('stockRecords', {
+        id: `STK${Date.now()}`, variantId: row.id, productName: row.productName, variantLabel: `${row.grams}g`, changeType: adjustForm.type,
+        beforeStock: row.stock, changeQuantity, afterStock: resultStock.value, reason: adjustForm.reason.trim(), operator: '系统管理员', createdAt: now,
+      }),
+    ])
+    adjustVisible.value = false
+    showToast(`库存已调整：${row.stock} → ${resultStock.value}`)
+    listRef.value?.refresh()
+    loadSummary()
+  } finally { saving.value = false }
+}
+
+onMounted(loadSummary)
+</script>
+
+<style scoped>
+.summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-lg); }
+.summary-card { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-lg) var(--content-gutter); color: var(--text-secondary); font-size: var(--fs-13); }
+.summary-card strong { color: var(--text-main); font-size: var(--fs-24); font-variant-numeric: tabular-nums; }
+.summary-card small { color: var(--text-muted); font-size: var(--fs-12); }
+.summary-card.warning strong { color: var(--color-warning); }
+.summary-card.danger strong { color: var(--color-danger); }
+.variant-pill { display: inline-flex; padding: 2px var(--space-sm); border-radius: var(--radius-sm); background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; }
+.variant-id { display: block; margin-top: var(--space-xs); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-12); }
+.change-arrow { margin: 0 var(--space-sm); color: var(--text-muted); }
+.target-card { display: flex; align-items: center; justify-content: space-between; padding: var(--space-lg); border-radius: var(--radius-md); background: var(--bg-muted); }
+.target-card > div:first-child { display: flex; flex-direction: column; gap: var(--space-xs); }
+.target-card span { color: var(--text-muted); font-size: var(--fs-12); }
+.current-stock { display: flex; align-items: baseline; gap: var(--space-sm); }
+.current-stock strong { font-size: var(--fs-24); }
+.stock-preview { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-md) var(--space-lg); border: 1px solid var(--border-light); border-radius: var(--radius-md); color: var(--text-secondary); font-size: var(--fs-13); }
+.stock-preview strong { font-size: var(--fs-20); color: var(--text-main); }
+@media (max-width: 1100px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

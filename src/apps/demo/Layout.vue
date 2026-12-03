@@ -1,0 +1,13 @@
+<template>
+  <AppShell base-path="/admin" :nav="demoNav">
+    <template #actions>
+      <UserMenu />
+    </template>
+  </AppShell>
+</template>
+
+<script setup>
+import AppShell from '../../framework/layout/AppShell.vue'
+import UserMenu from '../../framework/components/UserMenu.vue'
+import { demoNav } from './nav.js'
+</script>
