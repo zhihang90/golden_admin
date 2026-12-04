@@ -284,19 +284,19 @@ const barTiers = [[1, 41], [2, 25], [5, 19], [10, 13], [20, 12], [30, 12], [50, 
 const zodiacTiers = [1, 20, 30, 50, 100, 200]
 const salePremiumRules = [
   ...barTiers.map(([grams, craftFee], index) => ({
-    id: `${RULE_PREFIX.bar}-${grams}G`, name: `金条 ${grams}克`, code: `${RULE_PREFIX.bar}-${grams}G`,
+    id: `${RULE_PREFIX.bar}-${grams}G`, name: `金条 ${grams}克`, code: `${RULE_PREFIX.bar}-${grams}G`, category: 'bar',
     premiumType: 'rate', premiumRate: 0, premiumAmount: 0, craftFee, status: '启用', version: 'V1.0',
     effectiveAt: hoursAgo(1 + index * 0.2), updatedAt: hoursAgo(1 + index * 0.2), operator: '林晓',
     remark: `金条 ${grams}克档售价规则`, createdAt: daysAgo(100 - index),
   })),
   ...zodiacTiers.map((grams, index) => ({
-    id: `${RULE_PREFIX.zodiac}-${grams}G`, name: `生肖金条 ${grams}克`, code: `${RULE_PREFIX.zodiac}-${grams}G`,
+    id: `${RULE_PREFIX.zodiac}-${grams}G`, name: `生肖金条 ${grams}克`, code: `${RULE_PREFIX.zodiac}-${grams}G`, category: 'zodiac',
     premiumType: 'rate', premiumRate: 0.08, premiumAmount: 0, craftFee: 12, status: '启用', version: 'V1.0',
     effectiveAt: daysAgo(1 + index * 0.3), updatedAt: daysAgo(1 + index * 0.3), operator: '林晓',
     remark: `生肖金条 ${grams}克档售价规则`, createdAt: daysAgo(95 - index),
   })),
   {
-    id: `${RULE_PREFIX.coin}-2G`, name: '金币 2克', code: `${RULE_PREFIX.coin}-2G`,
+    id: `${RULE_PREFIX.coin}-2G`, name: '金币 2克', code: `${RULE_PREFIX.coin}-2G`, category: 'coin',
     premiumType: 'amount', premiumRate: 0, premiumAmount: 36, craftFee: 15, status: '启用', version: 'V1.0',
     effectiveAt: daysAgo(2), updatedAt: daysAgo(2), operator: '林晓', remark: '金币 2克档按每克固定金额溢价',
     createdAt: daysAgo(90),

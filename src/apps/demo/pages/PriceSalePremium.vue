@@ -26,6 +26,7 @@
   <ListPage ref="listRef" title="销售定价规则" description="配置可复用的销售定价规则，供商品规格关联" :fields="fields" :columns="columns" :request="request">
     <template #actions><button class="btn btn-primary" @click="openCreate">新增规则</button></template>
     <template #cell-remark="{ value }"><span class="remark-text" :title="value">{{ value || '-' }}</span></template>
+    <template #cell-category="{ value }"><span class="tag tag-gray">{{ categories.find((item) => item.code === value)?.name || '-' }}</span></template>
     <template #cell-premium="{ row }"><strong class="rate-text">{{ premiumText(row) }}</strong></template>
     <template #cell-craftFee="{ value }">¥{{ money(value) }}/g</template>
     <template #cell-linkedCount="{ value }"><span class="tag" :class="value ? 'tag-info' : 'tag-gray'">{{ value }} 个 SKU</span></template>
@@ -44,13 +45,14 @@
         <div class="form-item"><label class="form-label"><span class="required">*</span>规则编码</label><input v-model="form.code" class="form-control" :disabled="formMode === 'edit'" placeholder="例如：SPR-BAR-10G" /></div>
       </div>
       <div class="form-row">
+        <div class="form-item"><label class="form-label"><span class="required">*</span>商品分类</label><select v-model="form.category" class="form-control" :disabled="formMode === 'edit'"><option v-for="item in categories" :key="item.code" :value="item.code">{{ item.name }}</option></select><p class="form-tip">{{ formMode === 'edit' ? '分类创建后不可修改' : '商品规格只能关联同分类的规则' }}</p></div>
         <div class="form-item"><label class="form-label">状态</label><select v-model="form.status" class="form-control"><option value="启用">启用</option><option value="停用">停用</option></select></div>
-        <div class="form-item"><label class="form-label">工费（元/克）</label><input v-model.number="form.craftFee" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">按商品实际克重计入售价</p></div>
       </div>
       <div class="form-row">
+        <div class="form-item"><label class="form-label">工费（元/克）</label><input v-model.number="form.craftFee" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">按商品实际克重计入售价</p></div>
         <div class="form-item"><label class="form-label">溢价方式</label><select v-model="form.premiumType" class="form-control"><option value="rate">按比例</option><option value="amount">按金额</option></select></div>
-        <div class="form-item"><label class="form-label">{{ form.premiumType === 'amount' ? '溢价金额（元/克）' : '溢价比例（%）' }}</label><input v-model.number="form.premiumValue" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">{{ form.premiumType === 'amount' ? '每克固定加价，按商品实际克重计入售价' : '例如 5 表示在基础金价上增加 5%' }}</p></div>
       </div>
+      <div class="form-item"><label class="form-label">{{ form.premiumType === 'amount' ? '溢价金额（元/克）' : '溢价比例（%）' }}</label><input v-model.number="form.premiumValue" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">{{ form.premiumType === 'amount' ? '每克固定加价，按商品实际克重计入售价' : '例如 5 表示在基础金价上增加 5%' }}</p></div>
       <div class="form-item"><label class="form-label">规则说明</label><textarea v-model="form.remark" class="form-control" placeholder="说明溢价方式与工费的业务依据"></textarea></div>
       <div v-if="formMode === 'edit'" class="callout">保存后生成新版本，并立即重算关联该规则的所有 SKU。</div>
       <p v-if="error" class="fs-12 text-red">{{ error }}</p>
@@ -78,15 +80,17 @@ import { liveGold, startLiveGold, linkedPrice } from '../liveGold.js'
 
 const listRef = ref(null)
 const rules = ref([])
+const categories = ref([])
 const calculator = reactive({ ruleId: '', grams: 20 })
 const fields = computed(() => [
   { key: 'kwName', label: '规则名称', placeholder: '请输入规则名称' },
   { key: 'kwCode', label: '规则编码', placeholder: '请输入规则编码' },
-  { key: 'kwDesc', label: '说明', placeholder: '请输入说明关键词' },
+  { key: 'category', label: '商品分类', type: 'select', options: categories.value.map((item) => ({ label: item.name, value: item.code })) },
   { key: 'status', label: '状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
 ])
 const columns = [
   { key: 'name', label: '规则名称', minWidth: 150 },
+  { key: 'category', label: '商品分类', width: 100 },
   { key: 'remark', label: '规则说明', minWidth: 220 },
   { key: 'code', label: '规则编码', width: 140 },
   { key: 'premium', label: '溢价', width: 120, align: 'right' },
@@ -134,8 +138,12 @@ const formulaText = computed(() => calcRule.value?.premiumType === 'amount'
   : '售价 =（基础金价 ×（1 + 溢价比例）+ 工费）× 克重')
 
 async function loadData() {
-  const ruleResult = await mock.query('salePremiumRules', { page: 1, pageSize: 100 })
+  const [ruleResult, categoryResult] = await Promise.all([
+    mock.query('salePremiumRules', { page: 1, pageSize: 100 }),
+    mock.query('productCategories', { page: 1, pageSize: 100, sorter: { field: 'sort', order: 'asc' } }),
+  ])
   rules.value = ruleResult.list
+  categories.value = categoryResult.list
   if (!rules.value.some((item) => item.id === calculator.ruleId)) calculator.ruleId = rules.value.find((item) => item.status === '启用')?.id || rules.value[0]?.id || ''
 }
 
@@ -143,13 +151,14 @@ const formVisible = ref(false)
 const formMode = ref('create')
 const saving = ref(false)
 const error = ref('')
-const form = reactive({ id: null, name: '', code: '', premiumType: 'rate', premiumValue: 5, craftFee: 0, status: '启用', remark: '' })
+const form = reactive({ id: null, name: '', code: '', category: '', premiumType: 'rate', premiumValue: 5, craftFee: 0, status: '启用', remark: '' })
 function resetForm(row = null) {
   const premiumType = row?.premiumType === 'amount' ? 'amount' : 'rate'
   Object.assign(form, {
     id: row?.id || null,
     name: row?.name || '',
     code: row?.code || `SPR-${String(Date.now()).slice(-6)}`,
+    category: row?.category || categories.value[0]?.code || '',
     premiumType,
     premiumValue: row ? (premiumType === 'amount' ? Number(row.premiumAmount || 0) : percent(row.premiumRate)) : 5,
     craftFee: row?.craftFee || 0,
@@ -184,13 +193,13 @@ async function recalculateLinked(rule, now) {
 
 async function save() {
   error.value = ''
-  if (!form.name.trim() || !form.code.trim()) { error.value = '请完整填写规则名称和编码'; return }
+  if (!form.name.trim() || !form.code.trim() || !form.category) { error.value = '请完整填写规则名称、编码和商品分类'; return }
   if (!(form.premiumValue >= 0) || !(form.craftFee >= 0)) { error.value = '溢价与工费不能小于 0'; return }
   saving.value = true
   try {
     const now = new Date().toISOString()
     const old = formMode.value === 'edit' ? await mock.get('salePremiumRules', form.id) : null
-    const payload = { id: form.code, name: form.name.trim(), code: form.code.trim(), premiumType: form.premiumType, premiumRate: form.premiumType === 'rate' ? Number(form.premiumValue) / 100 : 0, premiumAmount: form.premiumType === 'amount' ? Number(form.premiumValue) : 0, craftFee: Number(form.craftFee), status: form.status, version: old ? nextVersion(old.version) : 'V1.0', effectiveAt: now, updatedAt: now, operator: '系统管理员', remark: form.remark.trim() }
+    const payload = { id: form.code, name: form.name.trim(), code: form.code.trim(), category: form.category, premiumType: form.premiumType, premiumRate: form.premiumType === 'rate' ? Number(form.premiumValue) / 100 : 0, premiumAmount: form.premiumType === 'amount' ? Number(form.premiumValue) : 0, craftFee: Number(form.craftFee), status: form.status, version: old ? nextVersion(old.version) : 'V1.0', effectiveAt: now, updatedAt: now, operator: '系统管理员', remark: form.remark.trim() }
     if (old) {
       await mock.create('salePremiumRuleVersions', { ...old, id: `${old.id}-${old.version}-${Date.now()}`, ruleId: old.id, changeReason: '规则修改后归档', createdAt: now })
       await mock.update('salePremiumRules', form.id, payload)

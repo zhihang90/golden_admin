@@ -76,7 +76,7 @@
       <div class="form-row">
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>商品分类</label>
-          <select v-model="form.category" class="form-control">
+          <select v-model="form.category" class="form-control" @change="onCategoryChange">
             <option value="">请选择分类</option>
             <option v-for="item in categoryOptions" :key="item.id" :value="item.code">{{ item.name }}</option>
           </select>
@@ -138,7 +138,7 @@
           <input v-model.number="item.grams" class="form-control" type="number" min="0.01" step="0.01" placeholder="克重" />
           <select v-model="item.ruleId" class="form-control">
             <option value="">请选择规则</option>
-            <option v-for="rule in ruleOptions" :key="rule.id" :value="rule.id">{{ rule.name }}{{ rule.status === '停用' ? '（停用）' : '' }}</option>
+            <option v-for="rule in rulesFor(form.category)" :key="rule.id" :value="rule.id">{{ rule.name }}{{ rule.status === '停用' ? '（停用）' : '' }}</option>
           </select>
           <input class="form-control" :value="variantPrice(item)" readonly placeholder="自动计算" />
           <input v-model.number="item.stock" class="form-control" type="number" min="0" step="1" placeholder="库存" />
@@ -261,24 +261,35 @@ async function loadSummary() {
   summary.stock = result.list.reduce((sum, item) => sum + item.totalStock, 0)
 }
 
+function rulesFor(category) { return ruleOptions.value.filter((item) => item.category === category) }
+function defaultRuleId(category) { return rulesFor(category).find((item) => item.status === '启用')?.id || '' }
+
 function resetForm(row = null) {
+  const category = row?.category || ''
   Object.assign(form, {
     id: row?.id || `AU${String(Date.now()).slice(-8)}`,
     name: row?.name || '',
-    category: row?.category || '',
+    category,
     caption: row?.caption || '',
     gallery: row?.gallery?.length ? [...row.gallery] : (row?.image ? [row.image] : []),
     isNew: row?.isNew || false,
     status: row?.status || '下架',
-    variants: (row?.variants || [{ grams: 10, price: 0, stock: 0, threshold: 5, status: '启用', ruleId: defaultRuleId() }]).map((item) => ({ ...item, key: item.id || `new-${Math.random()}` })),
+    variants: (row?.variants || [{ grams: 10, price: 0, stock: 0, threshold: 5, status: '启用' }]).map((item) => ({
+      ...item,
+      key: item.id || `new-${Math.random()}`,
+      ruleId: rulesFor(category).some((rule) => rule.id === item.ruleId) ? item.ruleId : defaultRuleId(category),
+    })),
   })
   formError.value = ''
 }
 
-function defaultRuleId() { return ruleOptions.value.find((item) => item.status === '启用')?.id || '' }
+function onCategoryChange() {
+  const valid = new Set(rulesFor(form.category).map((item) => item.id))
+  form.variants.forEach((item) => { if (!valid.has(item.ruleId)) item.ruleId = defaultRuleId(form.category) })
+}
 function openCreate() { formMode.value = 'create'; resetForm(); formVisible.value = true }
 function openEdit(row) { formMode.value = 'edit'; resetForm(row); formVisible.value = true }
-function addVariant() { form.variants.push({ key: `new-${Date.now()}`, grams: null, price: null, stock: 0, threshold: 5, status: '启用', ruleId: defaultRuleId() }) }
+function addVariant() { form.variants.push({ key: `new-${Date.now()}`, grams: null, price: null, stock: 0, threshold: 5, status: '启用', ruleId: defaultRuleId(form.category) }) }
 function setCoverImage(index) {
   const [image] = form.gallery.splice(index, 1)
   form.gallery.unshift(image)
@@ -324,7 +335,7 @@ function validate() {
   const weights = new Set()
   for (const item of form.variants) {
     const rule = ruleMap.value[item.ruleId]
-    if (!rule || rule.status !== '启用') { formError.value = '请为每个规格选择启用的销售定价规则'; return false }
+    if (!rule || rule.status !== '启用' || rule.category !== form.category) { formError.value = '每个规格只能关联该商品分类下启用中的销售定价规则'; return false }
     if (!(Number(item.grams) > 0) || !Number.isInteger(Number(item.stock)) || Number(item.stock) < 0) {
       formError.value = '请检查规格克重和库存，库存须为非负整数'
       return false
