@@ -196,8 +196,8 @@
             <option v-for="rule in rulesFor(form.category)" :key="rule.id" :value="rule.id">{{ rule.name }}{{ rule.status === '停用' ? '（停用）' : '' }}</option>
           </select>
           <div class="variant-price">
-            <input class="form-control" :value="variantPrice(item, 'individual')" readonly placeholder="自动计算" />
-            <small v-if="form.audience !== 'individual'">企业 ¥{{ money(variantPrice(item, 'enterprise')) }}</small>
+            <strong class="variant-price-value">¥{{ money(variantPrice(item, form.audience === 'enterprise' ? 'enterprise' : 'individual')) }}</strong>
+            <small v-if="form.audience === 'all'">企业 ¥{{ money(variantPrice(item, 'enterprise')) }}</small>
           </div>
           <input v-model.number="item.stock" class="form-control" type="number" min="0" step="1" placeholder="库存" />
           <input v-model.number="item.threshold" class="form-control" type="number" min="0" step="1" placeholder="阈值" />
@@ -643,6 +643,7 @@ onMounted(() => { loadOptions(); loadSummary(); loadRules() })
 .price-enterprise { color: var(--color-primary); }
 .price-line { display: block; line-height: 1.5; }
 .variant-price { display: flex; flex-direction: column; gap: 2px; }
+.variant-price-value { color: var(--color-danger); font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
 .variant-price small { color: var(--text-muted); font-size: var(--fs-12); }
 .stock-cell { display: flex; align-items: center; gap: var(--space-sm); }
 .uploader { display: flex; flex-wrap: wrap; gap: var(--space-md); }
