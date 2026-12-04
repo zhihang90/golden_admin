@@ -7,7 +7,7 @@
  * 之后左侧导航以菜单管理中的启用 / 停用状态为准，这里只作为初始结构。
  *
  * 一级按业务域重组：商品与定价 / 交易与履约 / 客户与认证 / 资金与财务 /
- * 营销与内容 / 数据与风控 / 系统管理；原企业中心、财务中心、行情中心、
+ * 营销与内容 / 风控中心 / 系统管理；原企业中心、财务中心、行情中心、
  * 运营报表不再单独成一级，页面按业务归属并入对应域。
  */
 export const demoNav = {
@@ -28,7 +28,7 @@ export const demoNav = {
     { key: 'member', label: '客户与认证' },
     { key: 'funds', label: '资金与财务' },
     { key: 'marketing', label: '营销与内容' },
-    { key: 'risk', label: '数据与风控' },
+    { key: 'risk', label: '风控中心' },
     { key: 'system', label: '系统管理' },
   ],
   menus: {
@@ -144,7 +144,7 @@ export const demoNav = {
       ],
     },
     risk: {
-      title: '数据与风控',
+      title: '风控中心',
       groups: [
         {
           label: '经营报表',
