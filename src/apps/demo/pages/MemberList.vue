@@ -46,17 +46,13 @@
           <div class="detail-heading">
             <div>
               <strong>{{ detail.id }}</strong>
-              <span>{{ displayName(detail) }} · {{ maskMemberPhone(detail.phone) }}</span>
-              <span>注册于 {{ formatDateTime(detail.registeredAt) }}</span>
+              <span>{{ displayName(detail) }}</span>
             </div>
             <div class="status-cell">
               <span class="tag" :class="isEnterprise(detail) ? 'tag-info' : 'tag-gray'">{{ customerTypeName(detail.customerType) }}</span>
               <StatusTag :status="detail.realNameStatus" />
               <StatusTag :status="accountStatusName(detail.accountStatus)" />
             </div>
-          </div>
-          <div class="detail-actions">
-            <span class="readonly-text">账号冻结与解冻请前往风控中心</span>
           </div>
         </div>
 
@@ -202,19 +198,6 @@
           </div>
           <div v-else class="empty-line">暂无销售订单</div>
         </section>
-
-        <section v-else class="detail-panel">
-          <h3>操作日志</h3>
-          <ul v-if="detailLogs.length" class="log-list member-logs">
-            <li v-for="log in detailLogs" :key="log.id" class="log-item">
-              <span class="log-time">{{ formatDateTime(log.createdAt) }}</span>
-              <span class="log-action">{{ log.action }}</span>
-              <span class="log-operator">{{ log.operator || '-' }}</span>
-              <div class="log-detail"><span>{{ log.beforeStatus || '-' }} → {{ log.afterStatus || '-' }}</span><p>{{ log.reason || '无补充说明' }}</p></div>
-            </li>
-          </ul>
-          <div v-else class="empty-line">暂无会员操作日志</div>
-        </section>
         </div>
       </div>
     </ProModal>
@@ -245,7 +228,7 @@ import {
 const route = useRoute()
 const router = useRouter()
 const listRef = ref(null)
-const detailTabs = ['基础', '实名', '地址', '销售订单', '操作日志']
+const detailTabs = ['基础', '实名', '地址', '销售订单']
 let latestFilters = {}
 
 const fields = [
@@ -348,7 +331,6 @@ function selectDetailTab(tab) {
   if (panelScrollRef.value) panelScrollRef.value.scrollTop = 0
 }
 const detailSales = ref([])
-const detailLogs = ref([])
 let detailRequestId = 0
 
 async function loadDetail(id) {
@@ -358,16 +340,14 @@ async function loadDetail(id) {
   detailLoading.value = true
   detailError.value = ''
   try {
-    const [member, sales, verifies, logs] = await Promise.all([
+    const [member, sales, verifies] = await Promise.all([
       mock.get('members', id),
       mock.query('salesOrders', { page: 1, pageSize: 10000, memberId: id, sorter: { field: 'createdAt', order: 'desc' } }),
       mock.query('memberVerifyRecords', { page: 1, pageSize: 10000, memberId: id, sorter: { field: 'submittedAt', order: 'desc' } }),
-      mock.query('tradeLogs', { page: 1, pageSize: 10000, bizType: '会员', bizId: id, sorter: { field: 'createdAt', order: 'desc' } }),
     ])
     if (requestId !== detailRequestId) return
     detail.value = summarizeMember(member, sales.list, verifies.list)
     detailSales.value = sales.list
-    detailLogs.value = logs.list
   } catch (error) {
     console.error('[MemberList] 会员详情加载失败', error)
     if (requestId === detailRequestId) detailError.value = error.message || '会员详情加载失败，请重试'
@@ -380,7 +360,6 @@ function openDetailById(id) {
   detailId.value = id
   detail.value = null
   detailSales.value = []
-  detailLogs.value = []
   detailTab.value = '基础'
   detailVisible.value = true
   return loadDetail(id)
