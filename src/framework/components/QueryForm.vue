@@ -158,7 +158,7 @@ defineExpose({ getValues, setValues, reset })
 }
 .query-form {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: center;
   gap: var(--space-md) var(--space-md);
 }
