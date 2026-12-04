@@ -6,40 +6,74 @@ import { md5 } from '../utils/md5.js'
  * 权限码约定：<域>:<动作>，例如 user:view / user:create / user:delete
  */
 const ROLE_PRESETS = {
-  admin: {
-    label: '管理员',
+  super_admin: {
+    label: '超级管理员',
+    user: { name: '系统管理员', department: '平台运营部' },
     permissions: ['*'],
   },
-  viewer: {
-    label: '只读访客',
+  operations: {
+    label: '运营',
+    user: { name: '运营专员', department: '平台运营部' },
     permissions: [
-      'org:view',
-      'user:view',
-      'role:view',
-      'menu:view',
-      'components:view',
+      'product:view', 'product:create', 'product:edit', 'product:delete', 'product:export',
+      'trade:view', 'trade:edit', 'trade:ship', 'trade:audit', 'trade:export',
+      'logistics:view', 'logistics:ship',
+      'member:view', 'member:edit', 'member:verify', 'member:freeze', 'member:export',
+      'enterprise:view', 'enterprise:verify', 'enterprise:misverify',
+      'wallet:view',
+      'marketing:view', 'marketing:create', 'marketing:edit', 'marketing:publish',
+      'market:view', 'market:edit',
+      'invoice:view', 'invoice:redflush',
+      'notice:view', 'notice:create', 'notice:edit', 'notice:send',
+      'agreement:view', 'dict:view', 'risk:view', 'risk:edit',
+    ],
+  },
+  service: {
+    label: '客服',
+    user: { name: '客服专员', department: '客服服务部' },
+    permissions: [
+      'trade:view', 'trade:edit', 'logistics:view',
+      'member:view', 'enterprise:view', 'wallet:view',
+      'marketing:view', 'market:view', 'invoice:view', 'notice:view',
       'agreement:view',
-      'dict:view',
-      'notice:view',
+    ],
+  },
+  finance: {
+    label: '财务',
+    user: { name: '财务专员', department: '财务结算部' },
+    permissions: [
+      'finance:view', 'wallet:view', 'wallet:audit', 'wallet:export',
+      'invoice:view', 'invoice:upload', 'invoice:update', 'invoice:redflush',
+      'trade:view', 'enterprise:view', 'data:view', 'notice:view',
     ],
   },
 }
+
+export const ROLE_OPTIONS = [
+  { value: 'super_admin', label: '超级管理员' },
+  { value: 'operations', label: '运营' },
+  { value: 'service', label: '客服' },
+  { value: 'finance', label: '财务' },
+]
 
 /**
  * 演示账号：密码只保存 MD5 摘要，源码中不出现明文口令。
  * remember=true 写入 localStorage，否则写入 sessionStorage。
  */
 const LOGIN_ACCOUNTS = [
-  { account: 'admin', passwordMd5: '0192023a7bbd73250516f069df18b500', role: 'admin', name: '系统管理员', department: '平台运营部' },
+  { account: 'admin', passwordMd5: '0192023a7bbd73250516f069df18b500', role: 'super_admin', name: '系统管理员', department: '平台运营部' },
+  { account: 'operations', passwordMd5: 'e10adc3949ba59abbe56e057f20f883e', role: 'operations', name: '运营专员', department: '平台运营部' },
+  { account: 'service', passwordMd5: 'e10adc3949ba59abbe56e057f20f883e', role: 'service', name: '客服专员', department: '客服服务部' },
+  { account: 'finance', passwordMd5: 'e10adc3949ba59abbe56e057f20f883e', role: 'finance', name: '财务专员', department: '财务结算部' },
 ]
 
 const SESSION_KEY = 'anshenghua-gold-admin:session'
 
 const state = reactive({
   loggedIn: false,
-  role: 'admin',
+  role: 'super_admin',
   user: { name: '系统管理员', department: '平台运营部' },
-  permissions: [...(ROLE_PRESETS.admin.permissions || [])],
+  permissions: [...(ROLE_PRESETS.super_admin.permissions || [])],
 })
 
 function hasPermission(code) {
@@ -61,6 +95,7 @@ function setRole(role) {
   if (!preset) return
   state.role = role
   state.permissions = [...(preset.permissions || [])]
+  state.user = { ...(preset.user || state.user) }
 }
 
 function applySession(session) {

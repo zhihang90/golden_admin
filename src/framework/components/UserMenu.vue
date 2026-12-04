@@ -39,6 +39,13 @@
               <ThemeSwitcher :show-mode="false" />
             </div>
           </div>
+
+          <div class="panel-row">
+            <span class="panel-label">角色视图</span>
+            <select class="role-select" :value="state.role" @change="onRoleChange">
+              <option v-for="item in roleOptions" :key="item.value" :value="item.value">{{ item.label }}</option>
+            </select>
+          </div>
         </div>
 
         <div class="panel-actions">
@@ -61,10 +68,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ThemeSwitcher from './ThemeSwitcher.vue'
-import { useAuth } from '../permission/auth.js'
+import { ROLE_OPTIONS, useAuth } from '../permission/auth.js'
 
 const router = useRouter()
-const { state, logout, roleLabel } = useAuth()
+const { state, logout, roleLabel, setRole } = useAuth()
+const roleOptions = ROLE_OPTIONS
 
 const rootRef = ref(null)
 const panelRef = ref(null)
@@ -98,6 +106,11 @@ async function openPanel() {
 
 function close() {
   open.value = false
+}
+
+function onRoleChange(event) {
+  setRole(event.target.value)
+  close()
 }
 
 function onLogout() {
@@ -289,6 +302,16 @@ onBeforeUnmount(() => {
 .panel-theme :deep(.mode-select) {
   height: 26px;
   font-size: var(--fs-12);
+}
+.role-select {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: var(--fs-12);
+  outline: none;
 }
 
 .panel-actions {

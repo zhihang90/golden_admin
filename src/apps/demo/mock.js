@@ -24,7 +24,7 @@ const roles = [
     id: 1,
     name: '超级管理员',
     code: 'super_admin',
-    description: '拥有平台全部系统管理权限',
+    description: '平台全部功能与数据管理权限',
     dataScope: '全部数据',
     memberCount: 1,
     status: '启用',
@@ -34,15 +34,54 @@ const roles = [
   },
   {
     id: 2,
-    name: '只读访客',
-    code: 'viewer',
-    description: '仅可查看系统管理与组件示例页面',
-    dataScope: '仅本人',
-    memberCount: 1,
+    name: '运营',
+    code: 'operations',
+    description: '商品、交易、会员、企业、内容与金价提醒的日常运营',
+    dataScope: '全部数据',
+    memberCount: 2,
     status: '启用',
+    builtin: true,
     permissions: [
-      'org:view', 'user:view', 'role:view', 'menu:view', 'components:view',
-      'agreement:view', 'dict:view', 'notice:view',
+      'product:view', 'product:create', 'product:edit', 'product:delete', 'product:export',
+      'trade:view', 'trade:edit', 'trade:ship', 'trade:audit', 'trade:export',
+      'logistics:view', 'logistics:ship',
+      'member:view', 'member:edit', 'member:verify', 'member:freeze',
+      'enterprise:view', 'enterprise:verify', 'enterprise:misverify',
+      'marketing:view', 'marketing:create', 'marketing:edit', 'marketing:publish',
+      'market:view', 'market:edit', 'invoice:view', 'invoice:redflush',
+      'risk:view', 'risk:edit', 'notice:view', 'notice:create', 'notice:edit', 'notice:send',
+    ],
+    createdAt: daysAgo(410),
+  },
+  {
+    id: 3,
+    name: '客服',
+    code: 'service',
+    description: '订单、售后、物流、会员与企业认证的查看与客服跟进',
+    dataScope: '全部数据',
+    memberCount: 3,
+    status: '启用',
+    builtin: true,
+    permissions: [
+      'trade:view', 'trade:edit', 'logistics:view', 'logistics:ship',
+      'member:view', 'enterprise:view', 'invoice:view',
+      'marketing:view', 'market:view', 'notice:view', 'agreement:view',
+    ],
+    createdAt: daysAgo(405),
+  },
+  {
+    id: 4,
+    name: '财务',
+    code: 'finance',
+    description: '钱包资金核对、发票文件上传与开票状态维护',
+    dataScope: '全部数据',
+    memberCount: 2,
+    status: '启用',
+    builtin: true,
+    permissions: [
+      'finance:view', 'wallet:view', 'wallet:audit', 'wallet:export',
+      'invoice:view', 'invoice:upload', 'invoice:update', 'invoice:redflush',
+      'trade:view', 'enterprise:view', 'data:view', 'notice:view',
     ],
     createdAt: daysAgo(400),
   },
@@ -51,32 +90,13 @@ mock.seed('roles', roles)
 
 const users = [
   { id: 1, name: '系统管理员', account: 'admin', phone: '138****0001', email: 'admin@anshenghua.cn', deptName: '平台运营部', roles: ['超级管理员'], status: '启用', lastLoginAt: daysAgo(0), createdAt: daysAgo(420) },
-  { id: 2, name: '只读访客', account: 'viewer', phone: '136****2210', email: 'viewer@anshenghua.cn', deptName: '平台运营部', roles: ['只读访客'], status: '启用', lastLoginAt: daysAgo(1), createdAt: daysAgo(398) },
+  { id: 2, name: '运营专员', account: 'operations', phone: '136****2210', email: 'operations@anshenghua.cn', deptName: '平台运营部', roles: ['运营'], status: '启用', lastLoginAt: daysAgo(0), createdAt: daysAgo(412) },
+  { id: 3, name: '客服专员', account: 'service', phone: '135****6638', email: 'service@anshenghua.cn', deptName: '客服服务部', roles: ['客服'], status: '启用', lastLoginAt: daysAgo(1), createdAt: daysAgo(405) },
+  { id: 4, name: '财务专员', account: 'finance', phone: '137****9042', email: 'finance@anshenghua.cn', deptName: '财务结算部', roles: ['财务'], status: '启用', lastLoginAt: daysAgo(1), createdAt: daysAgo(400) },
 ]
 mock.seed('users', users)
 
-const menus = [
-  { id: 1, name: '系统管理', type: '目录', parentId: 0, parentName: '-', level: 1, path: '/admin', permission: '', sort: 1, status: '启用', createdAt: daysAgo(420) },
-  { id: 2, name: '组织管理', type: '菜单', parentId: 1, parentName: '系统管理', level: 2, path: '/admin/org-list', permission: 'org:view', sort: 1, status: '启用', createdAt: daysAgo(400) },
-  { id: 3, name: '用户管理', type: '菜单', parentId: 1, parentName: '系统管理', level: 2, path: '/admin/user-list', permission: 'user:view', sort: 2, status: '启用', createdAt: daysAgo(400) },
-  { id: 4, name: '角色管理', type: '菜单', parentId: 1, parentName: '系统管理', level: 2, path: '/admin/role-list', permission: 'role:view', sort: 3, status: '启用', createdAt: daysAgo(400) },
-  { id: 5, name: '菜单管理', type: '菜单', parentId: 1, parentName: '系统管理', level: 2, path: '/admin/menu-list', permission: 'menu:view', sort: 4, status: '启用', createdAt: daysAgo(400) },
-  { id: 6, name: '组件示例', type: '菜单', parentId: 1, parentName: '系统管理', level: 2, path: '/admin/components', permission: 'components:view', sort: 5, status: '启用', createdAt: daysAgo(400) },
-  { id: 7, name: '新增部门', type: '按钮', parentId: 2, parentName: '组织管理', level: 3, path: '', permission: 'org:create', sort: 1, status: '启用', createdAt: daysAgo(390) },
-  { id: 8, name: '编辑部门', type: '按钮', parentId: 2, parentName: '组织管理', level: 3, path: '', permission: 'org:edit', sort: 2, status: '启用', createdAt: daysAgo(390) },
-  { id: 9, name: '删除部门', type: '按钮', parentId: 2, parentName: '组织管理', level: 3, path: '', permission: 'org:delete', sort: 3, status: '启用', createdAt: daysAgo(390) },
-  { id: 10, name: '新增用户', type: '按钮', parentId: 3, parentName: '用户管理', level: 3, path: '', permission: 'user:create', sort: 1, status: '启用', createdAt: daysAgo(390) },
-  { id: 11, name: '编辑用户', type: '按钮', parentId: 3, parentName: '用户管理', level: 3, path: '', permission: 'user:edit', sort: 2, status: '启用', createdAt: daysAgo(390) },
-  { id: 12, name: '删除用户', type: '按钮', parentId: 3, parentName: '用户管理', level: 3, path: '', permission: 'user:delete', sort: 3, status: '启用', createdAt: daysAgo(390) },
-  { id: 13, name: '新增角色', type: '按钮', parentId: 4, parentName: '角色管理', level: 3, path: '', permission: 'role:create', sort: 1, status: '启用', createdAt: daysAgo(390) },
-  { id: 14, name: '编辑角色', type: '按钮', parentId: 4, parentName: '角色管理', level: 3, path: '', permission: 'role:edit', sort: 2, status: '启用', createdAt: daysAgo(390) },
-  { id: 15, name: '删除角色', type: '按钮', parentId: 4, parentName: '角色管理', level: 3, path: '', permission: 'role:delete', sort: 3, status: '启用', createdAt: daysAgo(390) },
-  { id: 16, name: '新增菜单', type: '按钮', parentId: 5, parentName: '菜单管理', level: 3, path: '', permission: 'menu:create', sort: 1, status: '启用', createdAt: daysAgo(390) },
-  { id: 17, name: '编辑菜单', type: '按钮', parentId: 5, parentName: '菜单管理', level: 3, path: '', permission: 'menu:edit', sort: 2, status: '启用', createdAt: daysAgo(390) },
-  { id: 18, name: '删除菜单', type: '按钮', parentId: 5, parentName: '菜单管理', level: 3, path: '', permission: 'menu:delete', sort: 3, status: '启用', createdAt: daysAgo(390) },
-  { id: 19, name: '功能列表', type: '菜单', parentId: 1, parentName: '系统管理', level: 2, path: '/admin/system-feature-list', permission: 'features:view', sort: 6, status: '启用', createdAt: daysAgo(390) },
-]
-mock.seed('menus', menus)
+/* 菜单数据由 menu-data.js 在启动时初始化，导航以菜单启用 / 停用状态为准 */
 
 /* ---------- 商品中心：商品 / 分类 / 库存 ---------- */
 
@@ -269,7 +289,7 @@ function paginateRows(rows, page = 1, pageSize = 20) {
   return { list: rows.slice(start, start + Number(pageSize)), total: rows.length }
 }
 
-const salesStatusSeed = ['待付款', '待付款', '待付款', '待发货', '待发货', '待发货', '待收货', '待收货', '已完成', '售后中', '售后中', '售后中', '已取消', '已取消']
+const salesStatusSeed = ['待支付', '待支付', '待支付', '待发货', '待发货', '待发货', '待收货', '待收货', '已完成', '已完成', '已完成', '待收货', '已取消', '已取消']
 const saleCustomers = [
   ['张*', '138****6621', '上海市浦东新区世纪大道 100 号'],
   ['李*', '139****1806', '北京市朝阳区建国路 88 号'],
@@ -285,8 +305,8 @@ const salesOrders = salesStatusSeed.map((status, index) => {
   const quantity = index % 5 === 0 ? 2 : 1
   const goodsAmount = roundMoney(variant.price * quantity)
   const createdAt = hoursAgo(index * 9 + 3)
-  const paid = !['待付款', '已取消'].includes(status)
-  const shipped = ['待收货', '已完成', '售后中'].includes(status)
+  const paid = !['待支付', '已取消'].includes(status)
+  const shipped = ['待收货', '已完成'].includes(status)
   const customerIndex = index % saleCustomers.length
   const customer = saleCustomers[customerIndex]
   return {
@@ -296,11 +316,11 @@ const salesOrders = salesStatusSeed.map((status, index) => {
     userName: customer[0], phone: customer[1], receiver: customer[0], address: customer[2],
     goodsAmount, freightAmount: 0, totalAmount: goodsAmount,
     payMethod: ['微信支付', '支付宝', '银行转账'][index % 3], status,
+    aftersaleStatus: [9, 10, 11].includes(index) ? '售后中' : '无',
     createdAt, paidAt: paid ? new Date(new Date(createdAt).getTime() + 10 * 60 * 1000).toISOString() : '',
     logistics: shipped ? { carrier: '顺丰速运', trackingNo: `SF1440${String(66210000 + index)}`, shippedAt: hoursAgo(index * 4 + 1) } : null,
     remark: index % 4 === 0 ? '请使用礼盒包装' : '', internalRemark: index === 4 ? '大客户订单，优先拣货' : '',
-    abnormal: index === 6, abnormalReason: index === 6 ? '物流超过 48 小时未更新' : '',
-    previousStatus: status === '售后中' ? (index === 9 ? '已完成' : '待收货') : '',
+    previousStatus: [9, 10, 11].includes(index) ? (index === 11 ? '待收货' : '已完成') : '',
   }
 })
 mock.seed('salesOrders', salesOrders)
@@ -308,10 +328,11 @@ mock.seed('salesOrders', salesOrders)
 const afterSaleSeed = [
   { orderIndex: 9, type: '仅退款', status: '待审核', reason: '商品价格问题', description: '下单后发现同款价格调整，申请退还差额。' },
   { orderIndex: 10, type: '退货退款', status: '待审核', reason: '商品与描述不符', description: '收到商品后认为包装与预期不符，申请退货退款。' },
-  { orderIndex: 11, type: '仅退款', status: '处理中', reason: '物流异常', description: '物流长时间未更新，平台已同意退款申请，等待财务处理。' },
-  { orderIndex: 8, type: '退货退款', status: '已完成', reason: '商品破损', description: '历史售后已完成，退货商品已验收。' },
-  { orderIndex: 6, type: '仅退款', status: '已拒绝', reason: '重复申请', description: '同一订单存在重复售后申请。' },
-  { orderIndex: 7, type: '退货退款', status: '已拒绝', reason: '凭证不足', description: '未提供有效商品照片或检测凭证。' },
+  { orderIndex: 11, type: '仅退款', status: '处理中', method: '仅退款', result: '同意', reason: '物流异常', description: '物流长时间未更新，平台已同意退款申请，等待财务处理。' },
+  { orderIndex: 8, type: '退货退款', status: '已完成', method: '退货退款', result: '同意', reason: '商品破损', description: '历史售后已完成，退货商品已验收。' },
+  { orderIndex: 6, type: '仅退款', status: '已完成', method: '拒绝', result: '拒绝', reason: '重复申请', description: '同一订单存在重复售后申请。' },
+  { orderIndex: 7, type: '退货退款', status: '已完成', method: '拒绝', result: '拒绝', reason: '凭证不足', description: '未提供有效商品照片或检测凭证。' },
+  { orderIndex: 5, type: '仅退款', status: '已撤销', reason: '其他', description: '用户主动撤回售后申请，未进入审核。' },
 ]
 const afterSales = afterSaleSeed.map((item, index) => {
   const order = salesOrders[item.orderIndex]
@@ -319,11 +340,12 @@ const afterSales = afterSaleSeed.map((item, index) => {
   return {
     id: `AS202611${String(22001 + index)}`, orderId: order.id, userName: order.userName, phone: order.phone,
     type: item.type, reason: item.reason, description: item.description,
-    applyAmount: index === 0 ? 100 : order.totalAmount, status: item.status, appliedAt,
+    applyAmount: index === 0 ? 100 : order.totalAmount, status: item.status,
+    method: item.method || '', result: item.result || '', appliedAt,
     evidences: [`售后凭证_${index + 1}.jpg`, index % 2 === 0 ? '沟通记录.png' : '商品细节.jpg'],
     previousOrderStatus: order.previousStatus || order.status,
-    reviewRemark: item.status === '已拒绝' ? '现有凭证不足以支持本次售后申请' : item.status === '处理中' ? '资料核验通过，同意进入后续处理' : item.status === '已完成' ? '售后事项已处理完成' : '',
-    reviewedAt: ['处理中', '已完成', '已拒绝'].includes(item.status) ? hoursAgo(index * 5 + 2) : '',
+    reviewRemark: item.result === '拒绝' ? '现有凭证不足以支持本次售后申请' : item.status === '处理中' ? '资料核验通过，同意进入后续处理' : item.status === '已完成' ? '售后事项已处理完成' : '',
+    reviewedAt: ['处理中', '已完成'].includes(item.status) ? hoursAgo(index * 5 + 2) : '',
   }
 })
 mock.seed('afterSales', afterSales)
@@ -400,7 +422,7 @@ mock.seed('trackingEvents', trackingEvents)
 
 /* ---------- 会员中心：会员 / 实名核验 / 会员等级 ---------- */
 
-const MEMBER_REAL_NAME_STATUSES = ['未实名', '审核中', '已实名', '失败']
+const MEMBER_REAL_NAME_STATUSES = ['未认证', '认证中', '已认证']
 const MEMBER_ACCOUNT_STATUS_NAMES = { normal: '正常', frozen: '冻结', cancelled: '注销' }
 const memberNames = [
   '张晨', '李萌', '王磊', '陈晨', '刘洋', '赵敏', '周杰',
@@ -409,7 +431,7 @@ const memberNames = [
   '何芳', '吕伟', '施雨', '孔杰', '曹颖', '严华', '安然',
 ]
 const linkedMemberPhones = ['13800006621', '13900001806', '13600007302', '13700004519', '13500009027', '18800003156', '18600000473']
-const memberVerifyKindSeed = ['failed', 'failed', 'pending', 'pending', 'rejected', 'unverified', 'verified', 'verified', 'failed', 'unverified', 'verified', 'pending', 'unverified', 'verified', 'verified', 'unverified', 'verified', 'failed', 'verified', 'verified', 'unverified']
+const memberVerifyKindSeed = ['pending', 'pending', 'pending', 'pending', 'unverified', 'verified', 'verified', 'pending', 'unverified', 'verified', 'pending', 'unverified', 'verified', 'verified', 'unverified', 'verified', 'pending', 'verified', 'verified', 'unverified', 'verified']
 const memberRegions = ['上海市 上海市 浦东新区', '北京市 北京市 朝阳区', '广东省 深圳市 福田区', '浙江省 杭州市 西湖区', '四川省 成都市 锦江区', '江苏省 南京市 玄武区', '江苏省 苏州市 工业园区']
 function memberVerifyKind(index) {
   return index < linkedMemberPhones.length ? 'verified' : memberVerifyKindSeed[index - linkedMemberPhones.length]
@@ -466,7 +488,7 @@ const enterpriseMembers = [
     accountStatus: 'normal',
     address: { id: 'ADDR9001', name: '安盛华黄金珠宝有限公司', phone: '13900139000', region: '广东省 深圳市 福田区', detail: '深南大道 1000 号' },
     enterpriseKyc: {
-      status: '已认证',
+      status: '已通过',
       submittedAt: daysAgo(258),
       verifiedAt: daysAgo(257),
       companyName: '安盛华黄金珠宝有限公司',
@@ -495,7 +517,7 @@ const enterpriseMembers = [
     accountStatus: 'normal',
     address: { id: 'ADDR9002', name: '深圳市金瑞投资有限公司', phone: '13900139001', region: '广东省 深圳市 南山区', detail: '科技园南区 8 栋' },
     enterpriseKyc: {
-      status: '审核中',
+      status: '初审中',
       submittedAt: daysAgo(2),
       verifiedAt: '',
       companyName: '深圳市金瑞投资有限公司',
@@ -510,7 +532,7 @@ const enterpriseMembers = [
       idBackPhoto: memberIdentityImages.idBack,
       bankName: '招商银行深圳分行营业部',
       bankAccountNo: '755900123456789',
-      remark: '等待人工复核营业执照与法人信息',
+      remark: '运营初审中，等待核验企业资料与法人信息',
     },
   },
   {
@@ -554,21 +576,17 @@ const memberVerifyRecords = individualMembers.filter((member, index) => memberVe
   const submittedAt = verified
     ? new Date(new Date(member.realNameAuth.verifiedAt).getTime() - 10 * 60 * 1000).toISOString()
     : hoursAgo(index * 3 + 5)
-  const status = verified ? '已通过' : kind === 'pending' ? '审核中' : kind === 'failed' ? '失败' : '已驳回'
   return {
     id: `RV${String(index + 1).padStart(6, '0')}`,
     memberId: member.id,
     phone: member.phone,
     name: member.name,
     idNo: `11010119900101${String(1000 + index)}`,
-    channel: index % 2 === 0 ? '公安二要素 + 人脸比对' : '身份证二要素核验',
-    status,
+    status: verified ? '已认证' : '认证中',
+    faceStatus: verified ? '已通过' : '待核验',
+    eSignStatus: verified ? '已开通' : '未开通',
     submittedAt,
     verifiedAt: verified ? member.realNameAuth.verifiedAt : '',
-    reviewedAt: verified ? member.realNameAuth.verifiedAt : kind === 'rejected' ? hoursAgo(index * 3 + 4) : '',
-    failureReason: kind === 'failed' ? (index % 2 === 0 ? '人脸比对未通过' : '姓名与身份证信息不一致') : kind === 'rejected' ? '证件照片模糊，无法完成人工复核' : '',
-    operator: verified ? '系统自动核验' : kind === 'rejected' ? '系统管理员' : '',
-    reviewRemark: verified ? '自动核验通过' : kind === 'pending' ? '等待核验渠道返回' : kind === 'failed' ? '自动核验失败，待人工复核' : '证件照片模糊，请用户重新提交',
   }
 })
 mock.seed('memberVerifyRecords', memberVerifyRecords)
@@ -611,22 +629,20 @@ function maskMemberAddress(address) {
 function getMemberRealNameStatus(member, verifyRecords = []) {
   if (member?.customerType === 'enterprise') {
     const status = member.enterpriseKyc?.status
-    if (status === '已认证') return '已实名'
-    if (status === '审核中') return '审核中'
-    if (status === '已驳回' || status === '失败') return '失败'
-    return '未实名'
+    if (status === '已通过' || status === '已认证') return '已认证'
+    if (['草稿', '待初审', '初审中', '待打款验证'].includes(status)) return '认证中'
+    return '未认证'
   }
-  if (member?.realNameAuth?.verifiedAt) return '已实名'
+  if (member?.realNameAuth?.verifiedAt) return '已认证'
   const latest = verifyRecords
     .filter((record) => record.memberId === member?.id)
     .sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime())[0]
-  if (latest?.status === '审核中') return '审核中'
-  if (latest?.status === '失败') return '失败'
-  if (latest?.status === '已通过') return '已实名'
-  return '未实名'
+  if (latest?.status === '认证中') return '认证中'
+  if (latest?.status === '已认证') return '已认证'
+  return '未认证'
 }
 function isCountedSaleOrder(order) {
-  return !['待付款', '已取消'].includes(order.status)
+  return !['待支付', '已取消'].includes(order.status)
 }
 function summarizeMember(member, salesOrders = [], verifyRecords = [], now = new Date()) {
   const memberSales = salesOrders.filter((order) => order.memberId === member.id)
@@ -742,9 +758,9 @@ const agreements = [
     publishedAt: daysAgo(90),
     content: [
       '一、认证方式',
-      '平台支持身份证二要素核验与人脸比对两种方式，具体以页面展示为准。',
-      '二、认证失败',
-      '核验失败时用户可重新提交，连续失败将转人工复核并限制部分交易能力。',
+      '平台通过证件信息识别、人脸核验与电子签署完成个人实名认证，全程自动完成。',
+      '二、核验未通过',
+      '资料校验不通过时页面即时提示并停留当前页面，用户可修改后重新提交；人脸核验失败可重新尝试，不设人工审核。',
       '三、信息保护',
       '认证信息经加密存储，仅用于身份核验与监管报送。',
     ].join('\n'),
@@ -951,7 +967,7 @@ const dictionarySeed = [
     updatedBy: '系统管理员',
     updatedAt: daysAgo(21),
     items: [
-      { id: 1, label: '待付款', value: 'pending_pay', sort: 1, status: '启用', remark: '' },
+      { id: 1, label: '待支付', value: 'pending_pay', sort: 1, status: '启用', remark: '' },
       { id: 2, label: '待发货', value: 'pending_ship', sort: 2, status: '启用', remark: '' },
       { id: 3, label: '待收货', value: 'pending_receive', sort: 3, status: '启用', remark: '' },
       { id: 4, label: '已完成', value: 'completed', sort: 4, status: '启用', remark: '' },
@@ -1007,11 +1023,10 @@ const dictionaries = dictionarySeed.map((item) => ({ ...item, itemCount: item.it
 mock.seed('dictionaries', dictionaries)
 
 const notices = [
-  { id: 'NT001', title: '双十一黄金专场活动开始提醒', type: '活动公告', channel: '小程序订阅消息', audience: '全部会员', status: '已发送', content: '双十一黄金专场已开启，投资金条与生肖金条限时优惠，活动规则详见活动页。', sentAt: daysAgo(3), plannedAt: '', reachCount: 12840, readCount: 8962, createdBy: '平台运营 林晓', updatedAt: daysAgo(3) },
-  { id: 'NT002', title: '金价波动风险提示', type: '风控提醒', channel: '站内信', audience: '已实名会员', status: '已发送', content: '近期黄金价格波动较大，请理性判断交易时机，下单前确认价格与额度。', sentAt: daysAgo(5), plannedAt: '', reachCount: 9210, readCount: 7315, createdBy: '风控合规 赵磊', updatedAt: daysAgo(5) },
-  { id: 'NT004', title: '销售订单发货提醒', type: '交易提醒', channel: '短信', audience: '指定会员', status: '已发送', content: '您的黄金商品已发出，物流单号可在订单详情中查看。', sentAt: daysAgo(2), plannedAt: '', reachCount: 318, readCount: 0, createdBy: '系统', updatedAt: daysAgo(2) },
-  { id: 'NT005', title: '会员实名审核结果通知', type: '系统通知', channel: '站内信', audience: '指定会员', status: '已发送', content: '您的实名认证资料已完成审核，可前往会员中心查看结果。', sentAt: daysAgo(4), plannedAt: '', reachCount: 64, readCount: 57, createdBy: '系统', updatedAt: daysAgo(4) },
-  { id: 'NT006', title: '平台系统维护公告', type: '系统通知', channel: '站内信', audience: '平台员工', status: '定时发送', content: '平台将于本周日 02:00-04:00 进行系统维护，期间管理端暂停使用。', sentAt: '', plannedAt: hoursAgo(-20), reachCount: 0, readCount: 0, createdBy: '技术保障 蒋婷', updatedAt: daysAgo(1) },
+  { id: 'NT001', title: '双十一黄金专场活动开始提醒', type: '活动公告', channel: '小程序订阅消息', audience: '全部会员', status: '已发送', content: '双十一黄金专场已开启，投资金条与生肖金条限时优惠，活动规则详见活动页。', sentAt: daysAgo(3), plannedAt: '', reachCount: 12840, readCount: 8962, failCount: 36, failReason: '部分用户关闭订阅消息', resent: false, createdBy: '平台运营 林晓', updatedAt: daysAgo(3) },
+  { id: 'NT002', title: '金价波动风险提示', type: '风控提醒', channel: '站内信', audience: '已实名会员', status: '已发送', content: '近期黄金价格波动较大，请理性判断交易时机，下单前确认价格与额度。', sentAt: daysAgo(5), plannedAt: '', reachCount: 9210, readCount: 7315, failCount: 0, failReason: '', resent: false, createdBy: '风控合规 赵磊', updatedAt: daysAgo(5) },
+  { id: 'NT005', title: '会员实名认证结果通知', type: '系统通知', channel: '站内信', audience: '指定会员', status: '已发送', content: '您的实名认证已完成，可前往会员中心查看认证结果。', sentAt: daysAgo(4), plannedAt: '', reachCount: 64, readCount: 57, failCount: 0, failReason: '', resent: false, createdBy: '系统', updatedAt: daysAgo(4) },
+  { id: 'NT006', title: '平台系统维护公告', type: '系统通知', channel: '站内信', audience: '全部会员', status: '定时发送', content: '平台将于本周日 02:00-04:00 进行系统维护，期间用户端部分功能暂停使用。', sentAt: '', plannedAt: hoursAgo(-20), reachCount: 0, readCount: 0, failCount: 0, failReason: '', resent: false, createdBy: '技术保障 蒋婷', updatedAt: daysAgo(1) },
   { id: 'NT007', title: '春节放假与发货安排', type: '活动公告', channel: '站内信', audience: '全部会员', status: '定时发送', content: '春节期间发货时间将有所调整，具体安排请查看公告详情。', sentAt: '', plannedAt: hoursAgo(-72), reachCount: 0, readCount: 0, createdBy: '平台运营 林晓', updatedAt: daysAgo(2) },
   { id: 'NT010', title: '双十二活动预热', type: '活动公告', channel: '小程序订阅消息', audience: '全部会员', status: '草稿', content: '双十二活动即将开启，敬请关注后续推送。', sentAt: '', plannedAt: '', reachCount: 0, readCount: 0, createdBy: '平台运营 林晓', updatedAt: daysAgo(8) },
   { id: 'NT011', title: '异常登录安全提醒', type: '风控提醒', channel: '短信', audience: '指定会员', status: '已撤回', content: '检测到您的账号存在异常登录，请及时修改密码并联系客服。', sentAt: daysAgo(7), plannedAt: '', reachCount: 42, readCount: 0, createdBy: '风控合规 赵磊', updatedAt: daysAgo(7) },
@@ -1365,36 +1380,42 @@ mock.seed('saleReportDaily', saleReportDaily)
 /* ---------- 风控中心：风控规则 / 风控订单 / 操作审计 / 会员冻结 ---------- */
 
 const riskRules = [
-  { id: 'RR001', name: '大额订单人工复核', type: '交易风控', condition: '单笔销售金额 ≥ ¥100,000', action: '人工审核', priority: '高', status: '启用', hitCount: 42, updatedAt: daysAgo(2), updatedBy: '风控合规 赵磊' },
-  { id: 'RR002', name: '同一设备多账号下单', type: '账户安全', condition: '同一设备 24 小时内下单账号数 ≥ 3', action: '拦截订单', priority: '高', status: '启用', hitCount: 17, updatedAt: daysAgo(4), updatedBy: '风控合规 赵磊' },
-  { id: 'RR003', name: '夜间高频下单', type: '交易风控', condition: '23:00-06:00 下单笔数 ≥ 5', action: '人工审核', priority: '中', status: '启用', hitCount: 28, updatedAt: daysAgo(5), updatedBy: '系统管理员' },
-  { id: 'RR004', name: '异地登录交易', type: '账户安全', condition: '登录地与常用地不一致且 1 小时内下单', action: '短信验证', priority: '中', status: '启用', hitCount: 63, updatedAt: daysAgo(7), updatedBy: '风控合规 赵磊' },
-  { id: 'RR005', name: '退款率异常', type: '资金风控', condition: '近 30 天退款率 ≥ 40% 且退款 ≥ 3 笔', action: '人工审核', priority: '高', status: '启用', hitCount: 9, updatedAt: daysAgo(8), updatedBy: '风控合规 赵磊' },
-  { id: 'RR007', name: '收款账户频繁变更', type: '资金风控', condition: '30 天内变更收款账户 ≥ 2 次', action: '冻结账号', priority: '高', status: '启用', hitCount: 5, updatedAt: daysAgo(12), updatedBy: '风控合规 赵磊' },
-  { id: 'RR008', name: '短时重复提交', type: '交易风控', condition: '同一会员 10 分钟内提交订单 ≥ 8 次', action: '拦截订单', priority: '低', status: '启用', hitCount: 11, updatedAt: daysAgo(14), updatedBy: '系统管理员' },
-  { id: 'RR009', name: '黑名单收货地址', type: '交易风控', condition: '收货地址命中历史风险地址库', action: '拦截订单', priority: '高', status: '停用', hitCount: 0, updatedAt: daysAgo(20), updatedBy: '风控合规 赵磊' },
+  { id: 'RR001', name: '大额订单人工复核', scene: '下单', condition: '单笔销售金额 ≥ ¥100,000', action: '人工审核', priority: 100, status: '启用', hitCount: 42, updatedAt: daysAgo(2), updatedBy: '风控合规 赵磊' },
+  { id: 'RR002', name: '同一设备多账号下单', scene: '下单', condition: '同一设备 24 小时内下单账号数 ≥ 3', action: '拦截', priority: 95, status: '启用', hitCount: 17, updatedAt: daysAgo(4), updatedBy: '风控合规 赵磊' },
+  { id: 'RR003', name: '夜间高频下单', scene: '下单', condition: '23:00-06:00 下单笔数 ≥ 5', action: '人工审核', priority: 80, status: '启用', hitCount: 28, updatedAt: daysAgo(5), updatedBy: '系统管理员' },
+  { id: 'RR004', name: '异地登录交易', scene: '登录', condition: '登录地与常用地不一致且 1 小时内下单', action: '人工审核', priority: 70, status: '启用', hitCount: 63, updatedAt: daysAgo(7), updatedBy: '风控合规 赵磊' },
+  { id: 'RR005', name: '退款率异常', scene: '充值', condition: '近 30 天退款率 ≥ 40% 且退款 ≥ 3 笔', action: '人工审核', priority: 85, status: '启用', hitCount: 9, updatedAt: daysAgo(8), updatedBy: '风控合规 赵磊' },
+  { id: 'RR007', name: '收款账户频繁变更', scene: '提现', condition: '30 天内变更收款账户 ≥ 2 次', action: '冻结', priority: 90, status: '启用', hitCount: 5, updatedAt: daysAgo(12), updatedBy: '风控合规 赵磊' },
+  { id: 'RR008', name: '短时重复提交', scene: '下单', condition: '同一会员 10 分钟内提交订单 ≥ 8 次', action: '拦截', priority: 50, status: '启用', hitCount: 11, updatedAt: daysAgo(14), updatedBy: '系统管理员' },
+  { id: 'RR009', name: '黑名单收货地址', scene: '下单', condition: '收货地址命中历史风险地址库', action: '拦截', priority: 88, status: '停用', hitCount: 0, updatedAt: daysAgo(20), updatedBy: '风控合规 赵磊' },
 ]
 mock.seed('riskRules', riskRules)
 
 const RISK_HIT_RULES = ['大额订单人工复核', '同一设备多账号下单', '夜间高频下单', '异地登录交易', '退款率异常']
+const RISK_RULE_MAP = Object.fromEntries(riskRules.map((rule) => [rule.name, rule]))
 const RISK_ORDER_STATUSES = ['待处理', '已拦截', '已放行', '待处理', '已冻结', '已放行', '已拦截', '待处理', '已放行', '已拦截', '待处理', '已冻结', '已放行', '待处理', '已拦截', '已放行', '待处理', '已放行']
 const RISK_ORDER_MEMBERS = ['张*', '李*', '王*', '陈*', '刘*', '赵*', '周*']
-const salesRiskOrders = salesOrders.slice(0, 10).map((order, index) => ({
-  id: `RK202611${String(22001 + index)}`,
-  orderType: '销售订单',
-  sourceOrderId: order.id,
-  memberId: order.memberId,
-  memberName: order.userName || RISK_ORDER_MEMBERS[index % RISK_ORDER_MEMBERS.length],
-  phone: order.phone,
-  amount: order.totalAmount,
-  riskScore: 45 + ((index * 13) % 55),
-  hitRules: [RISK_HIT_RULES[index % RISK_HIT_RULES.length], RISK_HIT_RULES[(index + 3) % RISK_HIT_RULES.length]],
-  status: RISK_ORDER_STATUSES[index],
-  createdAt: order.createdAt,
-  handledAt: RISK_ORDER_STATUSES[index] === '待处理' ? '' : new Date(new Date(order.createdAt).getTime() + 2 * 60 * 60 * 1000).toISOString(),
-  handledBy: RISK_ORDER_STATUSES[index] === '待处理' ? '' : '风控合规 赵磊',
-  remark: RISK_ORDER_STATUSES[index] === '待处理' ? '' : '已核对会员实名信息与设备指纹，按规则处置',
-}))
+const salesRiskOrders = salesOrders.slice(0, 10).map((order, index) => {
+  const rule = RISK_RULE_MAP[RISK_HIT_RULES[index % RISK_HIT_RULES.length]]
+  return {
+    id: `RK202611${String(22001 + index)}`,
+    orderType: '销售订单',
+    scene: rule.scene,
+    sourceOrderId: order.id,
+    memberId: order.memberId,
+    memberName: order.userName || RISK_ORDER_MEMBERS[index % RISK_ORDER_MEMBERS.length],
+    phone: order.phone,
+    amount: order.totalAmount,
+    riskScore: 45 + ((index * 13) % 55),
+    hitRule: rule.name,
+    hitRuleDetail: rule.condition,
+    status: RISK_ORDER_STATUSES[index],
+    createdAt: order.createdAt,
+    handledAt: RISK_ORDER_STATUSES[index] === '待处理' ? '' : new Date(new Date(order.createdAt).getTime() + 2 * 60 * 60 * 1000).toISOString(),
+    handledBy: RISK_ORDER_STATUSES[index] === '待处理' ? '' : '风控合规 赵磊',
+    remark: RISK_ORDER_STATUSES[index] === '待处理' ? '' : '已核对会员实名信息与设备指纹，按规则处置',
+  }
+})
 const riskOrders = salesRiskOrders.map((row) => ({
   ...row,
   riskLevel: row.riskScore >= 80 ? '高' : row.riskScore >= 60 ? '中' : '低',
@@ -1402,16 +1423,22 @@ const riskOrders = salesRiskOrders.map((row) => ({
 mock.seed('riskOrders', riskOrders)
 
 const AUDIT_TEMPLATES = [
-  ['风控中心', '启用风控规则', '风控规则 RR009「黑名单收货地址」', '成功'],
-  ['会员中心', '冻结会员', '会员 M000002', '成功'],
-  ['会员中心', '解冻会员', '会员 M000015', '成功'],
-  ['交易中心', '拦截订单', '销售订单 SO20261122004', '成功'],
-  ['财务中心', '确认结算', '销售对账批次 SC20261122001', '成功'],
-  ['商品中心', '调整库存', '足金金条 AU9999 CF款', '成功'],
-  ['数据中台', '导出报表', '2026-11 销售报表', '成功'],
-  ['风控中心', '处置风控订单', '风控订单 RK20261122007', '成功'],
+  ['数据与风控', '启用风控规则', '风控规则 RR009「黑名单收货地址」', '成功'],
+  ['客户与认证', '冻结会员', '会员 M000002', '成功'],
+  ['客户与认证', '解冻会员', '会员 M000015', '成功'],
+  ['交易与履约', '拦截订单', '销售订单 SO20261122004', '成功'],
+  ['资金与财务', '充值核对', '充值单 RC20261122001', '成功'],
+  ['资金与财务', '提现核对', '提现单 WD20261122002', '成功'],
+  ['资金与财务', '上传发票', '发票 INV20261122003', '成功'],
+  ['资金与财务', '更新开票状态', '发票 INV20261122003', '成功'],
+  ['资金与财务', '红冲登记', '发票 INV20261122006', '成功'],
+  ['商品与定价', '调整库存', '足金金条 AU9999 CF款', '成功'],
+  ['客户与认证', '审核企业认证', '企业认证 EC20261122001', '成功'],
+  ['交易与履约', '登记误核销', '核销单 EV20261122004', '成功'],
+  ['营销与内容', '发布内容', '内容「丁未羊年贺岁金条上市」', '成功'],
+  ['商品与定价', '配置金价提醒', '策略 PA20261122001', '成功'],
+  ['系统管理', '修改菜单状态', '菜单「经营看板」', '成功'],
   ['系统管理', '修改角色权限', '角色「风控专员」', '失败'],
-  ['会员中心', '审核实名认证', '实名核验单 RV000013', '成功'],
 ]
 const AUDIT_OPERATORS = [
   ['系统管理员', '超级管理员'],
@@ -1433,6 +1460,8 @@ const riskAuditLogs = Array.from({ length: 36 }, (_, index) => {
     target: template[2],
     result: index % 11 === 0 ? '失败' : template[3],
     ip: `203.0.113.${(index * 7) % 240 + 2}`,
+    beforeValue: index % 4 === 0 ? '待处理' : '',
+    afterValue: index % 4 === 0 ? '已处理' : '',
     detail: index % 11 === 0 ? '目标对象状态已变更，操作被系统拦截，请刷新后重试' : '操作已记录并同步至审计中心，可在详情中查看变更前后内容',
   }
 })
@@ -1460,6 +1489,314 @@ const riskFreezeRecords = Array.from({ length: 7 }, (_, index) => {
   }
 })
 mock.seed('riskFreezeRecords', riskFreezeRecords)
+
+/* ---------- 企业中心：企业买金订单 / 提货核销 ---------- */
+
+const ENTERPRISE_COMPANIES = [
+  { name: '上海金瑞珠宝有限公司', creditCode: '91310115MA1K4X8R2T', contact: '周敏', phone: '13800138001', store: '上海南京东路旗舰店' },
+  { name: '北京鼎盛文化发展有限公司', creditCode: '91110105MA01C7YQ3L', contact: '李静', phone: '13900139002', store: '北京国贸商城店' },
+  { name: '深圳前海金服科技有限公司', creditCode: '91440300MA5F2N8X6P', contact: '陈锋', phone: '13700137003', store: '深圳福田中心店' },
+  { name: '杭州锦程商贸有限公司', creditCode: '91330106MA2H3K9W1B', contact: '王琳', phone: '13600136004', store: '杭州武林银泰店' },
+  { name: '成都天府礼品有限公司', creditCode: '91510107MA6C5R2T8N', contact: '赵磊', phone: '13500135005', store: '成都春熙路店' },
+  { name: '南京金陵实业有限公司', creditCode: '91320102MA1Y7P4Q9D', contact: '刘洋', phone: '18800188006', store: '南京新街口店' },
+  { name: '苏州恒信珠宝有限公司', creditCode: '91320505MA1X9K2L3M', contact: '孙洁', phone: '13300133007', store: '苏州观前街店' },
+]
+
+const ENTERPRISE_STATUS_SEED = ['待提货', '待提货', '已提货', '已提货', '待支付', '已取消', '已提货', '待提货']
+const enterpriseOrders = ENTERPRISE_STATUS_SEED.map((status, index) => {
+  const company = ENTERPRISE_COMPANIES[index % ENTERPRISE_COMPANIES.length]
+  const grams = [100, 200, 100, 500, 100, 300, 300, 200][index]
+  const unitPrice = [612.5, 612.5, 610.2, 608.8, 611.9, 610.5, 609.6, 612.0][index]
+  const laborFee = [3.5, 3.5, 4, 3, 3.5, 4, 3.2, 3.5][index]
+  const totalAmount = roundMoney(grams * unitPrice + grams * laborFee)
+  const createdAt = daysAgo(index + 1)
+  const paid = ['待提货', '已提货'].includes(status)
+  return {
+    id: `EO202611${String(22001 + index)}`,
+    enterpriseName: company.name,
+    creditCode: company.creditCode,
+    contact: company.contact,
+    phone: company.phone,
+    goodsName: '足金金条 AU9999',
+    grams,
+    unitPrice,
+    laborFee,
+    totalAmount,
+    status,
+    pickCode: paid ? `PK${String(88001 + index)}` : '',
+    pickExpiresAt: paid ? new Date(new Date(createdAt).getTime() + 30 * 24 * 60 * 60 * 1000).toISOString() : '',
+    appointmentStore: company.store,
+    appointmentDate: `2026-12-${String(3 + index).padStart(2, '0')}`,
+    appointmentTime: '10:00-18:00',
+    lockedAt: hoursAgo(index * 6 + 2),
+    lockExpiresAt: hoursAgo(index * 6 + 1),
+    paidAt: paid ? hoursAgo(index * 6) : '',
+    verifiedAt: status === '已提货' ? daysAgo(index) : '',
+    cancelledReason: status === '已取消' ? '超时未支付' : '',
+    createdAt,
+  }
+})
+mock.seed('enterpriseOrders', enterpriseOrders)
+
+const enterpriseVerificationSeed = [
+  { orderIndex: 2, operator: '门店核销员 孙浩', status: '正常' },
+  { orderIndex: 3, operator: '门店核销员 孙浩', status: '正常' },
+  { orderIndex: 6, operator: '门店核销员 吴敏', status: '正常' },
+  { orderIndex: 3, operator: '门店核销员 吴敏', status: '误核销', misReason: '扫码时误选订单，实际提货为其他企业订单', handler: '运营专员' },
+]
+const enterpriseVerifications = enterpriseVerificationSeed.map((item, index) => {
+  const order = enterpriseOrders[item.orderIndex]
+  return {
+    id: `EV202611${String(22001 + index)}`,
+    orderId: order.id,
+    enterpriseName: order.enterpriseName,
+    contact: order.contact,
+    phone: order.phone,
+    store: order.appointmentStore,
+    operator: item.operator,
+    grams: order.grams,
+    amount: order.totalAmount,
+    status: item.status,
+    verifiedAt: daysAgo(item.orderIndex),
+    misReason: item.misReason || '',
+    misHandler: item.handler || '',
+    misRegisteredAt: item.status === '误核销' ? daysAgo(0) : '',
+  }
+})
+mock.seed('enterpriseVerifications', enterpriseVerifications)
+
+const ENTERPRISE_VERIFY_STATUS_SEED = ['待初审', '初审中', '待打款验证', '已驳回', '待打款验证', '已通过', '草稿']
+const ENTERPRISE_PAYMENT_SEED = ['待发起', '待发起', '待发起', '待发起', '已失败', '已验证', '待发起']
+const enterpriseVerifyRecords = ENTERPRISE_COMPANIES.map((company, index) => {
+  const status = ENTERPRISE_VERIFY_STATUS_SEED[index]
+  const paymentStatus = ENTERPRISE_PAYMENT_SEED[index]
+  const reviewed = ['初审中', '待打款验证', '已驳回', '已通过'].includes(status)
+  const approved = ['待打款验证', '已通过'].includes(status)
+  const paid = ['待验证', '已验证', '已失败'].includes(paymentStatus)
+  return {
+    id: `EC202611${String(22001 + index)}`,
+    enterpriseName: company.name,
+    creditCode: company.creditCode,
+    contact: company.contact,
+    phone: company.phone,
+    legalPerson: ['周敏', '李静', '陈锋', '王琳', '赵磊', '刘洋', '孙洁'][index],
+    legalIdNo: ['310101********1234', '110105********5678', '440305********9012', '330106********3456', '510107********7890', '320102********2345', '320505********6789'][index],
+    faceResult: status === '草稿' ? '待核验' : '已通过',
+    bankName: ['招商银行上海分行', '工商银行北京分行', '建设银行深圳分行'][index % 3],
+    bankAccount: `6222 **** **** ${String(3200 + index)}`,
+    status,
+    submittedAt: status === '草稿' ? '' : daysAgo(index + 2),
+    reviewer: reviewed ? '运营专员' : '',
+    reviewedAt: reviewed ? daysAgo(index + 1) : '',
+    approvedAt: approved ? daysAgo(index + 1) : '',
+    rejectReason: status === '已驳回' ? '营业执照经营范围与黄金采购用途不符，请补充说明' : '',
+    rejectCategories: status === '已驳回' ? ['base-info', 'bank'] : [],
+    agreementSigned: !['待初审', '草稿'].includes(status),
+    paymentStatus,
+    paymentAmount: paid ? roundMoney(0.01 + index * 0.01) : 0,
+    paymentAt: paid ? daysAgo(index) : '',
+    paymentBy: paid ? '运营专员' : '',
+    channelNo: paid ? `CH202611${String(88001 + index)}` : '',
+    userAmount: paymentStatus === '已验证' ? roundMoney(0.01 + index * 0.01) : '',
+    userPaidAt: paymentStatus === '已验证' ? hoursAgo(index + 1) : '',
+    errorCount: paymentStatus === '已失败' ? 3 : 0,
+    paymentFailReason: paymentStatus === '已失败' ? '用户累计 3 次回填金额不一致，可重新发起打款' : '',
+    creditConflict: index === 3,
+  }
+})
+mock.seed('enterpriseVerifyRecords', enterpriseVerifyRecords)
+
+/* ---------- 财务中心：发票 ---------- */
+
+const INVOICE_STATUS_SEED = ['开票中', '开票中', '已开票', '已开票', '已开票', '已红冲', '已红冲', '开票中']
+const invoices = INVOICE_STATUS_SEED.map((status, index) => {
+  const personal = index < 4 && index % 3 !== 1
+  const order = index < 4 ? salesOrders[index] : enterpriseOrders[index - 4]
+  const appliedAt = daysAgo(index + 1)
+  const issued = ['已开票', '已红冲'].includes(status)
+  const red = status === '已红冲'
+  return {
+    id: `INV202611${String(22001 + index)}`,
+    orderId: order.id,
+    bizType: index < 4 ? '个人订单' : '企业订单',
+    titleType: personal ? '个人' : '企业',
+    title: personal ? (order.userName || '张*') : (order.enterpriseName || '上海金瑞珠宝有限公司'),
+    taxNo: personal ? '' : (order.creditCode || '91310115MA1K4X8R2T'),
+    type: index % 4 === 0 ? '纸质发票' : '电子发票',
+    amount: order.totalAmount,
+    status,
+    appliedAt,
+    invoiceNo: issued ? `031002${String(900001 + index)}` : '',
+    invoiceFile: issued ? `发票_${order.id}.pdf` : '',
+    fileUploadedBy: issued ? '财务结算 李静' : '',
+    fileUploadedAt: issued ? daysAgo(index) : '',
+    issuedAt: issued ? daysAgo(index) : '',
+    updatedBy: issued ? '财务结算 李静' : '',
+    updatedAt: issued ? daysAgo(index) : '',
+    redReason: red ? '用户申请退款，原发票需红冲后重开' : '',
+    redFile: red ? `红冲凭证_${order.id}.pdf` : '',
+    redOperator: red ? '财务结算 李静' : '',
+    redAt: red ? daysAgo(index - 1) : '',
+    statusLogs: [
+      { before: '-', after: '开票中', operator: '用户', time: appliedAt, remark: '用户提交开票申请' },
+      ...(issued ? [{ before: '开票中', after: '已开票', operator: '财务结算 李静', time: daysAgo(index), remark: '上传发票文件并更新开票状态' }] : []),
+      ...(red ? [{ before: '已开票', after: '已红冲', operator: '财务结算 李静', time: daysAgo(index - 1), remark: '用户申请退款，原发票需红冲后重开' }] : []),
+    ],
+  }
+})
+mock.seed('invoices', invoices)
+
+/* ---------- 资金管理：充值单 / 提现单 / 资金流水 ---------- */
+
+const RECHARGE_STATUS_SEED = ['确认中', '确认中', '成功', '成功', '失败', '已关闭', '待付款', '成功']
+const rechargeOrders = RECHARGE_STATUS_SEED.map((status, index) => {
+  const member = members[index % members.length]
+  const amount = [5000, 20000, 10000, 1000, 50000, 2000, 3000, 8000][index]
+  const createdAt = hoursAgo(index * 11 + 2)
+  return {
+    id: `RC202611${String(22001 + index)}`,
+    memberId: member.id,
+    memberName: maskMemberName(member.name),
+    phone: maskMemberPhone(member.phone),
+    amount,
+    receiveAccount: `6222 0212 3456 ${String(7800 + index)}`,
+    channelNo: status === '待付款' ? '' : `WX${String(202611220001 + index)}`,
+    status,
+    callbackAt: ['成功', '失败'].includes(status) ? hoursAgo(index * 11 + 1) : '',
+    confirmedAt: ['成功', '失败'].includes(status) ? hoursAgo(index * 11 + 1) : '',
+    operator: ['成功', '失败'].includes(status) ? '财务结算 李静' : '',
+    failReason: status === '失败' ? '渠道明确退回，用户重复支付' : '',
+    abnormalId: index === 4 ? 'AB20261122005' : '',
+    createdAt,
+  }
+})
+mock.seed('rechargeOrders', rechargeOrders)
+
+const WITHDRAW_STATUS_SEED = ['处理中', '处理中', '成功', '成功', '失败', '成功', '处理中']
+const withdrawOrders = WITHDRAW_STATUS_SEED.map((status, index) => {
+  const member = members[(index + 2) % members.length]
+  const amount = [2000, 5000, 10000, 3000, 8000, 1500, 6000][index]
+  const applyAt = hoursAgo(index * 9 + 3)
+  return {
+    id: `WD202611${String(22001 + index)}`,
+    memberId: member.id,
+    memberName: maskMemberName(member.name),
+    phone: maskMemberPhone(member.phone),
+    amount,
+    fee: 0,
+    arrivalAmount: amount,
+    bankName: ['招商银行', '工商银行', '建设银行'][index % 3],
+    cardNo: `**** **** **** ${String(3200 + index)}`,
+    status,
+    applyAt,
+    doneAt: ['成功', '失败'].includes(status) ? hoursAgo(index * 9 + 1) : '',
+    failReason: status === '失败' ? '银行卡状态异常，出款失败，余额已退回' : '',
+    operator: ['成功', '失败'].includes(status) ? '财务结算 李静' : '',
+    remark: status === '处理中' && index === 0 ? '大额提现，等待银行出款回执' : '',
+  }
+})
+mock.seed('withdrawOrders', withdrawOrders)
+
+const FUND_FLOW_SCENES = ['充值', '提现', '购金支付', '售后退款']
+const fundFlows = Array.from({ length: 14 }, (_, index) => {
+  const member = members[index % members.length]
+  const scene = FUND_FLOW_SCENES[index % FUND_FLOW_SCENES.length]
+  const outgoing = scene === '提现' || scene === '购金支付'
+  const amount = roundMoney([1000, 2000, 6380, 100, 5000, 8000, 12760, 300][index % 8])
+  return {
+    id: `FF202611${String(22001 + index)}`,
+    memberId: member.id,
+    memberName: maskMemberName(member.name),
+    phone: maskMemberPhone(member.phone),
+    scene,
+    amount: outgoing ? -amount : amount,
+    balance: roundMoney(32000 - index * 1200 + amount),
+    bizNo: scene === '充值' ? rechargeOrders[index % rechargeOrders.length].id
+      : scene === '提现' ? withdrawOrders[index % withdrawOrders.length].id
+        : scene === '购金支付' ? salesOrders[index % salesOrders.length].id
+          : afterSales[index % afterSales.length].id,
+    createdAt: hoursAgo(index * 7 + 1),
+  }
+})
+mock.seed('fundFlows', fundFlows)
+
+/* ---------- 行情中心：金价提醒策略 / 命中记录 ---------- */
+
+const PRICE_ALERT_SEED = [
+  { direction: '涨破', targetPrice: 625.0, pushTarget: '已订阅提醒会员', effectiveTime: '交易日 09:00-18:00', status: '启用' },
+  { direction: '跌破', targetPrice: 590.0, pushTarget: '全部实名会员', effectiveTime: '交易日 09:00-18:00', status: '启用' },
+  { direction: '涨破', targetPrice: 640.0, pushTarget: '指定会员等级', effectiveTime: '交易日 09:00-15:30', status: '停用' },
+  { direction: '跌破', targetPrice: 580.0, pushTarget: '已订阅提醒会员', effectiveTime: '全时段', status: '启用' },
+  { direction: '涨破', targetPrice: 618.0, pushTarget: '已订阅提醒会员', effectiveTime: '交易日 09:00-18:00', status: '停用' },
+]
+const priceAlertStrategies = PRICE_ALERT_SEED.map((item, index) => ({
+  id: `PA202611${String(22001 + index)}`,
+  name: `金价${item.direction}${item.targetPrice}元提醒`,
+  direction: item.direction,
+  targetPrice: item.targetPrice,
+  pushTarget: item.pushTarget,
+  memberLevel: item.pushTarget === '指定会员等级' ? 'L3 及以上' : '',
+  effectiveTime: item.effectiveTime,
+  status: item.status,
+  lastHitAt: index < 3 ? daysAgo(index) : '',
+  hitCount: [6, 3, 0, 2, 0][index],
+  updatedBy: '运营专员',
+  updatedAt: daysAgo(index + 2),
+  createdAt: daysAgo(index + 20),
+}))
+mock.seed('priceAlertStrategies', priceAlertStrategies)
+
+const priceAlertHits = Array.from({ length: 9 }, (_, index) => {
+  const strategy = priceAlertStrategies[index % 3]
+  const pushCount = [1280, 960, 420][index % 3]
+  const failCount = index % 4 === 0 ? 12 : index % 5 === 0 ? 3 : 0
+  return {
+    id: `PH202611${String(22001 + index)}`,
+    strategyId: strategy.id,
+    strategyName: strategy.name,
+    triggerPrice: roundMoney(strategy.targetPrice + (index % 2 === 0 ? 0.12 : -0.08)),
+    hitAt: hoursAgo(index * 9 + 2),
+    pushCount,
+    successCount: pushCount - failCount,
+    resent: false,
+    failCount,
+    result: failCount === 0 ? '推送成功' : failCount < pushCount ? '部分失败' : '推送失败',
+    failReason: failCount ? '部分用户未授权订阅消息' : '',
+  }
+})
+mock.seed('priceAlertHits', priceAlertHits)
+
+/* ---------- 交易中心：异常单（独立记录，不是订单状态） ---------- */
+
+const ABNORMAL_SEED = [
+  { type: '超时后到账', orderId: 'SO20261122009', payNo: 'PAY202611220091', memberName: '张*', amount: 12760, status: '待处理' },
+  { type: '多笔支付成功', orderId: 'SO20261122002', payNo: 'PAY202611220023', memberName: '李*', amount: 6380, status: '待处理' },
+  { type: '状态不一致', orderId: 'SO20261122006', payNo: 'PAY202611220061', memberName: '赵*', amount: 31900, status: '已处理', result: '已补登' },
+  { type: '超时后到账', orderId: 'SO20261122011', payNo: 'PAY202611220114', memberName: '刘*', amount: 728, status: '已处理', result: '已退回' },
+  { type: '重复支付', orderId: 'SO20261122004', payNo: 'PAY202611220042', memberName: '陈*', amount: 63800, status: '待处理' },
+  { type: '状态不一致', orderId: 'SO20261122013', payNo: 'PAY202611220131', memberName: '周*', amount: 19150, status: '已处理', result: '已补登' },
+]
+const abnormalOrders = ABNORMAL_SEED.map((item, index) => ({
+  id: `AB202611${String(22001 + index)}`,
+  type: item.type,
+  orderId: item.orderId,
+  payNo: item.payNo,
+  memberName: item.memberName,
+  phone: `138****${String(6601 + index)}`,
+  amount: item.amount,
+  status: item.status,
+  result: item.result || '',
+  reason: item.type === '多笔支付成功' ? '同一订单产生两笔支付成功记录，需核对资金流水'
+    : item.type === '超时后到账' ? '订单关闭后渠道回调支付成功'
+      : item.type === '重复支付' ? '用户重复发起支付且均成功'
+        : '订单状态与资金流水不一致',
+  fundFlowId: `FF202611${String(22005 + index)}`,
+  createdAt: hoursAgo(index * 15 + 4),
+  handler: item.status === '已处理' ? '运营专员' : '',
+  handledAt: item.status === '已处理' ? hoursAgo(index * 15 + 1) : '',
+  handleRemark: item.result === '已退回' ? '已原路退回，异常单关闭' : item.result === '已补登' ? '已补登到账并生成余额流水' : '',
+}))
+mock.seed('abnormalOrders', abnormalOrders)
 
 export {
   mock,

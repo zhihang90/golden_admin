@@ -42,10 +42,11 @@
       <template #cell-publishAt="{ value }">{{ formatDateTime(value) }}</template>
       <template #cell-actions="{ row }">
         <div class="cell-actions">
+          <button class="btn btn-text" type="button" @click="openPreview(row)">预览</button>
           <button class="btn btn-text" type="button" @click="openEditor(row)">编辑</button>
           <button v-if="row.status !== '已发布'" class="btn btn-text" type="button" @click="changeStatus(row, '已发布')">发布</button>
           <button v-if="row.status === '已发布'" class="btn btn-text" type="button" @click="changeStatus(row, '已下线')">下线</button>
-          <button class="btn btn-text danger" type="button" @click="askDelete(row)">删除</button>
+          <button v-if="row.status === '草稿'" class="btn btn-text danger" type="button" @click="askDelete(row)">删除</button>
         </div>
       </template>
     </ListPage>
@@ -107,6 +108,16 @@
 
     <ProModal v-model:visible="deleteVisible" title="删除内容" width="420px" :confirm-loading="deleting" confirm-text="确认删除" @confirm="confirmDelete">
       <p class="fs-13">确定删除「{{ deleteTarget?.title }}」？删除后不可恢复。</p>
+    </ProModal>
+
+    <ProModal v-model:visible="previewVisible" title="内容预览" width="680px" :show-footer="false">
+      <article v-if="previewTarget" class="content-preview">
+        <span class="preview-type">{{ previewTarget.type }} · {{ previewTarget.position }}</span>
+        <h2>{{ previewTarget.title }}</h2>
+        <p class="preview-summary">{{ previewTarget.summary }}</p>
+        <img v-if="previewTarget.cover" class="preview-cover" :src="previewTarget.cover" :alt="previewTarget.title" />
+        <p class="preview-content">{{ previewTarget.content }}</p>
+      </article>
     </ProModal>
   </div>
 </template>
@@ -283,6 +294,13 @@ async function changeStatus(row, status) {
   }
 }
 
+const previewVisible = ref(false)
+const previewTarget = ref(null)
+function openPreview(row) {
+  previewTarget.value = row
+  previewVisible.value = true
+}
+
 const deleteVisible = ref(false)
 const deleteTarget = ref(null)
 const deleting = ref(false)
@@ -331,4 +349,10 @@ onDeactivated(() => {
 .form-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); }
 .form-item-inline { display: flex; align-items: center; gap: var(--space-md); }
 .cover-preview { width: 168px; height: 104px; margin-top: var(--space-sm); object-fit: cover; border: 1px solid var(--border-light); border-radius: var(--radius-md); }
+.content-preview { display: flex; flex-direction: column; gap: var(--space-md); }
+.preview-type { color: var(--text-muted); font-size: var(--fs-12); }
+.content-preview h2 { margin: 0; font-size: var(--fs-20); line-height: 1.4; }
+.preview-summary { margin: 0; color: var(--text-muted); font-size: var(--fs-13); line-height: 1.7; }
+.preview-cover { width: 100%; max-height: 280px; object-fit: cover; border-radius: var(--radius-md); }
+.preview-content { margin: 0; color: var(--text-secondary); font-size: var(--fs-14); line-height: 1.9; white-space: pre-wrap; }
 </style>

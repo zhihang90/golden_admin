@@ -8,7 +8,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "docs": "vite build && node docs/live-spec/build.mjs"
+    "spec:check": "node ../scripts/check-spec-sync.mjs",
+    "docs": "npm run spec:check && vite build && node docs/live-spec/build.mjs",
+    "verify": "npm run docs"
   },
   "dependencies": {
     "@tiptap/extension-image": "^3.35.1",

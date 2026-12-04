@@ -3,19 +3,19 @@
  * 需求文档面板：挂在 dist/doc.html 上，不进入原型源码。
  *
  * 行为：
- *   - 右侧停靠：面板宽度取自设备框右侧的真实留白，不覆盖设备框
- *   - 留白不足：自动改为右侧抽屉，默认收起，点右侧标签打开
+ *   - 右侧悬浮：面板浮在管理后台之上，默认占视口约三分之二，不挤压设备框
+ *   - 拖动左边缘可调整宽度，宽度记入 localStorage
+ *   - 收起后收为右侧竖排标签，点击展开；窄屏改为近全宽
  *   - 同页联动：监听 hashchange，按当前路由切换对应模块文档
  *   - 文档内 `#/路径` 链接直接改 hash，由原型路由接管
  */
 ;(function () {
   'use strict'
 
-  var PANEL_MIN = 320
-  var PANEL_MAX = 900
-  var DRAWER_WIDTH = 384
-  var GAP = 12
-  var MIN_LEFT_GAP = 120
+  var PANEL_RATIO = 0.66
+  var PANEL_MIN = 680
+  var PANEL_MAX = 1120
+  var NARROW_BREAK = 900
 
   var script = document.currentScript
   var version = ''
@@ -45,13 +45,19 @@
   var pickerOpen = false
 
   var currentId = ''
-  var mode = 'docked'
-  var open = true
+  var mode = 'overlay'
+  var open = window.localStorage.getItem('spec-panel-open') === 'true'
   var layingOut = false
   var layoutRaf = null
   var layoutTimer = null
   var mermaidReady = false
   var mermaidQueue = Promise.resolve()
+  var savedWidth = 0
+  try {
+    savedWidth = parseInt(window.localStorage.getItem('spec-panel-width') || '0', 10) || 0
+  } catch (_error) {
+    savedWidth = 0
+  }
 
   function escapeHtml(value) {
     return String(value)
@@ -319,9 +325,13 @@
     if (target && target.id !== currentId) renderModule(target.id)
   }
 
-  /** 设备框左侧可用的最小边界：避开左栏菜单 */
-  function phoneLeftLimit(menuRight) {
-    return menuRight + MIN_LEFT_GAP
+  /** 悬浮宽度：桌面默认约三分之二，拖动后沿用保存值；窄屏近全宽 */
+  function clampWidth(width) {
+    var vw = window.innerWidth
+    if (vw < NARROW_BREAK) return Math.max(320, vw - 24)
+    var min = Math.min(PANEL_MIN, Math.round(vw * 0.5))
+    var max = Math.min(PANEL_MAX, vw - 40)
+    return Math.max(min, Math.min(max, Math.round(width)))
   }
 
   function scheduleLayout() {
@@ -336,68 +346,31 @@
 
   function setOpen(value) {
     open = value
+    window.localStorage.setItem('spec-panel-open', value ? 'true' : 'false')
     panel.setAttribute('data-open', value ? 'true' : 'false')
     toggle.hidden = value
-    backdrop.classList.toggle('is-visible', value && mode === 'drawer')
+    backdrop.classList.toggle('is-visible', false)
     layout()
   }
 
   /**
-   * 停靠布局：左栏菜单固定不动，把设备框整体左移，让出的宽度全部给需求文档。
-   * 文档列上限 PANEL_MAX，超出部分在设备框两侧均分。
-   * 只改 doc.html 里的展示外壳，不进入原型源码。
+   * 悬浮布局：面板固定浮在管理后台右侧，不再移动设备框；
+   * 宽度默认约三分之二视口，拖动调整后沿用保存值。
    */
   function layout() {
     if (!panel || layingOut) return
     layingOut = true
     try {
       var frame = document.querySelector('[data-phone-frame]')
-      if (!frame || !frame.parentElement) return
-      var parent = frame.parentElement
-      var previousMode = mode
-
-      // 先清空偏移，量出设备框在视口里的自然位置
-      if (parent.style.paddingRight) parent.style.paddingRight = ''
-      var appRect = parent.getBoundingClientRect()
-      var frameRect = frame.getBoundingClientRect()
-      var frameW = frameRect.width
-      var computed = window.getComputedStyle(parent)
-      var padLeft = parseFloat(computed.paddingLeft) || 0
-      var menuRight = appRect.left + padLeft
-      var limit = phoneLeftLimit(menuRight)
-
-      // 设备框贴到左边界后，右侧能留给文档的宽度
-      var avail = appRect.right - limit - frameW - GAP
-
-      if (avail >= PANEL_MIN) {
-        mode = 'docked'
-        if (previousMode !== 'docked') setOpen(true)
-
-        // 文档列取走全部可用宽度，到上限后剩余空间让设备框居中
-        var docW = Math.min(PANEL_MAX, avail)
-        var targetLeft = avail > PANEL_MAX ? limit + (avail - PANEL_MAX) / 2 : limit
-
-        if (open) {
-          // flex 居中时，paddingRight 会让设备框左移 paddingRight/2
-          var paddingRight = Math.round(
-            appRect.width + padLeft - frameW - 2 * (targetLeft - appRect.left),
-          )
-          parent.style.paddingRight = Math.max(0, paddingRight) + 'px'
-        }
-
-        panel.style.width = docW + 'px'
-        panel.setAttribute('data-mode', 'docked')
-      } else {
-        mode = 'drawer'
-        if (previousMode === 'docked') setOpen(false)
-
-        var drawerWidth = Math.min(DRAWER_WIDTH, Math.max(300, window.innerWidth - 20))
-        panel.style.width = drawerWidth + 'px'
-        panel.setAttribute('data-mode', 'drawer')
+      if (frame && frame.parentElement && frame.parentElement.style.paddingRight) {
+        frame.parentElement.style.paddingRight = ''
       }
-
-      if (open) toggle.hidden = true
-      backdrop.classList.toggle('is-visible', open && mode === 'drawer')
+      var vw = window.innerWidth
+      var base = savedWidth || Math.round(vw * PANEL_RATIO)
+      panel.style.width = clampWidth(base) + 'px'
+      panel.setAttribute('data-mode', 'overlay')
+      backdrop.classList.remove('is-visible')
+      toggle.hidden = open
     } finally {
       layingOut = false
     }
@@ -422,13 +395,40 @@
     return shadow
   }
 
+  /** 拖动面板左边缘调整宽度，松手后记住 */
+  function bindResizer(resizer) {
+    resizer.addEventListener('pointerdown', function (event) {
+      if (window.innerWidth < NARROW_BREAK) return
+      event.preventDefault()
+      var startX = event.clientX
+      var startW = panel.getBoundingClientRect().width
+      resizer.setPointerCapture(event.pointerId)
+
+      function onMove(moveEvent) {
+        savedWidth = clampWidth(startW + (startX - moveEvent.clientX))
+        panel.style.width = savedWidth + 'px'
+      }
+      function onUp() {
+        resizer.removeEventListener('pointermove', onMove)
+        resizer.removeEventListener('pointerup', onUp)
+        try {
+          window.localStorage.setItem('spec-panel-width', String(savedWidth))
+        } catch (_error) {
+          /* 隐私模式下忽略 */
+        }
+      }
+      resizer.addEventListener('pointermove', onMove)
+      resizer.addEventListener('pointerup', onUp)
+    })
+  }
+
   function buildShell(cssText) {
     var root = ensureShadow(cssText)
     panel = document.createElement('aside')
     panel.id = 'spec-panel'
     panel.setAttribute('aria-label', '需求文档')
-    panel.setAttribute('data-mode', 'docked')
-    panel.setAttribute('data-open', 'true')
+    panel.setAttribute('data-mode', 'overlay')
+    panel.setAttribute('data-open', open ? 'true' : 'false')
     panel.innerHTML =
       '<header class="sp-head">' +
       '<div class="sp-head-row">' +
@@ -456,6 +456,13 @@
       '<button type="button" data-action="next"></button>' +
       '</div>' +
       '</footer>'
+
+    var resizer = document.createElement('div')
+    resizer.className = 'sp-resizer'
+    resizer.setAttribute('aria-hidden', 'true')
+    resizer.title = '拖动调整宽度'
+    panel.appendChild(resizer)
+    bindResizer(resizer)
 
     toggle = document.createElement('button')
     toggle.id = 'spec-toggle'
@@ -541,7 +548,7 @@
         setPickerOpen(false)
         return
       }
-      if (event.key === 'Escape' && open && mode === 'drawer') setOpen(false)
+      if (event.key === 'Escape' && open) setOpen(false)
     })
 
     window.addEventListener('hashchange', function () {
@@ -560,11 +567,11 @@
     var root = ensureShadow('')
     var box = document.createElement('aside')
     box.id = 'spec-panel'
-    box.setAttribute('data-mode', 'docked')
+    box.setAttribute('data-mode', 'overlay')
     box.setAttribute('data-open', 'true')
     box.setAttribute(
       'style',
-      'position:fixed;top:0;right:0;bottom:0;z-index:90;width:340px;padding:16px;' +
+      'position:fixed;top:0;right:0;bottom:0;z-index:1200;width:340px;padding:16px;' +
         'background:#fffdf9;border-left:1px solid #e7e1d4;color:#1f2420;' +
         'font-family:system-ui,sans-serif;font-size:12px;line-height:1.7;' +
         'box-shadow:-18px 0 44px rgba(26,35,31,.07)',

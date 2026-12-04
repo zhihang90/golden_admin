@@ -31,14 +31,11 @@
       <template #cell-actions="{ row }">
         <div class="cell-actions">
           <button class="btn btn-text" type="button" @click="openDetail(row)">详情</button>
-          <button v-if="row.accountStatus === 'normal'" class="btn btn-text danger" type="button" @click="openAction('freeze', row)">冻结</button>
-          <button v-else-if="row.accountStatus === 'frozen'" class="btn btn-text" type="button" @click="openAction('unfreeze', row)">解冻</button>
-          <span v-else class="readonly-text">注销只读</span>
         </div>
       </template>
     </ListPage>
 
-    <ProModal v-model:visible="detailVisible" title="会员详情" width="1040px" :show-footer="false">
+    <ProModal v-model:visible="detailVisible" title="会员详情" width="1040px" height="min(calc(100vh - 48px), 780px)" :show-footer="false">
       <div v-if="detailLoading" class="state-card"><span class="spinner"></span>正在加载会员详情…</div>
       <div v-else-if="detailError" class="state-card error-card">
         <p class="text-red">{{ detailError }}</p>
@@ -59,9 +56,7 @@
             </div>
           </div>
           <div class="detail-actions">
-            <button v-if="detail.accountStatus === 'normal'" class="btn btn-sm btn-danger" type="button" @click="openAction('freeze', detail)">冻结账号</button>
-            <button v-else-if="detail.accountStatus === 'frozen'" class="btn btn-sm btn-primary" type="button" @click="openAction('unfreeze', detail)">解冻账号</button>
-            <span v-else class="readonly-text">已注销会员仅支持查看</span>
+            <span class="readonly-text">账号冻结与解冻请前往风控中心</span>
           </div>
         </div>
 
@@ -77,10 +72,11 @@
             class="tabs-item"
             :class="{ active: detailTab === tab }"
             type="button"
-            @click="detailTab = tab"
+            @click="selectDetailTab(tab)"
           >{{ tab }}</button>
         </div>
 
+        <div ref="panelScrollRef" class="detail-panel-scroll">
         <section v-if="detailTab === '基础'" class="detail-panel">
           <h3>基础资料</h3>
           <div class="desc-grid">
@@ -219,31 +215,7 @@
           </ul>
           <div v-else class="empty-line">暂无会员操作日志</div>
         </section>
-      </div>
-    </ProModal>
-
-    <ProModal
-      v-model:visible="actionVisible"
-      :title="actionTitle"
-      width="560px"
-      :confirm-text="actionConfirmText"
-      :confirm-loading="saving"
-      @confirm="submitAction"
-    >
-      <div v-if="actionTarget" class="form-stack">
-        <div class="action-target">
-          <div><strong>{{ actionTarget.id }}</strong><span>{{ displayName(actionTarget) }} · {{ maskMemberPhone(actionTarget.phone) }}</span></div>
-          <StatusTag :status="accountStatusName(actionTarget.accountStatus)" />
         </div>
-        <div class="notice-box" :class="{ danger: actionType === 'freeze' }">
-          <span v-if="actionType === 'freeze'">冻结后待付款订单保留但禁止支付，已付款订单继续履约；不会自动取消订单或回补库存。</span>
-          <span v-else>解冻后会员恢复正常交易能力，既有实名与订单数据保持不变。</span>
-        </div>
-        <div class="form-item">
-          <label class="form-label"><span class="required">*</span>{{ actionType === 'freeze' ? '冻结原因' : '解冻原因' }}</label>
-          <textarea v-model="actionReason" class="form-control action-reason" rows="4" :placeholder="actionType === 'freeze' ? '请填写冻结账号的具体原因' : '请填写解除冻结的具体原因'"></textarea>
-        </div>
-        <p v-if="actionError" class="fs-12 text-red">{{ actionError }}</p>
       </div>
     </ProModal>
   </div>
@@ -261,7 +233,6 @@ import { showToast } from '../../../framework/utils/toast.js'
 import {
   MEMBER_ACCOUNT_STATUS_NAMES,
   MEMBER_REAL_NAME_STATUSES,
-  addTradeLog,
   maskMemberAddress,
   maskMemberIdNo,
   maskMemberName,
@@ -369,6 +340,13 @@ const enterprisePhotos = computed(() => [
   { label: '身份证国徽面', src: detail.value?.enterpriseKyc?.idBackPhoto },
 ])
 const detailTab = ref('基础')
+const panelScrollRef = ref(null)
+
+/** 切换详情 tab 时把内容区滚回顶部，避免沿用上一 tab 的滚动位置 */
+function selectDetailTab(tab) {
+  detailTab.value = tab
+  if (panelScrollRef.value) panelScrollRef.value.scrollTop = 0
+}
 const detailSales = ref([])
 const detailLogs = ref([])
 let detailRequestId = 0
@@ -420,65 +398,6 @@ async function goSaleOrder(order) {
   }
 }
 
-const actionVisible = ref(false)
-const actionType = ref('freeze')
-const actionTarget = ref(null)
-const actionReason = ref('')
-const actionError = ref('')
-const saving = ref(false)
-const actionTitle = computed(() => actionType.value === 'freeze' ? '冻结会员账号' : '解冻会员账号')
-const actionConfirmText = computed(() => actionType.value === 'freeze' ? '确认冻结' : '确认解冻')
-
-function openAction(type, row) {
-  actionType.value = type
-  actionTarget.value = row
-  actionReason.value = ''
-  actionError.value = ''
-  actionVisible.value = true
-}
-
-async function refreshAfterMutation(memberId) {
-  const jobs = [refreshPage()]
-  if (detailVisible.value && detailId.value === memberId) jobs.push(loadDetail(memberId))
-  await Promise.all(jobs)
-}
-
-async function submitAction() {
-  if (!actionTarget.value) return
-  actionError.value = ''
-  const reason = actionReason.value.trim()
-  if (!reason) {
-    actionError.value = actionType.value === 'freeze' ? '请填写冻结原因' : '请填写解冻原因'
-    return
-  }
-  saving.value = true
-  try {
-    const current = await mock.get('members', actionTarget.value.id)
-    const expectedStatus = actionType.value === 'freeze' ? 'normal' : 'frozen'
-    if (current.accountStatus !== expectedStatus) {
-      throw new Error(`会员当前为“${accountStatusName(current.accountStatus)}”状态，请刷新后重试`)
-    }
-    const nextStatus = actionType.value === 'freeze' ? 'frozen' : 'normal'
-    await mock.update('members', current.id, { accountStatus: nextStatus })
-    await addTradeLog({
-      bizType: '会员',
-      bizId: current.id,
-      action: actionType.value === 'freeze' ? '冻结账号' : '解冻账号',
-      beforeStatus: accountStatusName(current.accountStatus),
-      afterStatus: accountStatusName(nextStatus),
-      reason,
-    })
-    actionVisible.value = false
-    showToast(actionType.value === 'freeze' ? '会员账号已冻结' : '会员账号已解冻')
-    await refreshAfterMutation(current.id)
-  } catch (error) {
-    console.error('[MemberList] 账号状态操作失败', error)
-    actionError.value = error.message || '账号状态操作失败，请重试'
-  } finally {
-    saving.value = false
-  }
-}
-
 function routeQueryValue(value) {
   return String((Array.isArray(value) ? value[0] : value) || '').trim()
 }
@@ -486,7 +405,6 @@ function routeQueryValue(value) {
 let firstActivation = true
 onDeactivated(() => {
   detailVisible.value = false
-  actionVisible.value = false
 })
 onActivated(() => {
   const shouldRefresh = !firstActivation
@@ -507,7 +425,7 @@ onActivated(() => {
 .readonly-text { color: var(--text-muted); font-size: var(--fs-12); white-space: nowrap; }
 .amount { font-variant-numeric: tabular-nums; }
 .mono { font-family: var(--font-mono); }
-.detail-stack { display: flex; flex-direction: column; gap: var(--space-xl); }
+.detail-stack { display: flex; flex-direction: column; gap: var(--space-lg); height: 100%; min-height: 0; overflow: hidden; }
 .detail-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-lg); padding-bottom: var(--space-lg); border-bottom: 1px solid var(--border-light); }
 .detail-heading { display: flex; align-items: flex-start; justify-content: space-between; flex: 1; gap: var(--space-lg); }
 .detail-heading > div:first-child { display: flex; flex-direction: column; gap: var(--space-xs); }
@@ -519,6 +437,7 @@ onActivated(() => {
 .summary-strip strong { font-size: var(--fs-16); font-variant-numeric: tabular-nums; }
 .detail-tabs { margin-bottom: 0; overflow-x: auto; }
 .detail-tabs .tabs-item { flex: 0 0 auto; white-space: nowrap; }
+.detail-panel-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: var(--space-sm); }
 .detail-panel h3 { margin: 0 0 var(--space-lg); color: var(--text-main); font-size: var(--fs-14); font-weight: 600; }
 .desc-wide { grid-column: 1 / -1; }
 .verify-block { margin-top: var(--space-xl); padding-top: var(--space-lg); border-top: 1px solid var(--border-lighter); }

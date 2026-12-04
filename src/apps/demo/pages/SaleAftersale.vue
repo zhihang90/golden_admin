@@ -36,8 +36,9 @@
       <template #cell-actions="{ row }">
         <div class="cell-actions">
           <button class="btn btn-text" type="button" @click="openDetail(row)">详情</button>
-          <button v-if="row.status === '待审核'" class="btn btn-text" type="button" @click="openReview('approve', row)">同意</button>
-          <button v-if="row.status === '待审核'" class="btn btn-text danger" type="button" @click="openReview('reject', row)">拒绝</button>
+          <button v-if="row.status === '待审核'" v-permission="'trade:audit'" class="btn btn-text" type="button" @click="openReview('approve', row)">同意</button>
+          <button v-if="row.status === '待审核'" v-permission="'trade:audit'" class="btn btn-text danger" type="button" @click="openReview('reject', row)">拒绝</button>
+          <button v-if="row.status === '处理中'" v-permission="'trade:audit'" class="btn btn-text" type="button" @click="openFinish(row)">完成处理</button>
         </div>
       </template>
     </ListPage>
@@ -85,6 +86,7 @@
           <div class="desc-grid">
             <div class="desc-item"><span class="desc-label">审核状态</span><span class="desc-value"><StatusTag :status="detail.status" /></span></div>
             <div class="desc-item"><span class="desc-label">审核时间</span><span class="desc-value">{{ formatDateTime(detail.reviewedAt) }}</span></div>
+            <div class="desc-item"><span class="desc-label">处理结果</span><span class="desc-value">{{ detail.result || '-' }}</span></div>
             <div class="desc-item desc-wide"><span class="desc-label">审核备注</span><span class="desc-value">{{ detail.reviewRemark || '尚未审核' }}</span></div>
           </div>
         </section>
@@ -119,14 +121,36 @@
           <strong>¥{{ money(reviewTarget.applyAmount) }}</strong>
         </div>
         <div class="notice-box" :class="{ danger: reviewType === 'reject' }">
-          <span v-if="reviewType === 'approve'">同意后售后单转为处理中，关联销售订单保持售后中，不执行退款、退货签收或库存回补。</span>
-          <span v-else>拒绝后售后单转为已拒绝，关联销售订单恢复至申请售后前状态，不执行退款、退货签收或库存回补。</span>
+          <span v-if="reviewType === 'approve'">仅退款同意后直接完成，关联订单售后标识清除；退货退款同意后转处理中，等待买家寄回并登记检测结论。</span>
+          <span v-else>拒绝后售后单转为已完成，处理结果为拒绝；关联销售订单恢复至申请售后前状态，不执行退款、退货签收或库存回补。</span>
         </div>
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>审核备注</label>
           <textarea v-model="reviewRemark" class="form-control" rows="5" :placeholder="reviewType === 'approve' ? '请填写同意原因及后续处理说明' : '请填写拒绝原因，将向用户展示'"></textarea>
         </div>
         <p v-if="reviewError" class="fs-12 text-red">{{ reviewError }}</p>
+      </div>
+    </ProModal>
+
+    <ProModal
+      v-model:visible="finishVisible"
+      title="完成售后处理"
+      width="600px"
+      :confirm-loading="saving"
+      confirm-text="确认完成"
+      @confirm="submitFinish"
+    >
+      <div v-if="finishTarget" class="form-stack">
+        <div class="target-card">
+          <div><strong>{{ finishTarget.id }}</strong><span>{{ finishTarget.orderId }} · {{ finishTarget.type }}</span></div>
+          <strong>¥{{ money(finishTarget.applyAmount) }}</strong>
+        </div>
+        <div class="notice-box">完成后售后单转「已完成」，关联订单的售后标识清除；退款由财务按原路退回。</div>
+        <div class="form-item">
+          <label class="form-label">处理说明</label>
+          <textarea v-model="finishRemark" class="form-control" rows="4" placeholder="可填写退款完成、退货验收等处理结果"></textarea>
+        </div>
+        <p v-if="finishError" class="fs-12 text-red">{{ finishError }}</p>
       </div>
     </ProModal>
   </div>
@@ -147,7 +171,7 @@ const route = useRoute()
 const listRef = ref(null)
 const listKey = ref(0)
 const linkedOrderId = ref(String(route.query.orderId || ''))
-const statusTabs = ['全部', '待审核', '处理中', '已完成', '已拒绝']
+const statusTabs = ['全部', '待审核', '处理中', '已完成', '已撤销']
 function routeStatus() {
   const raw = Array.isArray(route.query.status) ? route.query.status[0] : route.query.status
   const value = String(raw || '')
@@ -302,16 +326,23 @@ async function submitReview() {
     if (current.status !== '待审核') throw new Error('售后状态已变化，仅待审核申请可执行审核')
     const order = await mock.get('salesOrders', current.orderId)
     const approved = reviewType.value === 'approve'
-    const nextStatus = approved ? '处理中' : '已拒绝'
-    const orderStatus = approved ? '售后中' : current.previousOrderStatus
+    const onlyRefund = approved && current.type === '仅退款'
+    const nextStatus = approved && !onlyRefund ? '处理中' : '已完成'
     const reviewedAt = new Date().toISOString()
     await Promise.all([
-      mock.update('afterSales', current.id, { status: nextStatus, reviewedAt, reviewRemark: remark }),
-      mock.update('salesOrders', order.id, { status: orderStatus }),
+      mock.update('afterSales', current.id, {
+        status: nextStatus,
+        method: approved ? current.type : '拒绝',
+        result: approved ? '同意' : '拒绝',
+        reviewedAt,
+        reviewRemark: remark,
+        completedAt: nextStatus === '已完成' ? reviewedAt : '',
+      }),
+      mock.update('salesOrders', order.id, { aftersaleStatus: nextStatus === '处理中' ? '售后中' : '无' }),
       addTradeLog({ bizType: '售后单', bizId: current.id, action: approved ? '审核同意' : '审核拒绝', beforeStatus: '待审核', afterStatus: nextStatus, reason: remark }),
     ])
     reviewVisible.value = false
-    showToast(approved ? '售后申请已同意，进入处理中' : '售后申请已拒绝，销售订单状态已恢复')
+    showToast(approved ? (onlyRefund ? '仅退款售后已完成' : '售后申请已同意，进入处理中') : '售后申请已完成，处理结果为拒绝')
     await refreshPage()
   } catch (error) {
     console.error('[SaleAftersale] 售后审核失败', error)
@@ -321,6 +352,39 @@ async function submitReview() {
   }
 }
 
+const finishVisible = ref(false)
+const finishTarget = ref(null)
+const finishRemark = ref('')
+const finishError = ref('')
+function openFinish(row) {
+  finishTarget.value = row
+  finishRemark.value = ''
+  finishError.value = ''
+  finishVisible.value = true
+}
+async function submitFinish() {
+  finishError.value = ''
+  saving.value = true
+  try {
+    const current = await mock.get('afterSales', finishTarget.value.id)
+    if (current.status !== '处理中') throw new Error('售后退款状态已变化，仅处理中可完成')
+    const order = await mock.get('salesOrders', current.orderId)
+    const now = new Date().toISOString()
+    await Promise.all([
+      mock.update('afterSales', current.id, { status: '已完成', result: '同意', completedAt: now, finishRemark: finishRemark.value.trim() }),
+      mock.update('salesOrders', order.id, { aftersaleStatus: '无' }),
+      addTradeLog({ bizType: '售后单', bizId: current.id, action: '完成售后处理', beforeStatus: '处理中', afterStatus: '已完成', reason: finishRemark.value.trim() || '售后处理完成' }),
+    ])
+    finishVisible.value = false
+    showToast('售后处理已完成')
+    await refreshPage()
+  } catch (error) {
+    console.error('[SaleAftersale] 完成售后失败', error)
+    finishError.value = error.message || '完成售后失败，请重试'
+  } finally {
+    saving.value = false
+  }
+}
 let firstActivation = true
 onActivated(() => {
   if (firstActivation) {

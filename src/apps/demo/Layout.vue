@@ -1,5 +1,5 @@
 <template>
-  <AppShell base-path="/admin" :nav="demoNav">
+  <AppShell base-path="/admin" :nav="managedNav">
     <template #actions>
       <UserMenu />
     </template>
@@ -9,5 +9,5 @@
 <script setup>
 import AppShell from '../../framework/layout/AppShell.vue'
 import UserMenu from '../../framework/components/UserMenu.vue'
-import { demoNav } from './nav.js'
+import { managedNav } from './menu-data.js'
 </script>

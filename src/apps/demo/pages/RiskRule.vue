@@ -33,13 +33,13 @@
         <button class="btn btn-sm btn-primary" type="button" @click="openCreate">新增规则</button>
       </template>
       <template #cell-id="{ row }">
-        <div class="id-cell"><strong>{{ row.id }}</strong><span>{{ row.type }}</span></div>
+        <div class="id-cell"><strong>{{ row.id }}</strong><span>{{ row.scene }}</span></div>
       </template>
       <template #cell-name="{ row }">
         <div class="name-cell"><strong>{{ row.name }}</strong><span>{{ row.condition }}</span></div>
       </template>
       <template #cell-action="{ value }"><span class="action-chip">{{ value }}</span></template>
-      <template #cell-priority="{ value }"><StatusTag :status="value" /></template>
+      <template #cell-priority="{ value }"><strong>{{ value }}</strong></template>
       <template #cell-hitCount="{ value }">{{ value }} 次</template>
       <template #cell-status="{ value }"><StatusTag :status="value" /></template>
       <template #cell-updatedAt="{ value }">{{ formatDateTime(value) }}</template>
@@ -67,9 +67,9 @@
             <input v-model="form.name" class="form-control" type="text" placeholder="例如：大额订单人工复核" />
           </div>
           <div class="form-item">
-            <label class="form-label">规则类型</label>
-            <select v-model="form.type" class="form-control">
-              <option v-for="type in ruleTypes" :key="type" :value="type">{{ type }}</option>
+            <label class="form-label">触发场景</label>
+            <select v-model="form.scene" class="form-control">
+              <option v-for="scene in ruleScenes" :key="scene" :value="scene">{{ scene }}</option>
             </select>
           </div>
           <div class="form-item">
@@ -84,11 +84,7 @@
           </div>
           <div class="form-item">
             <label class="form-label">优先级</label>
-            <select v-model="form.priority" class="form-control">
-              <option value="高">高</option>
-              <option value="中">中</option>
-              <option value="低">低</option>
-            </select>
+            <input v-model.number="form.priority" class="form-control" type="number" min="1" step="1" placeholder="数值越大越优先" />
           </div>
           <div class="form-item">
             <label class="form-label">状态</label>
@@ -117,8 +113,8 @@ import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
 
 const listRef = ref(null)
-const ruleTypes = ['交易风控', '账户安全', '资金风控']
-const ruleActions = ['拦截订单', '人工审核', '冻结账号', '短信验证']
+const ruleScenes = ['下单', '充值', '提现', '登录']
+const ruleActions = ['拦截', '人工审核', '冻结']
 const tabs = [
   { label: '全部', value: '全部' },
   { label: '启用', value: '启用' },
@@ -130,11 +126,10 @@ const summary = reactive({ enabled: 0, hits: 0, high: 0 })
 
 const fields = [
   { key: 'keyword', label: '关键词', placeholder: '规则编号 / 名称 / 触发条件' },
-  { key: 'type', label: '规则类型', type: 'select', options: ruleTypes.map((value) => ({ label: value, value })) },
-  { key: 'priority', label: '优先级', type: 'select', options: ['高', '中', '低'].map((value) => ({ label: value, value })) },
+  { key: 'scene', label: '触发场景', type: 'select', options: ruleScenes.map((value) => ({ label: value, value })) },
 ]
 const columns = [
-  { key: 'id', label: '规则编号 / 类型', width: 150 },
+  { key: 'id', label: '规则编号 / 触发场景', width: 150 },
   { key: 'name', label: '规则名称 / 触发条件', minWidth: 280 },
   { key: 'action', label: '处置动作', width: 110 },
   { key: 'priority', label: '优先级', width: 90, align: 'center' },
@@ -144,8 +139,6 @@ const columns = [
   { key: 'actions', label: '操作', width: 140, align: 'right' },
 ]
 
-const PRIORITY_ORDER = { 高: 0, 中: 1, 低: 2 }
-
 async function request(params) {
   const { page = 1, pageSize = 10, ...filters } = params
   const result = await mock.query('riskRules', { page: 1, pageSize: 10000 })
@@ -154,18 +147,17 @@ async function request(params) {
   counts.停用 = result.list.filter((row) => row.status === '停用').length
   summary.enabled = counts.启用
   summary.hits = result.list.reduce((total, row) => total + Number(row.hitCount || 0), 0)
-  summary.high = result.list.filter((row) => row.priority === '高' && row.status === '启用').length
+  summary.high = result.list.filter((row) => Number(row.priority) >= 90 && row.status === '启用').length
 
   const keyword = String(filters.keyword || '').trim().toLowerCase()
   const rows = result.list
     .filter((row) => {
       if (activeTab.value !== '全部' && row.status !== activeTab.value) return false
-      if (filters.type && row.type !== filters.type) return false
-      if (filters.priority && row.priority !== filters.priority) return false
+      if (filters.scene && row.scene !== filters.scene) return false
       if (keyword && !`${row.id} ${row.name} ${row.condition}`.toLowerCase().includes(keyword)) return false
       return true
     })
-    .sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 9) - (PRIORITY_ORDER[b.priority] ?? 9) || String(b.updatedAt).localeCompare(String(a.updatedAt)))
+    .sort((a, b) => Number(b.priority || 0) - Number(a.priority || 0) || String(b.updatedAt).localeCompare(String(a.updatedAt)))
   return paginateRows(rows, page, pageSize)
 }
 
@@ -180,12 +172,12 @@ const isCreate = ref(false)
 const saving = ref(false)
 const editError = ref('')
 const editingId = ref('')
-const form = reactive({ name: '', type: ruleTypes[0], condition: '', action: ruleActions[0], priority: '中', status: '启用' })
+const form = reactive({ name: '', scene: ruleScenes[0], condition: '', action: ruleActions[0], priority: 50, status: '启用' })
 
 function openCreate() {
   isCreate.value = true
   editingId.value = ''
-  Object.assign(form, { name: '', type: ruleTypes[0], condition: '', action: ruleActions[0], priority: '中', status: '启用' })
+  Object.assign(form, { name: '', scene: ruleScenes[0], condition: '', action: ruleActions[0], priority: 50, status: '启用' })
   editError.value = ''
   editVisible.value = true
 }
@@ -195,7 +187,7 @@ function openEdit(row) {
   editingId.value = row.id
   Object.assign(form, {
     name: row.name,
-    type: row.type,
+    scene: row.scene,
     condition: row.condition,
     action: row.action,
     priority: row.priority,
@@ -213,6 +205,10 @@ async function submitRule() {
   }
   if (!form.condition.trim()) {
     editError.value = '请填写触发条件'
+    return
+  }
+  if (!Number(form.priority) || Number(form.priority) <= 0) {
+    editError.value = '请填写大于 0 的优先级数值'
     return
   }
   saving.value = true

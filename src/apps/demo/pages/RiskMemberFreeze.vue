@@ -288,6 +288,11 @@ async function submitFreeze() {
   }
   saving.value = true
   try {
+    const records = await mock.query('riskFreezeRecords', { page: 1, pageSize: 10000 })
+    if (records.list.some((row) => row.memberId === freezeForm.memberId && row.status === '冻结中')) {
+      errorMessage.value = '该会员已冻结'
+      return
+    }
     const member = freezableMembers.value.find((item) => item.id === freezeForm.memberId)
     await mock.create('riskFreezeRecords', {
       id: `FR${String(Date.now()).slice(-10)}`,

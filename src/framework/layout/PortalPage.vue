@@ -111,7 +111,7 @@ const TODO_GROUPS = [
     label: '风控与会员',
     items: [
       { key: 'riskOrder', label: '待处理风控订单', dataset: 'riskOrders', status: '待处理', page: 'risk-order', permission: 'risk:view' },
-      { key: 'memberVerify', label: '待审核实名认证', dataset: 'memberVerifyRecords', status: '审核中', page: 'member-verify', permission: 'member:view' },
+      { key: 'memberVerify', label: '认证中会员', dataset: 'memberVerifyRecords', status: '认证中', page: 'member-verify', permission: 'member:view' },
     ],
   },
 ]

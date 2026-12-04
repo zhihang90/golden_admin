@@ -39,6 +39,7 @@
           class="btn btn-text"
           @click="openCreate(row)"
         >新增子项</button>
+        <button v-permission="'menu:edit'" class="btn btn-text" :class="{ danger: row.status === '启用' }" @click="toggleStatus(row)">{{ row.status === '启用' ? '停用' : '启用' }}</button>
         <button v-permission="'menu:edit'" class="btn btn-text" @click="openEdit(row)">编辑</button>
         <button v-permission="'menu:delete'" class="btn btn-text danger" @click="openDelete(row)">删除</button>
       </div>
@@ -82,11 +83,13 @@
       <div class="form-row">
         <div class="form-item">
           <label class="form-label">权限标识</label>
-          <input v-model="form.permission" class="form-control" placeholder="如 user:view" />
+          <input v-model="form.permission" class="form-control" :disabled="form.type === '目录'" placeholder="如 user:view" />
+          <p v-if="errors.permission" class="fs-12 text-red">{{ errors.permission }}</p>
         </div>
         <div class="form-item">
           <label class="form-label">路由路径</label>
-          <input v-model="form.path" class="form-control" placeholder="如 /admin/user-list" />
+          <input v-model="form.path" class="form-control" :disabled="form.type !== '菜单'" placeholder="如 /admin/user-list" />
+          <p v-if="errors.path" class="fs-12 text-red">{{ errors.path }}</p>
         </div>
       </div>
 
@@ -126,7 +129,9 @@ import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { mock } from '../mock.js'
+import { reloadMenus } from '../menu-data.js'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
+import { showToast } from '../../../framework/utils/toast.js'
 
 const listRef = ref(null)
 const parentOptions = ref([])
@@ -227,6 +232,7 @@ function openEdit(row) {
 function validate() {
   Object.keys(errors).forEach((key) => delete errors[key])
   if (!form.name.trim()) errors.name = '请输入菜单名称'
+  if (form.type === '菜单' && !form.path.trim()) errors.path = '请输入路由路径'
   if (form.type === '按钮' && !form.parentId) errors.parentId = '按钮必须挂在菜单或目录下'
   return !Object.keys(errors).length
 }
@@ -235,15 +241,28 @@ async function save() {
   if (!validate()) return
   saving.value = true
   try {
-    const parent = parentOptions.value.find((item) => item.id === Number(form.parentId))
+    const parent = parentOptions.value.find((item) => String(item.id) === String(form.parentId))
+    const current = parentOptions.value.find((item) => String(item.id) === String(form.id))
+    const path = form.type === '菜单' ? form.path.trim() : ''
+    const permission = form.type === '目录' ? '' : form.permission.trim()
+    const allMenus = await mock.query('menus', { page: 1, pageSize: 10000 })
+    if (path && allMenus.list.some((item) => String(item.id) !== String(form.id) && item.type === '菜单' && item.path === path)) {
+      errors.path = '路由路径已存在'
+      return
+    }
+    if (permission && allMenus.list.some((item) => String(item.id) !== String(form.id) && item.permission === permission)) {
+      errors.permission = '权限标识已存在'
+      return
+    }
     const payload = {
       name: form.name.trim(),
       type: form.type,
       parentId: parent?.id || 0,
       parentName: parent?.name || '-',
       level: parent ? (parent.level || 1) + 1 : 1,
-      permission: form.type === '目录' ? '' : form.permission.trim(),
-      path: form.type === '按钮' ? '' : form.path.trim(),
+      permission,
+      path,
+      code: current?.code || (form.type === '菜单' && path ? path.replace('/admin/', '') : `menu-${Date.now()}`),
       sort: Number(form.sort) || 1,
       status: form.status,
     }
@@ -253,11 +272,23 @@ async function save() {
       await mock.create('menus', { ...payload, createdAt: new Date().toISOString() })
     }
     formVisible.value = false
-    await loadParentOptions()
-    listRef.value?.refresh()
+    await afterChange()
   } finally {
     saving.value = false
   }
+}
+
+async function toggleStatus(row) {
+  const next = row.status === '启用' ? '停用' : '启用'
+  await mock.update('menus', row.id, { status: next })
+  await afterChange()
+  showToast(next === '启用' ? `已启用「${row.name}」，导航已同步` : `已停用「${row.name}」，导航已同步`)
+}
+
+async function afterChange() {
+  await loadParentOptions()
+  await reloadMenus()
+  listRef.value?.refresh()
 }
 
 function openDelete(row) {
@@ -271,8 +302,7 @@ async function confirmDelete() {
   try {
     await mock.remove('menus', deleteTarget.value.id)
     deleteVisible.value = false
-    await loadParentOptions()
-    listRef.value?.refresh()
+    await afterChange()
   } finally {
     deleting.value = false
   }

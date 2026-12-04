@@ -25,6 +25,7 @@ import {
   Receipt,
   // 物流中心
   Truck,
+  ScanLine,
   // 会员中心
   BadgeCheck,
   AlertTriangle,
@@ -34,6 +35,9 @@ import {
   TrendingUp,
   // 财务中心
   Wallet,
+  Banknote,
+  // 行情中心
+  Bell,
   // 数据中心
   BarChart3,
   // 风控中心
@@ -67,6 +71,7 @@ export const menuIcons = {
   receipt: Receipt,
   // 物流中心
   truck: Truck,
+  'scan-line': ScanLine,
   // 会员中心
   'badge-check': BadgeCheck,
   'alert-triangle': AlertTriangle,
@@ -76,6 +81,9 @@ export const menuIcons = {
   'trending-up': TrendingUp,
   // 财务中心
   wallet: Wallet,
+  banknote: Banknote,
+  // 行情中心
+  bell: Bell,
   // 数据中心
   'bar-chart-3': BarChart3,
   // 风控中心

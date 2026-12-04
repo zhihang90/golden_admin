@@ -24,10 +24,7 @@
       :primary-count="3"
     >
       <template #cell-id="{ row }">
-        <div class="order-number">
-          <strong>{{ row.id }}</strong>
-          <span v-if="row.abnormal" class="text-red">异常订单</span>
-        </div>
+        <div class="order-number"><strong>{{ row.id }}</strong></div>
       </template>
       <template #cell-items="{ row }">
         <div class="product-cell">
@@ -47,17 +44,14 @@
         <div class="goods-cell"><span>{{ row.payMethod }}</span><span v-if="row.paidAt" class="goods-sku">已支付</span></div>
       </template>
       <template #cell-status="{ row }">
-        <div class="status-cell"><StatusTag :status="row.status" /><StatusTag v-if="row.abnormal" status="异常" /></div>
+        <div class="status-cell"><StatusTag :status="row.status" /><StatusTag v-if="row.aftersaleStatus && row.aftersaleStatus !== '无'" :status="row.aftersaleStatus" /></div>
       </template>
       <template #cell-createdAt="{ value }">{{ formatDateTime(value) }}</template>
       <template #cell-actions="{ row }">
         <div class="cell-actions">
           <button class="btn btn-text" type="button" @click="openDetail(row)">详情</button>
-          <button v-if="row.status === '待付款'" class="btn btn-text" type="button" @click="openAction('paid', row)">标记已收款</button>
-          <button v-if="row.status === '待付款'" class="btn btn-text danger" type="button" @click="openAction('cancel', row)">取消</button>
-          <button class="btn btn-text" type="button" @click="openAction('remark', row)">备注</button>
-          <button class="btn btn-text" :class="{ danger: row.abnormal }" type="button" @click="openAction('abnormal', row)">{{ row.abnormal ? '解除异常' : '标记异常' }}</button>
-          <button v-if="row.status === '售后中'" class="btn btn-text" type="button" @click="goAftersale(row)">售后</button>
+          <button v-permission="'trade:edit'" class="btn btn-text" type="button" @click="openAction('remark', row)">备注</button>
+          <button v-if="row.aftersaleStatus && row.aftersaleStatus !== '无'" class="btn btn-text" type="button" @click="goAftersale(row)">售后</button>
         </div>
       </template>
     </ListPage>
@@ -66,7 +60,7 @@
       <div v-if="detail" class="detail-stack">
         <div class="detail-title">
           <div><strong>{{ detail.id }}</strong><span>下单于 {{ formatDateTime(detail.createdAt) }}</span></div>
-          <div class="status-cell"><StatusTag :status="detail.status" /><StatusTag v-if="detail.abnormal" status="异常" /></div>
+          <div class="status-cell"><StatusTag :status="detail.status" /><StatusTag v-if="detail.aftersaleStatus && detail.aftersaleStatus !== '无'" :status="detail.aftersaleStatus" /></div>
         </div>
 
         <section class="detail-section">
@@ -108,10 +102,9 @@
           </div>
         </section>
 
-        <section v-if="detail.abnormal || detail.cancelReason" class="detail-section">
-          <h3>异常与取消信息</h3>
-          <div v-if="detail.abnormal" class="notice-box danger"><strong>异常原因</strong><span>{{ detail.abnormalReason }}</span></div>
-          <div v-if="detail.cancelReason" class="notice-box"><strong>取消原因</strong><span>{{ detail.cancelReason }}</span><small>{{ formatDateTime(detail.cancelledAt) }}</small></div>
+        <section v-if="detail.cancelReason" class="detail-section">
+          <h3>取消信息</h3>
+          <div class="notice-box"><strong>取消原因</strong><span>{{ detail.cancelReason }}</span><small>{{ formatDateTime(detail.cancelledAt) }}</small></div>
         </section>
 
         <section class="detail-section">
@@ -143,16 +136,6 @@
           <div><strong>{{ actionTarget.id }}</strong><span>{{ actionTarget.userName }} · {{ maskPhone(actionTarget.phone) }}</span></div>
           <div class="target-amount"><StatusTag :status="actionTarget.status" /><strong>¥{{ money(actionTarget.totalAmount) }}</strong></div>
         </div>
-        <div v-if="actionType === 'paid'" class="notice-box">
-          <span>确认已将订单标记为已收款并转为待发货，仅补录支付时间与交易日志，不生成财务流水。</span>
-        </div>
-        <div v-if="actionType === 'cancel'" class="notice-box danger">
-          <span>取消后将按每个商品明细回补锁定库存，并同步商品、规格库存与库存流水。</span>
-        </div>
-        <div v-if="actionType === 'cancel' || actionType === 'abnormal'" class="form-item">
-          <label class="form-label"><span class="required">*</span>{{ actionType === 'cancel' ? '取消原因' : actionTarget.abnormal ? '解除异常原因' : '异常原因' }}</label>
-          <textarea v-model="actionForm.reason" class="form-control" rows="4" :placeholder="actionType === 'cancel' ? '请填写取消订单的具体原因' : '请填写处理原因，将写入交易日志'"></textarea>
-        </div>
         <div v-if="actionType === 'remark'" class="form-item">
           <label class="form-label">内部备注</label>
           <textarea v-model="actionForm.internalRemark" class="form-control" rows="5" placeholder="仅内部工作人员可见，可留空以清空备注"></textarea>
@@ -172,12 +155,12 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
-import { addTradeLog, mock, paginateRows, summarizeProduct } from '../mock.js'
+import { addTradeLog, mock, paginateRows } from '../mock.js'
 
 const route = useRoute()
 const router = useRouter()
 const listRef = ref(null)
-const statusTabs = ['全部', '待付款', '待发货', '待收货', '已完成', '售后中', '已取消']
+const statusTabs = ['全部', '待支付', '待发货', '待收货', '已完成', '已取消']
 const activeTab = ref('全部')
 const counts = reactive({})
 let latestFilters = {}
@@ -298,110 +281,33 @@ async function openDetail(row) {
 }
 
 const actionVisible = ref(false)
-const actionType = ref('paid')
+const actionType = ref('remark')
 const actionTarget = ref(null)
 const actionError = ref('')
 const saving = ref(false)
-const actionForm = reactive({ reason: '', internalRemark: '' })
-const actionTitle = computed(() => {
-  if (actionType.value === 'paid') return '标记已收款'
-  if (actionType.value === 'cancel') return '取消销售订单'
-  if (actionType.value === 'remark') return '编辑内部备注'
-  return actionTarget.value?.abnormal ? '解除订单异常' : '标记订单异常'
-})
-const actionConfirmText = computed(() => {
-  if (actionType.value === 'paid') return '确认已收款'
-  if (actionType.value === 'cancel') return '确认取消'
-  if (actionType.value === 'remark') return '保存备注'
-  return actionTarget.value?.abnormal ? '确认解除' : '确认标记'
-})
+const actionForm = reactive({ internalRemark: '' })
+const actionTitle = computed(() => '编辑内部备注')
+const actionConfirmText = computed(() => '保存备注')
 function openAction(type, row) {
   actionType.value = type
   actionTarget.value = row
-  actionForm.reason = ''
   actionForm.internalRemark = row.internalRemark || ''
   actionError.value = ''
   actionVisible.value = true
 }
 
-async function restoreOrderStock(order, reason, now) {
-  for (const [index, item] of order.items.entries()) {
-    const variant = await mock.get('productVariants', item.variantId)
-    const product = await mock.get('products', item.productId)
-    const beforeStock = Number(variant.stock || 0)
-    const quantity = Number(item.quantity || 0)
-    const afterStock = beforeStock + quantity
-    const variants = product.variants.map((entry) => entry.id === item.variantId ? { ...entry, stock: afterStock, updatedAt: now } : entry)
-    const nextProduct = summarizeProduct({ ...product, updatedAt: now }, variants)
-    await Promise.all([
-      mock.update('productVariants', item.variantId, { stock: afterStock, updatedAt: now }),
-      mock.update('products', product.id, nextProduct),
-      mock.create('stockRecords', {
-        id: `STK${Date.now()}${index}${Math.floor(Math.random() * 1000)}`,
-        variantId: item.variantId,
-        productName: item.productName,
-        variantLabel: item.variantLabel,
-        changeType: '取消回补',
-        beforeStock,
-        changeQuantity: quantity,
-        afterStock,
-        reason: `订单 ${order.id} 取消：${reason}`,
-        operator: '系统管理员',
-        createdAt: now,
-      }),
-    ])
-  }
-}
-
 async function submitAction() {
   actionError.value = ''
-  const reason = actionForm.reason.trim()
-  if ((actionType.value === 'cancel' || actionType.value === 'abnormal') && !reason) {
-    actionError.value = actionType.value === 'cancel' ? '请填写取消原因' : '请填写异常处理原因'
-    return
-  }
   saving.value = true
   try {
     const current = await mock.get('salesOrders', actionTarget.value.id)
-    const now = new Date().toISOString()
-    let message = '订单信息已更新'
-    if (actionType.value === 'paid') {
-      if (current.status !== '待付款') throw new Error('订单状态已变化，仅待付款订单可标记已收款')
-      if (current.memberId) {
-        const member = await mock.get('members', current.memberId)
-        if (member.accountStatus === 'frozen') throw new Error('会员已冻结，该待付款订单保留但禁止支付')
-        if (member.accountStatus === 'cancelled') throw new Error('会员已注销，该待付款订单禁止支付')
-      }
-      await Promise.all([
-        mock.update('salesOrders', current.id, { status: '待发货', paidAt: now }),
-        addTradeLog({ bizType: '销售订单', bizId: current.id, action: '标记已收款', beforeStatus: '待付款', afterStatus: '待发货', reason: '人工确认收款，仅更新订单状态，不生成财务流水' }),
-      ])
-      message = '订单已标记为已收款，状态转为待发货'
-    } else if (actionType.value === 'cancel') {
-      if (current.status !== '待付款') throw new Error('订单状态已变化，仅待付款订单可取消')
-      await restoreOrderStock(current, reason, now)
-      await Promise.all([
-        mock.update('salesOrders', current.id, { status: '已取消', cancelReason: reason, cancelledAt: now }),
-        addTradeLog({ bizType: '销售订单', bizId: current.id, action: '取消订单并回补库存', beforeStatus: '待付款', afterStatus: '已取消', reason }),
-      ])
-      message = '订单已取消，锁定库存已回补'
-    } else if (actionType.value === 'remark') {
-      const internalRemark = actionForm.internalRemark.trim()
-      await Promise.all([
-        mock.update('salesOrders', current.id, { internalRemark }),
-        addTradeLog({ bizType: '销售订单', bizId: current.id, action: '编辑内部备注', beforeStatus: current.status, afterStatus: current.status, reason: internalRemark ? `内部备注：${internalRemark}` : '清空内部备注' }),
-      ])
-      message = '内部备注已保存'
-    } else {
-      const abnormal = !current.abnormal
-      await Promise.all([
-        mock.update('salesOrders', current.id, { abnormal, abnormalReason: abnormal ? reason : '' }),
-        addTradeLog({ bizType: '销售订单', bizId: current.id, action: abnormal ? '标记订单异常' : '解除订单异常', beforeStatus: current.status, afterStatus: current.status, reason }),
-      ])
-      message = abnormal ? '订单已标记为异常' : '订单异常已解除'
-    }
+    const internalRemark = actionForm.internalRemark.trim()
+    await Promise.all([
+      mock.update('salesOrders', current.id, { internalRemark }),
+      addTradeLog({ bizType: '销售订单', bizId: current.id, action: '编辑内部备注', beforeStatus: current.status, afterStatus: current.status, reason: internalRemark ? `内部备注：${internalRemark}` : '清空内部备注' }),
+    ])
     actionVisible.value = false
-    showToast(message)
+    showToast('内部备注已保存')
     await refreshPage()
   } catch (error) {
     console.error('[SaleOrderList] 订单操作失败', error)

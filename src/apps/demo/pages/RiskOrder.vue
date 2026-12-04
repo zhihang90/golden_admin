@@ -33,7 +33,7 @@
         </div>
       </template>
       <template #cell-id="{ row }">
-        <div class="id-cell"><strong>{{ row.id }}</strong><span>{{ row.sourceOrderId }}</span></div>
+        <div class="id-cell"><strong>{{ row.id }}</strong><span>{{ row.scene }} · {{ row.sourceOrderId }}</span></div>
       </template>
       <template #cell-memberName="{ row }">
         <div class="id-cell"><strong>{{ row.memberName }}</strong><span>{{ row.phone }}</span></div>
@@ -46,10 +46,7 @@
         </div>
       </template>
       <template #cell-hitRules="{ row }">
-        <div class="rules-cell">
-          <span>{{ row.hitRules[0] }}</span>
-          <span v-if="row.hitRules.length > 1" class="more">+{{ row.hitRules.length - 1 }}</span>
-        </div>
+        <div class="rules-cell"><span>{{ row.hitRule }}</span></div>
       </template>
       <template #cell-status="{ value }"><StatusTag :status="value" /></template>
       <template #cell-createdAt="{ value }">{{ formatDateTime(value) }}</template>
@@ -73,6 +70,8 @@
         <section class="detail-section">
           <h3>订单与会员</h3>
           <div class="desc-grid">
+            <div class="desc-item"><span class="desc-label">触发场景</span><span class="desc-value">{{ detail.scene }}</span></div>
+            <div class="desc-item"><span class="desc-label">关联单据号</span><span class="desc-value mono">{{ detail.sourceOrderId }}</span></div>
             <div class="desc-item"><span class="desc-label">订单金额</span><span class="desc-value amount">¥{{ money(detail.amount) }}</span></div>
             <div class="desc-item"><span class="desc-label">会员</span><span class="desc-value">{{ detail.memberName }}（{{ detail.memberId }}）</span></div>
             <div class="desc-item"><span class="desc-label">联系电话</span><span class="desc-value">{{ detail.phone }}</span></div>
@@ -83,8 +82,9 @@
         <section class="detail-section">
           <h3>命中规则</h3>
           <ul class="rule-list">
-            <li v-for="rule in detail.hitRules" :key="rule">
-              <span class="rule-dot"></span>{{ rule }}
+            <li>
+              <span class="rule-dot"></span>
+              <div class="rule-text"><strong>{{ detail.hitRule }}</strong><span>{{ detail.hitRuleDetail }}</span></div>
             </li>
           </ul>
         </section>
@@ -169,12 +169,13 @@ const counts = reactive({ 全部: 0, 待处理: 0, 已拦截: 0, 已放行: 0, �
 const summary = reactive({ pending: 0, highPending: 0, blocked: 0, frozen: 0 })
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '风控单号 / 订单号 / 会员' },
+  { key: 'keyword', label: '关键词', placeholder: '风控单号 / 单据号 / 会员' },
+  { key: 'scene', label: '触发场景', type: 'select', options: ['下单', '充值', '提现', '登录'].map((value) => ({ label: value, value })) },
   { key: 'riskLevel', label: '风险等级', type: 'select', options: ['高', '中', '低'].map((value) => ({ label: value, value })) },
   { key: 'createdAt', label: '命中时间', type: 'dateRange', width: 320 },
 ]
 const columns = [
-  { key: 'id', label: '风控单号 / 订单号', minWidth: 190 },
+  { key: 'id', label: '风控单号 / 关联单据', minWidth: 200 },
   { key: 'memberName', label: '会员', width: 130 },
   { key: 'amount', label: '订单金额', width: 130, align: 'right' },
   { key: 'riskScore', label: '风险评分', width: 140 },
@@ -209,6 +210,7 @@ async function request(params) {
   const rows = result.list
     .filter((row) => {
       if (activeTab.value !== '全部' && row.status !== activeTab.value) return false
+      if (filters.scene && row.scene !== filters.scene) return false
       if (filters.riskLevel && row.riskLevel !== filters.riskLevel) return false
       if (keyword && !`${row.id} ${row.sourceOrderId} ${row.memberName} ${row.memberId}`.toLowerCase().includes(keyword)) return false
       if (!inDateRange(row.createdAt, filters.createdAt)) return false
@@ -271,6 +273,13 @@ async function submitHandle() {
   }
   saving.value = true
   try {
+    const current = await mock.get('riskOrders', activeRow.value.id)
+    if (current.status !== '待处理') {
+      handleVisible.value = false
+      showToast(`该风控单当前状态为「${current.status}」，不可重复处置`)
+      await listRef.value?.refresh()
+      return
+    }
     const payload = {
       status: handleForm.result,
       handledAt: new Date().toISOString(),
@@ -353,7 +362,9 @@ onActivated(() => {
 .desc-value.amount { color: var(--color-primary); }
 .rule-list { display: flex; flex-direction: column; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
 .rule-list li { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); background: var(--color-danger-soft); color: var(--color-danger); font-size: var(--fs-13); }
-.rule-dot { width: 6px; height: 6px; border-radius: var(--radius-full); background: currentColor; }
+.rule-dot { width: 6px; height: 6px; margin-top: 6px; border-radius: var(--radius-full); background: currentColor; }
+.rule-text { display: flex; flex-direction: column; gap: 2px; }
+.rule-text span { font-size: var(--fs-12); opacity: 0.8; }
 .timeline { display: flex; flex-direction: column; gap: var(--space-md); }
 .timeline-item { display: flex; align-items: flex-start; gap: var(--space-md); }
 .timeline-dot { width: 8px; height: 8px; margin-top: 6px; border-radius: var(--radius-full); background: var(--border-strong); }

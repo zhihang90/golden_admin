@@ -99,7 +99,7 @@
     @confirm="confirmDelete"
   >
     <p class="delete-text">
-      确定删除部门 <strong>{{ deleteTarget?.name }}</strong> 吗？删除后其下级部门将失去归属。
+      确定删除部门 <strong>{{ deleteTarget?.name }}</strong> 吗？存在下级部门或成员时不可删除。
     </p>
   </ProModal>
 </template>
@@ -111,6 +111,7 @@ import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { mock } from '../mock.js'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
+import { showToast } from '../../../framework/utils/toast.js'
 
 const listRef = ref(null)
 const parentOptions = ref([])
@@ -246,6 +247,13 @@ function openDelete(row) {
 
 async function confirmDelete() {
   if (!deleteTarget.value) return
+  const result = await mock.query('organizations', { page: 1, pageSize: 10000 })
+  const hasChildren = result.list.some((item) => String(item.parentId) === String(deleteTarget.value.id))
+  if (hasChildren || Number(deleteTarget.value.memberCount || 0) > 0) {
+    deleteVisible.value = false
+    showToast('该组织存在下级部门或成员，需先迁移成员、清空下级后再删除')
+    return
+  }
   deleting.value = true
   try {
     await mock.remove('organizations', deleteTarget.value.id)

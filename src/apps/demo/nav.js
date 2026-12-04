@@ -3,8 +3,12 @@
  * 新增页面只需要 1) 在 pages 下建组件 2) 在这里加一条 item。
  * workspace 由框架自动处理，其它 tab 按 menus + groups + items 配置。
  *
- * 一级按「运营职能中心」组织（参考主流电商后台），业务差异在二级分组体现。
- * 尚未开发的菜单项不写 component 即可，路由会自动落到 MissingPage 占位；开发时再补 component。
+ * 导航结构会在启动时同步到「系统管理 → 菜单管理」，
+ * 之后左侧导航以菜单管理中的启用 / 停用状态为准，这里只作为初始结构。
+ *
+ * 一级按业务域重组：商品与定价 / 交易与履约 / 客户与认证 / 资金与财务 /
+ * 营销与内容 / 数据与风控 / 系统管理；原企业中心、财务中心、行情中心、
+ * 运营报表不再单独成一级，页面按业务归属并入对应域。
  */
 export const demoNav = {
   brand: {
@@ -19,20 +23,20 @@ export const demoNav = {
     icon: 'home',
   },
   tabs: [
-    { key: 'product', label: '商品中心' },
-    { key: 'trade', label: '交易中心' },
-    { key: 'member', label: '会员中心' },
-    { key: 'marketing', label: '营销中心' },
-    { key: 'report', label: '运营报表' },
-    { key: 'risk', label: '风控中心' },
+    { key: 'product', label: '商品与定价' },
+    { key: 'trade', label: '交易与履约' },
+    { key: 'member', label: '客户与认证' },
+    { key: 'funds', label: '资金与财务' },
+    { key: 'marketing', label: '营销与内容' },
+    { key: 'risk', label: '数据与风控' },
     { key: 'system', label: '系统管理' },
   ],
   menus: {
     product: {
-      title: '商品中心',
+      title: '商品与定价',
       groups: [
         {
-          label: '投资金商品',
+          label: '商品',
           items: [
             { page: 'product-list', label: '商品管理', icon: 'package', permission: 'product:view' },
             { page: 'product-category', label: '商品分类', icon: 'tags', permission: 'product:view' },
@@ -40,54 +44,98 @@ export const demoNav = {
           ],
         },
         {
-          label: '金价与定价',
+          label: '价格与提醒',
           items: [
             { page: 'price-realtime', label: '实时金价', icon: 'coins', permission: 'product:view' },
             { page: 'price-sale-premium', label: '销售溢价规则', icon: 'percent', permission: 'product:view' },
+            { page: 'price-alert-strategy', label: '金价提醒策略', icon: 'bell', permission: 'market:view' },
           ],
         },
       ],
     },
     trade: {
-      title: '交易中心',
+      title: '交易与履约',
       groups: [
         {
-          label: '销售订单',
+          label: '订单与售后',
           items: [
             { page: 'sale-order-list', label: '销售订单', icon: 'shopping-cart', permission: 'trade:view' },
             { page: 'sale-aftersale', label: '售后管理', icon: 'package-check', permission: 'trade:view' },
+            { page: 'abnormal-order-list', label: '异常单', icon: 'alert-triangle', permission: 'trade:view' },
+            { page: 'enterprise-order-list', label: '企业订单', icon: 'building', permission: 'enterprise:view' },
           ],
         },
         {
-          label: '销售发货',
+          label: '发货与物流',
           items: [
             { page: 'delivery-pending', label: '待发货', icon: 'truck', permission: 'logistics:view' },
             { page: 'delivery-record', label: '发货记录', icon: 'package-check', permission: 'logistics:view' },
+            { page: 'logistics-track', label: '物流轨迹', icon: 'scroll-text', permission: 'logistics:view' },
+          ],
+        },
+        {
+          label: '提货核销',
+          items: [
+            { page: 'enterprise-verify-record', label: '核销记录', icon: 'scan-line', permission: 'enterprise:view' },
+            { page: 'enterprise-mis-verify', label: '误核销登记', icon: 'alert-triangle', permission: 'enterprise:misverify' },
           ],
         },
       ],
     },
     member: {
-      title: '会员中心',
+      title: '客户与认证',
       groups: [
         {
           label: '会员',
           items: [
             { page: 'member-list', label: '会员列表', icon: 'users', permission: 'member:view' },
-            { page: 'member-verify', label: '实名认证核验', icon: 'badge-check', permission: 'member:view' },
             { page: 'member-level-individual', component: 'MemberLevelManage', label: '个人用户等级', icon: 'trophy', permission: 'member:view' },
             { page: 'member-level-enterprise', component: 'MemberLevelManage', label: '企业用户等级', icon: 'building', permission: 'member:view' },
+          ],
+        },
+        {
+          label: '认证审核',
+          items: [
+            { page: 'member-verify', label: '实名认证核验', icon: 'badge-check', permission: 'member:view' },
+            { page: 'enterprise-verify', label: '企业认证审核', icon: 'badge-check', permission: 'enterprise:view' },
+          ],
+        },
+      ],
+    },
+    funds: {
+      title: '资金与财务',
+      groups: [
+        {
+          label: '钱包资金',
+          items: [
+            { page: 'recharge-order-list', label: '充值单', icon: 'banknote', permission: 'wallet:view' },
+            { page: 'withdraw-order-list', label: '提现单', icon: 'wallet', permission: 'wallet:view' },
+            { page: 'fund-flow-list', label: '资金流水', icon: 'receipt', permission: 'wallet:view' },
+          ],
+        },
+        {
+          label: '财务',
+          items: [
+            { page: 'invoice-list', label: '发票管理', icon: 'file-text', permission: 'invoice:view' },
+            { page: 'finance-sale-reconcile', label: '销售对账', icon: 'wallet', permission: 'finance:view' },
+            { page: 'finance-refund', label: '退款流水', icon: 'receipt', permission: 'finance:view' },
           ],
         },
       ],
     },
     marketing: {
-      title: '营销中心',
+      title: '营销与内容',
       groups: [
+        {
+          label: '内容与通知',
+          items: [
+            { page: 'marketing-content', label: '内容管理', icon: 'megaphone', permission: 'marketing:view' },
+            { page: 'sys-notice', label: '消息通知', icon: 'message-square', permission: 'notice:view' },
+          ],
+        },
         {
           label: '营销工具',
           items: [
-            { page: 'marketing-content', label: '内容管理', icon: 'megaphone', permission: 'marketing:view' },
             { page: 'marketing-coupon', label: '优惠券', icon: 'tags', permission: 'marketing:view' },
             { page: 'marketing-points', label: '积分', icon: 'trending-up', permission: 'marketing:view' },
             { page: 'marketing-campaign', label: '活动', icon: 'megaphone', permission: 'marketing:view' },
@@ -95,16 +143,9 @@ export const demoNav = {
         },
       ],
     },
-    report: {
-      title: '运营报表',
+    risk: {
+      title: '数据与风控',
       groups: [
-        {
-          label: '销售结算',
-          items: [
-            { page: 'finance-sale-reconcile', label: '销售对账', icon: 'wallet', permission: 'finance:view' },
-            { page: 'finance-refund', label: '退款流水', icon: 'receipt', permission: 'finance:view' },
-          ],
-        },
         {
           label: '经营报表',
           items: [
@@ -112,18 +153,18 @@ export const demoNav = {
             { page: 'data-sale-report', label: '销售报表', icon: 'file-text', permission: 'data:view' },
           ],
         },
-      ],
-    },
-    risk: {
-      title: '风控中心',
-      groups: [
         {
           label: '风控',
           items: [
             { page: 'risk-rule', label: '风控规则', icon: 'shield-check', permission: 'risk:view' },
             { page: 'risk-order', label: '风控订单', icon: 'alert-triangle', permission: 'risk:view' },
-            { page: 'risk-audit', label: '操作审计', icon: 'scroll-text', permission: 'risk:view' },
             { page: 'risk-member-freeze', label: '会员冻结', icon: 'lock', permission: 'risk:view' },
+          ],
+        },
+        {
+          label: '审计',
+          items: [
+            { page: 'risk-audit', label: '操作审计', icon: 'scroll-text', permission: 'risk:view' },
           ],
         },
       ],
@@ -137,15 +178,20 @@ export const demoNav = {
             { page: 'org-list', label: '组织管理', icon: 'building', permission: 'org:view' },
             { page: 'user-list', label: '用户管理', icon: 'user-cog', permission: 'user:view' },
             { page: 'role-list', label: '角色管理', icon: 'users', permission: 'role:view' },
+            { page: 'menu-list', label: '菜单管理', icon: 'menu', permission: 'menu:view' },
           ],
         },
         {
           label: '平台配置',
           items: [
-            { page: 'menu-list', label: '菜单管理', icon: 'menu', permission: 'menu:view' },
             { page: 'sys-agreement', label: '协议文案', icon: 'file-text', permission: 'agreement:view' },
             { page: 'sys-dict', label: '数据字典', icon: 'database', permission: 'dict:view' },
-            { page: 'sys-notice', label: '消息通知', icon: 'message-square', permission: 'notice:view' },
+          ],
+        },
+        {
+          label: '日志与审计',
+          items: [
+            { page: 'audit-log', label: '操作日志', icon: 'scroll-text', permission: 'audit:view' },
           ],
         },
         {

@@ -61,6 +61,13 @@
           @click="openSend(row)"
         >发送</button>
         <button
+          v-if="row.status === '已发送' && row.failCount > 0 && !row.resent"
+          v-permission="'notice:send'"
+          class="btn btn-text"
+          type="button"
+          @click="resendNotice(row)"
+        >重发失败</button>
+        <button
           v-if="row.status === '已发送'"
           v-permission="'notice:send'"
           class="btn btn-text danger"
@@ -88,7 +95,12 @@
         <div><span>发送时间</span><strong>{{ sentAtText(viewTarget) }}</strong></div>
         <div><span>送达人数</span><strong>{{ viewTarget.reachCount }}</strong></div>
         <div><span>已读人数</span><strong>{{ viewTarget.readCount }}</strong></div>
+        <div><span>失败人数</span><strong>{{ viewTarget.failCount || 0 }}</strong></div>
       </div>
+      <section v-if="viewTarget.failReason" class="content-card">
+        <div class="content-head">失败原因</div>
+        <p class="notice-content">{{ viewTarget.failReason }}</p>
+      </section>
 
       <section class="content-card">
         <div class="content-head">通知内容</div>
@@ -121,7 +133,7 @@
         <div class="form-item">
           <label class="form-label">发送渠道</label>
           <select v-model="form.channel" class="form-control">
-            <option v-for="item in CHANNEL_OPTIONS" :key="item" :value="item">{{ item }}</option>
+            <option v-for="item in CHANNEL_OPTIONS" :key="item" :value="item" :disabled="item === '邮件'">{{ item === '邮件' ? '邮件（未接入）' : item }}</option>
           </select>
         </div>
       </div>
@@ -152,6 +164,11 @@
         <label class="form-label"><span class="required">*</span>通知内容</label>
         <textarea v-model="form.content" class="form-control" rows="7" placeholder="请输入通知正文，支持换行"></textarea>
         <p v-if="errors.content" class="fs-12 text-red">{{ errors.content }}</p>
+        <div class="notice-preview">
+          <span class="preview-label">用户端预览</span>
+          <strong>{{ form.title || '通知标题' }}</strong>
+          <p>{{ form.content || '通知内容' }}</p>
+        </div>
       </div>
 
       <div class="callout">保存后通知不会立即发送，需在列表中执行发送操作；站内信与短信内容请避免包含完整手机号等敏感信息。</div>
@@ -194,9 +211,9 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock } from '../mock.js'
 
-const TYPE_OPTIONS = ['系统通知', '交易提醒', '活动公告', '风控提醒']
-const CHANNEL_OPTIONS = ['站内信', '短信', '小程序订阅消息']
-const AUDIENCE_OPTIONS = ['全部会员', '已实名会员', '未实名会员', '平台员工', '指定会员']
+const TYPE_OPTIONS = ['系统通知', '活动公告', '风控提醒']
+const CHANNEL_OPTIONS = ['站内信', '短信', '小程序订阅消息', '邮件']
+const AUDIENCE_OPTIONS = ['全部会员', '已实名会员', '指定会员', '指定会员等级']
 const STATUS_OPTIONS = ['已发送', '定时发送', '草稿', '已撤回']
 
 const listRef = ref(null)
@@ -249,7 +266,6 @@ const withdrawTarget = ref(null)
 
 function typeTagClass(type) {
   if (type === '系统通知') return 'tag-info'
-  if (type === '交易提醒') return 'tag-success'
   if (type === '风控提醒') return 'tag-danger'
   return 'tag-gray'
 }
@@ -301,6 +317,7 @@ function validate() {
   Object.keys(errors).forEach((key) => delete errors[key])
   if (!form.title.trim()) errors.title = '请输入通知标题'
   if (!form.content.trim()) errors.content = '请输入通知内容'
+  if (form.channel === '短信' && form.content.trim().length > 70) errors.content = '短信内容不超过 70 字'
   if (form.status === '定时发送' && !form.plannedAt) errors.plannedAt = '请选择计划发送时间'
   return !Object.keys(errors).length
 }
@@ -377,6 +394,23 @@ async function confirmSend() {
 function openWithdraw(row) {
   withdrawTarget.value = row
   withdrawVisible.value = true
+}
+
+async function resendNotice(row) {
+  if (row.resent) {
+    showToast('该通知失败用户已重发，仅支持重发一次')
+    return
+  }
+  const current = await mock.get('notices', row.id)
+  await mock.update('notices', row.id, {
+    reachCount: Number(current.reachCount || 0) + Number(current.failCount || 0),
+    failCount: 0,
+    failReason: '',
+    resent: true,
+    updatedAt: new Date().toISOString(),
+  })
+  showToast('失败用户已重发')
+  await listRef.value?.refresh()
 }
 
 async function confirmWithdraw() {
@@ -512,6 +546,30 @@ onDeactivated(() => {
   color: var(--text-secondary);
   font-size: var(--fs-13);
   line-height: 1.8;
+}
+.notice-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-top: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+}
+.preview-label {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+.notice-preview strong {
+  font-size: var(--fs-14);
+}
+.notice-preview p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-13);
+  line-height: 1.6;
+  white-space: pre-wrap;
 }
 @media (max-width: 768px) {
   .detail-heading {

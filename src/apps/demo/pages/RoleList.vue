@@ -141,8 +141,35 @@ import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { mock } from '../mock.js'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
+import { showToast } from '../../../framework/utils/toast.js'
 
 const permissionGroups = [
+  {
+    label: '业务模块',
+    items: [
+      { code: 'product:view', label: '商品与金价查看' },
+      { code: 'trade:view', label: '订单查看' },
+      { code: 'trade:edit', label: '订单操作' },
+      { code: 'trade:audit', label: '售后审核' },
+      { code: 'logistics:view', label: '物流查看' },
+      { code: 'logistics:ship', label: '订单发货' },
+      { code: 'member:view', label: '会员查看' },
+      { code: 'member:freeze', label: '会员冻结' },
+      { code: 'enterprise:view', label: '企业订单查看' },
+      { code: 'enterprise:verify', label: '企业认证审核' },
+      { code: 'enterprise:misverify', label: '误核销登记' },
+      { code: 'wallet:view', label: '充值提现查看' },
+      { code: 'wallet:audit', label: '资金核对' },
+      { code: 'invoice:view', label: '发票查看' },
+      { code: 'invoice:upload', label: '上传发票' },
+      { code: 'invoice:update', label: '更新开票状态' },
+      { code: 'invoice:redflush', label: '红冲登记' },
+      { code: 'marketing:view', label: '营销内容查看' },
+      { code: 'market:view', label: '行情与提醒查看' },
+      { code: 'market:edit', label: '金价提醒配置' },
+      { code: 'risk:view', label: '风控查看' },
+    ],
+  },
   {
     label: '组织与用户',
     items: [
@@ -356,6 +383,17 @@ function openDelete(row) {
 
 async function confirmDelete() {
   if (!deleteTarget.value) return
+  if (deleteTarget.value.builtin) {
+    deleteVisible.value = false
+    showToast('内置角色不可删除')
+    return
+  }
+  const users = await mock.query('users', { page: 1, pageSize: 10000 })
+  if (users.list.some((item) => item.roles?.includes(deleteTarget.value.name))) {
+    deleteVisible.value = false
+    showToast('该角色存在关联账号，请先调整账号角色后再删除')
+    return
+  }
   deleting.value = true
   try {
     await mock.remove('roles', deleteTarget.value.id)

@@ -47,12 +47,12 @@
       <div class="form-row">
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>用户姓名</label>
-          <input v-model="form.name" class="form-control" placeholder="请输入真实姓名" />
+          <input v-model="form.name" class="form-control" :disabled="formMode === 'edit'" placeholder="请输入真实姓名" />
           <p v-if="errors.name" class="fs-12 text-red">{{ errors.name }}</p>
         </div>
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>登录账号</label>
-          <input v-model="form.account" class="form-control" placeholder="字母或数字组合" />
+          <input v-model="form.account" class="form-control" :disabled="formMode === 'edit'" placeholder="字母或数字组合" />
           <p v-if="errors.account" class="fs-12 text-red">{{ errors.account }}</p>
         </div>
       </div>
@@ -60,13 +60,14 @@
       <div class="form-row">
         <div class="form-item">
           <label class="form-label">手机号</label>
-          <input v-model="form.phone" class="form-control" placeholder="请输入手机号" />
+          <input v-model="form.phone" class="form-control" :disabled="formMode === 'edit'" placeholder="请输入手机号" />
         </div>
         <div class="form-item">
           <label class="form-label">邮箱</label>
-          <input v-model="form.email" class="form-control" placeholder="请输入企业邮箱" />
+          <input v-model="form.email" class="form-control" :disabled="formMode === 'edit'" placeholder="请输入企业邮箱" />
         </div>
       </div>
+      <p v-if="formMode === 'edit'" class="form-tip">编辑仅支持调整所属部门、角色与状态，姓名、账号、手机号、邮箱不可修改。</p>
 
       <div class="form-row">
         <div class="form-item">
@@ -119,6 +120,7 @@ import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { mock } from '../mock.js'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
+import { showToast } from '../../../framework/utils/toast.js'
 
 const listRef = ref(null)
 const roleOptions = ref([])
@@ -221,6 +223,17 @@ async function save() {
   if (!validate()) return
   saving.value = true
   try {
+    const result = await mock.query('users', { page: 1, pageSize: 10000 })
+    const duplicated = result.list.some(
+      (item) => String(item.id) !== String(form.id) && (
+        item.account === form.account.trim() ||
+        (form.phone.trim() && item.phone === form.phone.trim())
+      )
+    )
+    if (duplicated) {
+      errors.account = '该账号或手机号已存在'
+      return
+    }
     const payload = {
       name: form.name.trim(),
       account: form.account.trim(),
@@ -243,6 +256,14 @@ async function save() {
 }
 
 async function toggleStatus(row) {
+  if (row.status === '启用' && row.roles?.includes('超级管理员')) {
+    const result = await mock.query('users', { page: 1, pageSize: 10000 })
+    const enabledSuperAdmins = result.list.filter((item) => item.status === '启用' && item.roles?.includes('超级管理员'))
+    if (enabledSuperAdmins.length <= 1) {
+      showToast('至少保留一个启用的超级管理员')
+      return
+    }
+  }
   await mock.update('users', row.id, { status: row.status === '启用' ? '停用' : '启用' })
   listRef.value?.refresh()
 }

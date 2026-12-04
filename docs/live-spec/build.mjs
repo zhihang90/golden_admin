@@ -34,6 +34,7 @@ const GROUP_ORDER = {
   商品: 60,
   内容: 70,
   服务: 80,
+  风控: 85,
   系统: 90,
   其他模块: 95,
 }
@@ -124,10 +125,13 @@ async function loadNavPaths() {
   const source = await readFile(path.join(ROOT, NAV_FILE), 'utf8')
   const paths = new Set()
   const labels = {}
-  for (const match of source.matchAll(/page:\s*'([^']+)',\s*label:\s*'([^']+)'/g)) {
-    const route = `${BASE_PATH}/${match[1]}`
+  for (const line of source.split('\n')) {
+    const page = /page:\s*'([^']+)'/.exec(line)
+    if (!page) continue
+    const route = `${BASE_PATH}/${page[1]}`
     paths.add(route)
-    if (!labels[route]) labels[route] = match[2]
+    const label = /label:\s*'([^']+)'/.exec(line)
+    if (label && !labels[route]) labels[route] = label[1]
   }
   return { paths, labels }
 }

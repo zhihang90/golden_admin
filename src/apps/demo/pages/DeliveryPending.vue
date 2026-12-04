@@ -13,13 +13,10 @@
       empty-text="暂无待发货订单"
     >
       <template #batch="{ rows, clear }">
-        <button class="btn btn-sm btn-primary" type="button" @click="openShip(rows, clear)">批量发货（{{ rows.length }}）</button>
+        <button v-permission="'logistics:ship'" class="btn btn-sm btn-primary" type="button" @click="openShip(rows, clear)">批量发货（{{ rows.length }}）</button>
       </template>
       <template #cell-id="{ row }">
-        <div class="order-number">
-          <strong>{{ row.id }}</strong>
-          <span v-if="row.abnormal" class="text-red">异常订单</span>
-        </div>
+        <div class="order-number"><strong>{{ row.id }}</strong></div>
       </template>
       <template #cell-items="{ row }">
         <div class="product-cell">
@@ -39,7 +36,7 @@
       <template #cell-actions="{ row }">
         <div class="cell-actions">
           <button class="btn btn-text" type="button" @click="openDetail(row)">详情</button>
-          <button class="btn btn-text primary" type="button" @click="openShip([row])">发货</button>
+          <button v-permission="'logistics:ship'" class="btn btn-text primary" type="button" @click="openShip([row])">发货</button>
         </div>
       </template>
     </ListPage>

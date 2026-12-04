@@ -16,7 +16,7 @@
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 90;
+  z-index: 1200;
   display: flex;
   flex-direction: column;
   width: 360px;
@@ -45,8 +45,34 @@
 }
 
 #spec-panel[data-mode='drawer'] {
-  z-index: 120;
+  z-index: 1200;
   box-shadow: -24px 0 60px rgba(20, 28, 24, 0.22);
+}
+
+/* 悬浮态：浮在管理后台之上，四周留一点边，像独立文档窗口 */
+#spec-panel[data-mode='overlay'] {
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 1200;
+  border: 1px solid var(--sp-line);
+  border-radius: 14px;
+  box-shadow: -24px 0 64px rgba(20, 28, 24, 0.18);
+}
+
+/* 左边缘拖动区：调整面板宽度 */
+#spec-panel .sp-resizer {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: -3px;
+  z-index: 5;
+  width: 6px;
+  border-radius: 3px;
+  cursor: col-resize;
+}
+#spec-panel .sp-resizer:hover {
+  background: rgba(139, 109, 47, 0.22);
 }
 
 /* ---------- 头部 ---------- */
@@ -602,7 +628,7 @@
   position: fixed;
   top: 50%;
   right: 0;
-  z-index: 130;
+  z-index: 1300;
   padding: 14px 7px;
   color: #fff;
   background: #1a4d39;
@@ -639,17 +665,7 @@
   display: block;
 }
 
-/* 超宽停靠时文档列可到 900，正文段落限宽居中，表格 / 流程图吃满列宽 */
-#spec-panel .sp-doc > p,
-#spec-panel .sp-doc > h2,
-#spec-panel .sp-doc > h3,
-#spec-panel .sp-doc > ul,
-#spec-panel .sp-doc > ol,
-#spec-panel .sp-doc > blockquote {
-  max-width: 760px;
-  margin-right: auto;
-  margin-left: auto;
-}
+/* 正文段落、标题、列表占满文档列并左对齐；表格 / 流程图同样吃满列宽 */
 
 /* 手机端不提供需求文档入口（与原型 900px 桌面断点一致） */
 @media (max-width: 899px) {
