@@ -208,11 +208,11 @@ defineExpose({ getValues, setValues, reset })
   padding-top: var(--space-md);
   border-top: 1px dashed var(--border-light);
 }
-@media (max-width: 1280px) {
+@media (max-width: 1100px) {
   .query-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .qf-item.is-range { grid-column: span 2; }
 }
-@media (max-width: 900px) {
+@media (max-width: 820px) {
   .query-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .qf-item.is-range { grid-column: 1 / -1; }
 }
