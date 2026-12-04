@@ -538,13 +538,21 @@ select.form-control {
   gap: var(--space-lg);
 }
 .form-item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-md);
+  row-gap: 6px;
 }
 .form-label {
+  grid-column: 1;
+  padding-top: 7px;
   font-size: var(--fs-13);
+  line-height: 1.4;
   color: var(--text-secondary);
+}
+.form-item > *:not(.form-label) {
+  grid-column: 2;
 }
 .form-label .required {
   margin-right: 3px;

@@ -422,14 +422,14 @@ onMounted(() => { loadOptions(); loadSummary(); loadPremiumRules() })
 .price-text { color: var(--color-danger); font-weight: 600; font-variant-numeric: tabular-nums; }
 .stock-cell { display: flex; align-items: center; gap: var(--space-sm); }
 .uploader { display: flex; flex-wrap: wrap; gap: var(--space-md); }
-.uploader-item { position: relative; width: 96px; height: 96px; border: 1px solid var(--border-light); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-muted); }
+.uploader-item { position: relative; flex: 0 0 96px; width: 96px; height: 96px; border: 1px solid var(--border-light); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-muted); }
 .uploader-item img { width: 100%; height: 100%; object-fit: cover; }
 .uploader-cover { position: absolute; top: 4px; left: 4px; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: var(--fs-12); }
 .uploader-ops { position: absolute; inset: auto 0 0; display: flex; justify-content: space-between; gap: var(--space-xs); padding: 4px 6px; background: rgba(0, 0, 0, 0.6); opacity: 0; transition: opacity 0.15s; }
 .uploader-item:hover .uploader-ops { opacity: 1; }
 .uploader-ops button { padding: 0; border: none; background: none; color: #fff; font-size: var(--fs-12); cursor: pointer; }
 .uploader-ops button:hover { text-decoration: underline; }
-.uploader-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 96px; height: 96px; border: 1px dashed var(--border-color); border-radius: var(--radius-md); color: var(--text-muted); font-size: var(--fs-12); cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+.uploader-add { display: flex; flex: 0 0 96px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 96px; height: 96px; border: 1px dashed var(--border-color); border-radius: var(--radius-md); color: var(--text-muted); font-size: var(--fs-12); cursor: pointer; transition: border-color 0.15s, color 0.15s; }
 .uploader-add:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .uploader-add input { display: none; }
 .uploader-plus { font-size: 22px; line-height: 1; }
