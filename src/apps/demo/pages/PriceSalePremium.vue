@@ -1,6 +1,12 @@
 <template>
   <section class="card calculator-card mb-16">
-    <div class="card-head"><div><span class="card-title">联动售价试算</span><span class="head-note">按当前销售基础金价与启用规则实时计算</span></div><span class="tag tag-success">基础金价 ¥{{ money(liveGold.price) }}/g</span></div>
+    <div class="card-head">
+      <div class="head-main">
+        <span class="card-title">联动售价试算</span>
+        <span class="head-tip" tabindex="0" aria-label="按当前销售基础金价与启用规则实时计算">i<span class="head-tip-text">按当前销售基础金价与启用规则实时计算</span></span>
+        <span class="head-formula">{{ formulaText }}</span>
+      </div>
+    </div>
     <div class="card-body">
       <div class="calculator-body">
         <div class="calculator-inputs">
@@ -13,9 +19,6 @@
           <div><span>工费</span><strong>+ ¥{{ money(calcResult.craftAmount) }}</strong><small>{{ money(calcRule.craftFee) }} 元/g</small></div>
           <div class="calc-total"><span>试算售价</span><strong>¥{{ money(calcResult.total) }}</strong><small>四舍五入到分</small></div>
         </div>
-      </div>
-      <div class="calc-meta">
-        <div class="formula">{{ formulaText }}</div>
       </div>
     </div>
   </section>
@@ -222,7 +225,11 @@ onMounted(() => { startLiveGold(); loadData() })
 </script>
 
 <style scoped>
-.head-note { display: block; margin-top: var(--space-xs); color: var(--text-muted); font-size: var(--fs-12); }
+.head-main { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+.head-tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border: 1px solid currentColor; border-radius: 50%; color: var(--text-muted); font-size: 10px; font-style: normal; line-height: 1; cursor: help; flex: 0 0 auto; }
+.head-tip-text { position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 10; width: max-content; max-width: 260px; padding: 5px 8px; border-radius: var(--radius-sm); background: var(--text-main); color: var(--bg-card); font-size: var(--fs-12); line-height: 1.5; transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity .15s; }
+.head-tip:hover .head-tip-text, .head-tip:focus .head-tip-text { opacity: 1; visibility: visible; }
+.head-formula { margin-left: var(--space-sm); color: var(--color-primary); font-size: var(--fs-12); font-weight: 600; }
 .calculator-body { display: grid; grid-template-columns: 190px 1fr; gap: var(--space-xl); }
 .calculator-inputs { display: flex; flex-direction: column; gap: var(--space-lg); }
 .calculation { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); }
@@ -232,8 +239,7 @@ onMounted(() => { startLiveGold(); loadData() })
 .calculation small { color: var(--text-muted); font-size: var(--fs-12); }
 .calculation .calc-total { background: var(--color-danger-soft); }
 .calc-total strong { color: var(--color-danger); }
-.calc-meta { margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px solid var(--border-light); }
-.formula { padding: var(--space-lg); border-radius: var(--radius-md); background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; line-height: 1.8; }
+
 .rate-text { color: var(--color-danger); }
 .remark-text { display: block; overflow: hidden; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
 .history-stack { display: flex; flex-direction: column; gap: var(--space-lg); }
