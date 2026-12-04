@@ -46,7 +46,6 @@ export const demoNav = {
         {
           label: '价格与提醒',
           items: [
-            { page: 'price-realtime', label: '实时金价', icon: 'coins', permission: 'product:view' },
             { page: 'price-sale-premium', label: '销售溢价规则', icon: 'percent', permission: 'product:view' },
             { page: 'price-alert-strategy', label: '金价提醒策略', icon: 'bell', permission: 'market:view' },
           ],
