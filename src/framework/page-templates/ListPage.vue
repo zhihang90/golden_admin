@@ -66,7 +66,7 @@ const props = defineProps({
   rowKey: { type: String, default: 'id' },
   selectable: { type: Boolean, default: false },
   pageSize: { type: Number, default: 10 },
-  primaryCount: { type: Number, default: 3 },
+  primaryCount: { type: Number, default: 5 },
   collapsible: { type: Boolean, default: true },
   emptyText: { type: String, default: '暂无数据' },
   columnSetting: { type: Boolean, default: true },

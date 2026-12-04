@@ -10,7 +10,6 @@
       :columns="columns"
       :request="request"
       :page-size="10"
-      :primary-count="5"
       empty-text="暂无企业认证记录"
     >
       <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>

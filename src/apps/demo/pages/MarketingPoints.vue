@@ -59,7 +59,6 @@
       :columns="logColumns"
       :request="logRequest"
       :page-size="10"
-      :primary-count="5"
       empty-text="暂无积分流水"
     >
       <template #cell-member="{ row }">

@@ -21,7 +21,6 @@
       :columns="columns"
       :request="request"
       :page-size="10"
-      :primary-count="5"
       empty-text="暂无风控订单"
     >
       <template #toolbar>

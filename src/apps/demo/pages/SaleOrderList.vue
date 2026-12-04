@@ -21,7 +21,6 @@
       :columns="columns"
       :request="request"
       :page-size="20"
-      :primary-count="5"
     >
       <template #cell-id="{ row }">
         <div class="order-number"><strong>{{ row.id }}</strong></div>

@@ -8,7 +8,6 @@
       :columns="columns"
       :request="request"
       :page-size="20"
-      :primary-count="5"
       empty-text="暂无符合条件的会员"
     >
       <template #cell-id="{ row }">

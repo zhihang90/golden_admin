@@ -23,7 +23,6 @@
       :columns="columns"
       :request="request"
       :page-size="20"
-      :primary-count="5"
     >
       <template #cell-id="{ row }"><span class="mono-text text-bold">{{ row.id }}</span></template>
       <template #cell-orderId="{ value }"><span class="mono-text">{{ value }}</span></template>

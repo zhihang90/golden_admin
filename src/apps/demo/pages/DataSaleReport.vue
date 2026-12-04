@@ -7,7 +7,6 @@
     :columns="columns"
     :request="request"
     :page-size="10"
-    :primary-count="5"
     empty-text="暂无销售报表数据"
   >
     <template #toolbar>

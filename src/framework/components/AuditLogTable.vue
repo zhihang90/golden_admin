@@ -21,7 +21,6 @@
       :columns="columns"
       :request="request"
       :page-size="10"
-      :primary-count="2"
       :empty-text="emptyText"
     >
       <template #toolbar>

@@ -8,7 +8,6 @@
       :columns="columns"
       :request="request"
       :page-size="10"
-      :primary-count="5"
       empty-text="暂无发货记录"
     >
       <template #cell-trackingNo="{ row }">
