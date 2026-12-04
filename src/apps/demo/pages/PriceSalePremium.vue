@@ -26,13 +26,27 @@
 
   <ListPage ref="listRef" title="销售定价规则" description="配置可复用的销售定价规则，供商品规格关联" :fields="fields" :columns="columns" :request="request">
     <template #actions><button class="btn btn-primary" @click="openCreate">新增规则</button></template>
-    <template #cell-remark="{ value }"><span class="remark-text" :title="value">{{ value || '-' }}</span></template>
+    <template #cell-info="{ row }">
+      <div class="rule-info">
+        <strong>{{ row.name }}</strong>
+        <span class="rule-remark">{{ row.remark || '-' }}</span>
+        <span class="rule-code">{{ row.code }}</span>
+      </div>
+    </template>
     <template #cell-category="{ value }"><span class="tag tag-gray">{{ categories.find((item) => item.code === value)?.name || '-' }}</span></template>
-    <template #cell-premium="{ row }"><strong class="rate-text">{{ premiumText(row) }}</strong></template>
-    <template #cell-enterprisePremium="{ row }"><span :class="row.enterprisePrice ? 'rate-text' : 'text-muted'">{{ enterpriseText(row) }}</span></template>
-    <template #cell-craftFee="{ value }">¥{{ money(value) }}/g</template>
+    <template #cell-individualPrice="{ row }">
+      <div class="price-lines">
+        <span>溢价：<strong class="rate-text">{{ premiumText(row) }}</strong></span>
+        <span>工费：¥{{ money(row.craftFee) }}/克</span>
+      </div>
+    </template>
+    <template #cell-enterprisePrice="{ row }">
+      <div class="price-lines">
+        <span>溢价：<strong class="rate-text">{{ row.enterprisePrice ? enterpriseText(row) : premiumText(row) }}</strong><em v-if="!row.enterprisePrice">（同个人价）</em></span>
+        <span>工费：¥{{ money(row.enterprisePrice?.craftFee ?? row.craftFee) }}/克</span>
+      </div>
+    </template>
     <template #cell-linkedCount="{ value }"><span class="tag" :class="value ? 'tag-info' : 'tag-gray'">{{ value }} 个 SKU</span></template>
-    <template #cell-version="{ row }"><button class="btn btn-text" @click="openHistory(row)">{{ row.version }}</button></template>
     <template #cell-status="{ value }"><StatusTag :status="value" /></template>
     <template #cell-effectiveAt="{ value }">{{ formatDateTime(value) }}</template>
     <template #cell-updatedAt="{ value }">{{ formatDateTime(value) }}</template>
@@ -104,15 +118,11 @@ const fields = computed(() => [
   { key: 'status', label: '状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
 ])
 const columns = [
-  { key: 'name', label: '规则名称', minWidth: 150 },
+  { key: 'info', label: '规则信息', minWidth: 260 },
   { key: 'category', label: '商品分类', width: 100 },
-  { key: 'remark', label: '规则说明', minWidth: 220 },
-  { key: 'code', label: '规则编码', width: 140 },
-  { key: 'premium', label: '个人溢价', width: 120, align: 'right' },
-  { key: 'enterprisePremium', label: '企业溢价', width: 120, align: 'right' },
-  { key: 'craftFee', label: '工费', width: 110, align: 'right' },
+  { key: 'individualPrice', label: '个人用户价格', width: 160 },
+  { key: 'enterprisePrice', label: '企业用户价格', width: 180 },
   { key: 'linkedCount', label: '关联 SKU', width: 110 },
-  { key: 'version', label: '当前版本', width: 100 },
   { key: 'status', label: '状态', width: 80 },
   { key: 'updatedAt', label: '更新时间', width: 150 },
   { key: 'createdAt', label: '创建时间', width: 150 },
@@ -297,7 +307,13 @@ onMounted(() => { startLiveGold(); loadData() })
 .calc-total strong { color: var(--color-danger); }
 
 .rate-text { color: var(--color-danger); }
-.remark-text { display: block; overflow: hidden; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
+.rule-info { display: flex; flex-direction: column; gap: 2px; }
+.rule-info strong { font-weight: 500; }
+.rule-remark { color: var(--text-secondary); font-size: var(--fs-12); }
+.rule-code { color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-12); }
+.price-lines { display: flex; flex-direction: column; gap: 2px; color: var(--text-secondary); font-size: var(--fs-12); }
+.price-lines strong { font-weight: 600; }
+.price-lines em { font-style: normal; color: var(--text-muted); }
 .history-stack { display: flex; flex-direction: column; gap: var(--space-lg); }
 .history-head { display: flex; flex-direction: column; gap: var(--space-xs); }
 .history-head span { color: var(--text-muted); font-size: var(--fs-12); }
