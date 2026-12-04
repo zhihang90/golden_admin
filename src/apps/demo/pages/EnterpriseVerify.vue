@@ -146,7 +146,7 @@ import { showToast } from '../../../framework/utils/toast.js'
 import { addTradeLog, mock, paginateRows, roundMoney } from '../mock.js'
 
 const listRef = ref(null)
-const statusTabs = ['全部', '待初审', '初审中', '待打款验证', '已驳回', '已通过']
+const statusTabs = ['全部', '草稿', '待初审', '初审中', '待打款验证', '已驳回', '已通过']
 const counts = reactive(Object.fromEntries(statusTabs.map((tab) => [tab, 0])))
 const tabItems = computed(() => statusTabs.map((tab) => ({ label: tab, value: tab, count: counts[tab] })))
 const activeTab = ref('全部')
