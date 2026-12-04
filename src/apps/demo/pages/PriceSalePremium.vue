@@ -16,11 +16,6 @@
       </div>
       <div class="calc-meta">
         <div class="formula">{{ formulaText }}</div>
-        <div class="calc-notes">
-          <span>规则仅自动重算「按金价联动」商品；固定售价与分档定价商品不受影响。</span>
-          <span>每次修改生成新版本，历史版本只读保留，用于审计与历史订单价格还原。</span>
-        </div>
-        <div class="formula-meta"><span>当前启用规则</span><strong>{{ enabledCount }} 条</strong></div>
       </div>
     </div>
   </section>
@@ -140,7 +135,6 @@ const premiumHint = computed(() => calcRule.value?.premiumType === 'amount'
 const formulaText = computed(() => calcRule.value?.premiumType === 'amount'
   ? '售价 =（基础金价 + 溢价金额 + 工费）× 克重'
   : '售价 =（基础金价 ×（1 + 溢价比例）+ 工费）× 克重')
-const enabledCount = computed(() => rules.value.filter((item) => item.status === '启用').length)
 
 async function loadData() {
   const [ruleResult, categories] = await Promise.all([mock.query('salePremiumRules', { page: 1, pageSize: 100 }), mock.query('productCategories', { page: 1, pageSize: 100 })])
@@ -244,15 +238,12 @@ onMounted(() => { startLiveGold(); loadData() })
 .calculation small { color: var(--text-muted); font-size: var(--fs-12); }
 .calculation .calc-total { background: var(--color-danger-soft); }
 .calc-total strong { color: var(--color-danger); }
-.calc-meta { display: flex; flex-direction: column; gap: var(--space-sm); margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px solid var(--border-light); }
-.calc-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs) var(--space-xl); color: var(--text-muted); font-size: var(--fs-12); line-height: 1.6; }
+.calc-meta { margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px solid var(--border-light); }
 .formula { padding: var(--space-lg); border-radius: var(--radius-md); background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; line-height: 1.8; }
-.formula-meta { display: flex; align-items: center; justify-content: space-between; color: var(--text-secondary); font-size: var(--fs-13); }
-.formula-meta strong { color: var(--text-main); }
 .rate-text { color: var(--color-danger); }
 .remark-text { display: block; overflow: hidden; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
 .history-stack { display: flex; flex-direction: column; gap: var(--space-lg); }
 .history-head { display: flex; flex-direction: column; gap: var(--space-xs); }
 .history-head span { color: var(--text-muted); font-size: var(--fs-12); }
-@media (max-width: 1100px) { .calculator-body { grid-template-columns: 1fr; } .calc-notes { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .calculator-body { grid-template-columns: 1fr; } }
 </style>
