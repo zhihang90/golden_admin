@@ -220,9 +220,13 @@ const productVariants = products.flatMap((product) =>
 mock.seed('productVariants', productVariants)
 
 const productCategories = [
-  { id: 'bar', name: '金条', code: 'bar', description: '投资金条、金豆等标准化投资金商品', sort: 1, status: '启用', productCount: products.filter((item) => item.category === 'bar').length, updatedAt: hoursAgo(6), createdAt: daysAgo(90) },
-  { id: 'zodiac', name: '生肖金条', code: 'zodiac', description: '生肖贺岁与收藏礼赠系列', sort: 2, status: '启用', productCount: products.filter((item) => item.category === 'zodiac').length, updatedAt: daysAgo(1), createdAt: daysAgo(88) },
-  { id: 'coin', name: '金币', code: 'coin', description: '足金投资金币与纪念金币', sort: 3, status: '启用', productCount: products.filter((item) => item.category === 'coin').length, updatedAt: daysAgo(2), createdAt: daysAgo(86) },
+  { id: 'bar', name: '金条', code: 'bar', parentId: 0, parentName: '-', level: 1, description: '投资金条、金豆等标准化投资金商品', sort: 1, status: '启用', productCount: products.filter((item) => item.category === 'bar').length, updatedAt: hoursAgo(6), createdAt: daysAgo(90) },
+  { id: 'bar-invest', name: '投资金条', code: 'bar-invest', parentId: 'bar', parentName: '金条', level: 2, description: '标准投资金条与金片', sort: 1, status: '启用', productCount: 0, updatedAt: hoursAgo(7), createdAt: daysAgo(80) },
+  { id: 'bar-bean', name: '金豆', code: 'bar-bean', parentId: 'bar', parentName: '金条', level: 2, description: '小额克重投资金豆', sort: 2, status: '启用', productCount: 0, updatedAt: hoursAgo(8), createdAt: daysAgo(78) },
+  { id: 'zodiac', name: '生肖金条', code: 'zodiac', parentId: 0, parentName: '-', level: 1, description: '生肖贺岁与收藏礼赠系列', sort: 2, status: '启用', productCount: products.filter((item) => item.category === 'zodiac').length, updatedAt: daysAgo(1), createdAt: daysAgo(88) },
+  { id: 'zodiac-festival', name: '贺岁金条', code: 'zodiac-festival', parentId: 'zodiac', parentName: '生肖金条', level: 2, description: '节庆贺岁主题金条', sort: 1, status: '启用', productCount: 0, updatedAt: daysAgo(2), createdAt: daysAgo(70) },
+  { id: 'coin', name: '金币', code: 'coin', parentId: 0, parentName: '-', level: 1, description: '足金投资金币与纪念金币', sort: 3, status: '启用', productCount: products.filter((item) => item.category === 'coin').length, updatedAt: daysAgo(2), createdAt: daysAgo(86) },
+  { id: 'coin-memorial', name: '纪念金币', code: 'coin-memorial', parentId: 'coin', parentName: '金币', level: 2, description: '主题纪念与收藏金币', sort: 1, status: '启用', productCount: 0, updatedAt: daysAgo(3), createdAt: daysAgo(66) },
 ]
 mock.seed('productCategories', productCategories)
 
