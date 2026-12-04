@@ -96,7 +96,7 @@
             </select>
           </div>
         </div>
-        <p class="form-tip">当前销售基础金价 {{ money(currentPrice) }} 元/克；涨破要求目标价高于当前金价，跌破要求低于当前金价。</p>
+        <p class="form-tip">当前销售基础金价 {{ money(liveGold.price) }} 元/克；涨破要求目标价高于当前金价，跌破要求低于当前金价。</p>
         <p v-if="error" class="fs-12 text-red">{{ error }}</p>
       </div>
     </ProModal>
@@ -112,13 +112,13 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { liveGold } from '../liveGold.js'
 
 const tabs = [
   { key: 'strategy', label: '策略配置' },
   { key: 'hits', label: '命中记录' },
 ]
 const activeTab = ref('strategy')
-const currentPrice = ref(608)
 const listRef = ref(null)
 const hitListRef = ref(null)
 
@@ -196,8 +196,6 @@ async function openCreate() {
   formMode.value = 'create'
   Object.assign(form, { id: '', name: '', direction: '涨破', targetPrice: null, pushTarget: '已订阅提醒会员', effectiveTime: '交易日 09:00-18:00', status: '启用' })
   error.value = ''
-  const rate = await mock.query('goldRates', { page: 1, pageSize: 10 })
-  currentPrice.value = rate.list[0]?.price || 608
   formVisible.value = true
 }
 function openEdit(row) {
@@ -219,11 +217,11 @@ async function save() {
     error.value = '请填写目标价'
     return
   }
-  if (form.direction === '涨破' && Number(form.targetPrice) <= Number(currentPrice.value)) {
+  if (form.direction === '涨破' && Number(form.targetPrice) <= Number(liveGold.price)) {
     error.value = '涨破目标价需高于当前金价'
     return
   }
-  if (form.direction === '跌破' && Number(form.targetPrice) >= Number(currentPrice.value)) {
+  if (form.direction === '跌破' && Number(form.targetPrice) >= Number(liveGold.price)) {
     error.value = '跌破目标价需低于当前金价'
     return
   }

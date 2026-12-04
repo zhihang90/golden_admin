@@ -1,14 +1,14 @@
 <template>
   <div class="pricing-top mb-16">
     <section class="card calculator-card">
-      <div class="card-head"><div><span class="card-title">联动售价试算</span><span class="head-note">按当前销售基础金价与启用规则实时计算</span></div><span class="tag tag-success">基础金价 ¥{{ money(saleRate) }}/g</span></div>
+      <div class="card-head"><div><span class="card-title">联动售价试算</span><span class="head-note">按当前销售基础金价与启用规则实时计算</span></div><span class="tag tag-success">基础金价 ¥{{ money(liveGold.price) }}/g</span></div>
       <div class="card-body calculator-body">
         <div class="calculator-inputs">
           <div class="form-item"><label class="form-label">商品分类</label><select v-model="calculator.category" class="form-control"><option v-for="item in rules" :key="item.category" :value="item.category">{{ item.categoryName }}</option></select></div>
           <div class="form-item"><label class="form-label">规格克重（g）</label><input v-model.number="calculator.grams" type="number" min="0.01" step="0.01" class="form-control" /></div>
         </div>
         <div v-if="calcRule" class="calculation">
-          <div><span>金价金额</span><strong>¥{{ money(calcResult.baseAmount) }}</strong><small>{{ money(saleRate) }} × {{ calculator.grams }}g</small></div>
+          <div><span>金价金额</span><strong>¥{{ money(calcResult.baseAmount) }}</strong><small>{{ money(liveGold.price) }} × {{ calculator.grams }}g</small></div>
           <div><span>溢价金额</span><strong>+ ¥{{ money(calcResult.premiumAmount) }}</strong><small>{{ premiumHint }}</small></div>
           <div><span>工费</span><strong>+ ¥{{ money(calcResult.craftAmount) }}</strong><small>{{ money(calcRule.craftFee) }} 元/g</small></div>
           <div class="calc-total"><span>试算售价</span><strong>¥{{ money(calcResult.total) }}</strong><small>四舍五入到分</small></div>
@@ -78,11 +78,11 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows, summarizeProduct, roundMoney } from '../mock.js'
+import { liveGold, startLiveGold } from '../liveGold.js'
 
 const listRef = ref(null)
 const rules = ref([])
 const categoryOptions = ref([])
-const saleRate = ref(608)
 const calculator = reactive({ category: 'bar', grams: 20 })
 const fields = computed(() => [
   { key: 'kwName', label: '规则名称', placeholder: '请输入规则名称' },
@@ -122,7 +122,7 @@ async function request(params) {
 const calcRule = computed(() => rules.value.find((item) => item.category === calculator.category && item.status === '启用') || rules.value.find((item) => item.category === calculator.category))
 const calcResult = computed(() => {
   const grams = Number(calculator.grams || 0)
-  const baseAmount = roundMoney(saleRate.value * grams)
+  const baseAmount = roundMoney(liveGold.price * grams)
   const byAmount = calcRule.value?.premiumType === 'amount'
   const premiumAmount = byAmount
     ? roundMoney(Number(calcRule.value?.premiumAmount || 0) * grams)
@@ -139,8 +139,8 @@ const formulaText = computed(() => calcRule.value?.premiumType === 'amount'
 const enabledCount = computed(() => rules.value.filter((item) => item.status === '启用').length)
 
 async function loadData() {
-  const [ruleResult, categories, rate] = await Promise.all([mock.query('salePremiumRules', { page: 1, pageSize: 100 }), mock.query('productCategories', { page: 1, pageSize: 100 }), mock.get('goldRates', 'sale')])
-  rules.value = ruleResult.list; categoryOptions.value = categories.list; saleRate.value = rate.price
+  const [ruleResult, categories] = await Promise.all([mock.query('salePremiumRules', { page: 1, pageSize: 100 }), mock.query('productCategories', { page: 1, pageSize: 100 })])
+  rules.value = ruleResult.list; categoryOptions.value = categories.list
   if (!rules.value.some((item) => item.category === calculator.category)) calculator.category = rules.value[0]?.category || ''
 }
 
@@ -171,8 +171,8 @@ function nextVersion(version) { const match = String(version || 'V1.0').match(/V
 async function recalculateLinked(category, rule, now) {
   const products = await mock.query('products', { pricingMethod: '按金价联动', category, page: 1, pageSize: 1000 })
   for (const product of products.list) {
-    const unitPremium = rule.premiumType === 'amount' ? Number(rule.premiumAmount || 0) : saleRate.value * Number(rule.premiumRate || 0)
-    const variants = product.variants.map((item) => ({ ...item, price: roundMoney((saleRate.value + unitPremium + Number(rule.craftFee || 0)) * item.grams) }))
+    const unitPremium = rule.premiumType === 'amount' ? Number(rule.premiumAmount || 0) : liveGold.price * Number(rule.premiumRate || 0)
+    const variants = product.variants.map((item) => ({ ...item, price: roundMoney((liveGold.price + unitPremium + Number(rule.craftFee || 0)) * item.grams) }))
     const changed = variants.filter((item) => item.price !== product.variants.find((old) => old.id === item.id)?.price)
     await mock.update('products', product.id, summarizeProduct({ ...product, updatedAt: now }, variants))
     await Promise.all(variants.map((item) => mock.update('productVariants', item.id, { price: item.price, updatedAt: now })))
@@ -226,7 +226,7 @@ async function openHistory(row) {
   historyRows.value = rows.filter((item, index) => rows.findIndex((candidate) => candidate.version === item.version) === index)
   historyVisible.value = true
 }
-onMounted(loadData)
+onMounted(() => { startLiveGold(); loadData() })
 </script>
 
 <style scoped>
