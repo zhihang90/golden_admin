@@ -9,7 +9,7 @@
  *
  * 用法：npm run build && node docs/live-spec/build.mjs
  */
-import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -274,6 +274,12 @@ async function main() {
   await copyFile(path.join(ROOT, 'docs', 'spec', 'shell', 'panel.css'), path.join(SPEC_DIR, 'panel.css'))
   await copyFile(path.join(HERE, 'shell/panel.js'), path.join(SPEC_DIR, 'panel.js'))
   await copyPrds(stamp)
+
+  // 文档内嵌图片：docs/spec/assets → dist/spec/assets
+  const assetsSrc = path.join(SPEC_ROOT, 'assets')
+  if (existsSync(assetsSrc)) {
+    await cp(assetsSrc, path.join(SPEC_DIR, 'assets'), { recursive: true })
+  }
 
   await writeFile(
     path.join(SPEC_DIR, 'docs.json'),
