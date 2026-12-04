@@ -1,7 +1,12 @@
 <template>
   <div class="query-card">
     <div class="query-form">
-      <div v-for="field in visibleFields" :key="field.key" class="qf-item">
+      <div
+        v-for="field in visibleFields"
+        :key="field.key"
+        class="qf-item"
+        :class="{ 'is-range': field.type === 'dateRange' }"
+      >
         <label class="qf-label">{{ field.label }}</label>
         <div class="qf-control">
           <select
@@ -153,9 +158,12 @@ defineExpose({ getValues, setValues, reset })
 }
 .query-form {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   gap: var(--space-md) var(--space-md);
+}
+.qf-item.is-range {
+  grid-column: span 2;
 }
 .qf-item {
   display: flex;
@@ -191,6 +199,7 @@ defineExpose({ getValues, setValues, reset })
   display: flex;
   align-items: center;
   gap: var(--space-sm);
+  grid-column: 1 / -1;
   justify-self: end;
   white-space: nowrap;
 }
@@ -200,10 +209,11 @@ defineExpose({ getValues, setValues, reset })
   border-top: 1px dashed var(--border-light);
 }
 @media (max-width: 1280px) {
-  .query-form { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+  .query-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .qf-item.is-range { grid-column: span 2; }
 }
 @media (max-width: 900px) {
   .query-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .qf-actions { grid-column: 1 / -1; justify-self: end; }
+  .qf-item.is-range { grid-column: 1 / -1; }
 }
 </style>

@@ -8,7 +8,7 @@
       :columns="columns"
       :request="request"
       :page-size="10"
-      :primary-count="3"
+      :primary-count="5"
       selectable
       empty-text="暂无待发货订单"
     >

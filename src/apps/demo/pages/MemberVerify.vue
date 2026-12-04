@@ -10,7 +10,7 @@
       :columns="columns"
       :request="request"
       :page-size="20"
-      :primary-count="3"
+      :primary-count="5"
       empty-text="暂无符合条件的实名核验记录"
     >
       <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>

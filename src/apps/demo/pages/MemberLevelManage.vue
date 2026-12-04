@@ -8,7 +8,7 @@
       :columns="columns"
       :request="request"
       :page-size="10"
-      :primary-count="2"
+      :primary-count="5"
       :column-setting="false"
       :empty-text="`暂无可维护的${groupLabel}等级`"
     >

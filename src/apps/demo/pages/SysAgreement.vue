@@ -6,7 +6,7 @@
     :fields="fields"
     :columns="columns"
     :request="request"
-    :primary-count="3"
+    :primary-count="5"
     empty-text="暂无符合条件的协议"
   >
     <template #actions>
