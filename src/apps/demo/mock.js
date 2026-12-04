@@ -143,15 +143,11 @@ function makeVariant(productId, grams, price, stock, threshold = 5, status = 'Âê
   }
 }
 
-function productImage(prompt, imageSize = 'square') {
-  return `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(prompt)}&image_size=${imageSize}`
-}
-
 const productImages = {
-  zodiac: productImage('luxury Chinese zodiac sheep gold bar product photography, polished AU9999 gold, deep red gift box, clean warm studio background, premium ecommerce catalog, no text, no watermark'),
-  bar: productImage('investment gold bar AU9999 product photography, precise rectangular ingot on dark stone, refined golden reflections, clean luxury ecommerce catalog, no text, no watermark'),
-  coin: productImage('pure gold investment coin product photography, intricate circular relief, elegant black display stand, warm studio lighting, premium ecommerce catalog, no text, no watermark'),
-  bean: productImage('small polished gold bean product photography, minimalist cream pedestal, soft luxury studio lighting, realistic precious metal ecommerce catalog, no text, no watermark'),
+  zodiac: '/images/products/zodiac.jpg',
+  bar: '/images/products/bar.jpg',
+  coin: '/images/products/coin.jpg',
+  bean: '/images/products/bean.jpg',
 }
 
 const productSeed = [
@@ -441,9 +437,9 @@ function memberVerifyKind(index) {
   return index < linkedMemberPhones.length ? 'verified' : memberVerifyKindSeed[index - linkedMemberPhones.length]
 }
 const memberIdentityImages = {
-  idFront: productImage('generic Chinese resident identity card front side sample on neutral desk, blurred personal details, document scan mockup, no readable text, no watermark', 'landscape_4_3'),
-  idBack: productImage('generic Chinese resident identity card back side sample on neutral desk, blurred emblem and details, document scan mockup, no readable text, no watermark', 'landscape_4_3'),
-  license: productImage('generic Chinese business license certificate on desk, blurred seal and text, corporate registration document mockup, no readable text, no watermark', 'landscape_4_3'),
+  idFront: '/images/members/id-front.jpg',
+  idBack: '/images/members/id-back.jpg',
+  license: '/images/members/license.jpg',
 }
 
 const individualMembers = memberNames.map((name, index) => {

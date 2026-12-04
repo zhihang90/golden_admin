@@ -90,21 +90,40 @@
           </select>
         </div>
       </div>
+      <div class="form-section-title">图片与卖点</div>
       <div class="form-item">
-        <label class="form-label"><span class="required">*</span>商品主图地址</label>
-        <div class="image-input">
-          <img :src="form.image || defaultImage" class="image-preview" alt="商品主图预览" />
-          <input v-model="form.image" class="form-control" placeholder="请输入商品主图地址" />
+        <label class="form-label"><span class="required">*</span>商品图片</label>
+        <div class="uploader">
+          <div v-for="(image, index) in form.gallery" :key="`${index}-${image.length}`" class="uploader-item">
+            <img :src="image" alt="商品图片" />
+            <span v-if="index === 0" class="uploader-cover">主图</span>
+            <div class="uploader-ops">
+              <button v-if="index > 0" type="button" @click="setCoverImage(index)">设为主图</button>
+              <button type="button" @click="removeImage(index)">删除</button>
+            </div>
+          </div>
+          <label class="uploader-add">
+            <input type="file" accept="image/*" multiple @change="onPickImages" />
+            <span class="uploader-plus">+</span>
+            <span>上传图片</span>
+          </label>
         </div>
+        <p class="form-tip">支持一次上传多张，首图为主图；建议 1:1 比例，单张不超过 5MB。</p>
       </div>
       <div class="form-item">
         <label class="form-label">卖点与规格说明</label>
         <textarea v-model="form.caption" class="form-control" placeholder="例如：薄片款 · 规格：10克、20克"></textarea>
       </div>
+      <div class="form-section-title">销售设置</div>
       <div class="form-row">
         <div class="form-item">
           <label class="form-label">商品状态</label>
-          <select v-model="form.status" class="form-control"><option value="下架">下架</option><option value="上架">上架</option></select>
+          <div class="radio-group">
+            <label v-for="option in ['上架', '下架']" :key="option" class="radio-chip" :class="{ active: form.status === option }">
+              <input v-model="form.status" type="radio" :value="option" />
+              <span class="radio-dot"></span>{{ option }}
+            </label>
+          </div>
         </div>
         <div class="form-item">
           <label class="form-label">运营标记</label>
@@ -153,7 +172,6 @@ const listRef = ref(null)
 const categoryOptions = ref([])
 const selectedRows = ref([])
 const summary = reactive({ total: 0, onShelf: 0, lowStock: 0, stock: 0 })
-const defaultImage = `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent('investment gold bar product photography, polished AU9999 ingot on neutral luxury pedestal, clean studio light, ecommerce catalog, no text, no watermark')}&image_size=square`
 
 const summaryItems = computed(() => [
   { label: '商品总数', value: summary.total, tip: '全部投资金商品' },
@@ -219,7 +237,7 @@ async function loadPremiumRules() {
 }
 const premiumRules = ref({})
 
-const form = reactive({ id: '', name: '', category: '', caption: '', image: '', isNew: false, pricingMethod: '分档定价', status: '下架', variants: [] })
+const form = reactive({ id: '', name: '', category: '', caption: '', gallery: [], isNew: false, pricingMethod: '分档定价', status: '下架', variants: [] })
 
 function categoryName(value) { return PRODUCT_CATEGORY_NAMES[value] || categoryOptions.value.find((item) => item.code === value)?.name || value || '-' }
 function stockType(value) { return value === '有库存' ? 'success' : value === '低库存' ? 'warning' : 'danger' }
@@ -243,7 +261,7 @@ function resetForm(row = null) {
     name: row?.name || '',
     category: row?.category || '',
     caption: row?.caption || '',
-    image: row?.image || defaultImage,
+    gallery: row?.gallery?.length ? [...row.gallery] : (row?.image ? [row.image] : []),
     isNew: row?.isNew || false,
     pricingMethod: row?.pricingMethod || '分档定价',
     status: row?.status || '下架',
@@ -255,9 +273,47 @@ function resetForm(row = null) {
 function openCreate() { formMode.value = 'create'; resetForm(); formVisible.value = true }
 function openEdit(row) { formMode.value = 'edit'; resetForm(row); formVisible.value = true }
 function addVariant() { form.variants.push({ key: `new-${Date.now()}`, grams: null, price: null, stock: 0, threshold: 5, status: '启用' }) }
+function setCoverImage(index) {
+  const [image] = form.gallery.splice(index, 1)
+  form.gallery.unshift(image)
+}
+function removeImage(index) { form.gallery.splice(index, 1) }
+const MAX_IMAGE_SIDE = 900
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = reject
+    reader.readAsDataURL(file)
+  })
+}
+function compressImage(dataUrl) {
+  return new Promise((resolve) => {
+    const image = new Image()
+    image.onload = () => {
+      const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(image.width, image.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(image.width * scale)
+      canvas.height = Math.round(image.height * scale)
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+      resolve(canvas.toDataURL('image/jpeg', 0.82))
+    }
+    image.onerror = () => resolve(dataUrl)
+    image.src = dataUrl
+  })
+}
+async function onPickImages(event) {
+  const files = [...event.target.files]
+  event.target.value = ''
+  for (const file of files) {
+    if (!file.type.startsWith('image/')) continue
+    if (file.size > 5 * 1024 * 1024) { showToast(`${file.name} 超过 5MB，已跳过`); continue }
+    form.gallery.push(await compressImage(await readFileAsDataUrl(file)))
+  }
+}
 
 function validate() {
-  if (!form.name.trim() || !form.id.trim() || !form.category || !form.image.trim()) { formError.value = '请完整填写商品名称、ID、分类和主图'; return false }
+  if (!form.name.trim() || !form.id.trim() || !form.category || !form.gallery.length) { formError.value = '请完整填写商品名称、ID、分类并上传商品图片'; return false }
   if (!form.variants.length) { formError.value = '请至少保留一个商品规格'; return false }
   const weights = new Set()
   for (const item of form.variants) {
@@ -289,7 +345,7 @@ async function save() {
     }))
     const payload = summarizeProduct({
       id: form.id.trim(), name: form.name.trim(), category: form.category, caption: form.caption.trim(),
-      image: form.image.trim(), gallery: [form.image.trim()], isNew: form.isNew, pricingMethod: form.pricingMethod,
+      image: form.gallery[0], gallery: [...form.gallery], isNew: form.isNew, pricingMethod: form.pricingMethod,
       status: form.status, stockLowThreshold: Math.min(...variants.map((item) => item.threshold)), sold: oldProduct?.sold || 0,
       createdAt: oldProduct?.createdAt || now, updatedAt: now,
     }, variants)
@@ -365,8 +421,24 @@ onMounted(() => { loadOptions(); loadSummary(); loadPremiumRules() })
 .product-code { display: block; margin-top: var(--space-xs); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-12); }
 .price-text { color: var(--color-danger); font-weight: 600; font-variant-numeric: tabular-nums; }
 .stock-cell { display: flex; align-items: center; gap: var(--space-sm); }
-.image-input { display: flex; align-items: center; gap: var(--space-md); }
-.image-preview { width: 64px; height: 64px; flex: 0 0 auto; object-fit: cover; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-muted); }
+.uploader { display: flex; flex-wrap: wrap; gap: var(--space-md); }
+.uploader-item { position: relative; width: 96px; height: 96px; border: 1px solid var(--border-light); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-muted); }
+.uploader-item img { width: 100%; height: 100%; object-fit: cover; }
+.uploader-cover { position: absolute; top: 4px; left: 4px; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: var(--fs-12); }
+.uploader-ops { position: absolute; inset: auto 0 0; display: flex; justify-content: space-between; gap: var(--space-xs); padding: 4px 6px; background: rgba(0, 0, 0, 0.6); opacity: 0; transition: opacity 0.15s; }
+.uploader-item:hover .uploader-ops { opacity: 1; }
+.uploader-ops button { padding: 0; border: none; background: none; color: #fff; font-size: var(--fs-12); cursor: pointer; }
+.uploader-ops button:hover { text-decoration: underline; }
+.uploader-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 96px; height: 96px; border: 1px dashed var(--border-color); border-radius: var(--radius-md); color: var(--text-muted); font-size: var(--fs-12); cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+.uploader-add:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.uploader-add input { display: none; }
+.uploader-plus { font-size: 22px; line-height: 1; }
+.radio-group { display: flex; gap: var(--space-md); }
+.radio-chip { display: inline-flex; align-items: center; gap: var(--space-xs); height: 32px; padding: 0 var(--space-md); border: 1px solid var(--border-color); border-radius: var(--radius-md); color: var(--text-secondary); font-size: var(--fs-13); cursor: pointer; }
+.radio-chip input { display: none; }
+.radio-dot { width: 14px; height: 14px; border: 1px solid var(--border-color); border-radius: 50%; }
+.radio-chip.active { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-primary-soft); }
+.radio-chip.active .radio-dot { border: 4px solid var(--color-primary); }
 .switch-line { display: flex; align-items: center; gap: var(--space-sm); height: 32px; color: var(--text-secondary); font-size: var(--fs-13); }
 .switch-line input { accent-color: var(--color-primary); }
 .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); }
