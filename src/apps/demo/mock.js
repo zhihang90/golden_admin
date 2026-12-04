@@ -244,7 +244,7 @@ mock.seed('priceRecords', priceRecords)
 /* ---------- 商品中心：金价 / 销售溢价 ---------- */
 
 const goldRates = [
-  { id: 'sale', rateType: 'sale', name: '销售基础金价', price: 608, source: '上海黄金交易所 Au99.99', status: '正常', marketStatus: 'live', fetchIntervalMin: 30, spikeThreshold: 2, updatedAt: hoursAgo(0.5) },
+  { id: 'sale', rateType: 'sale', name: '销售基础金价', price: 608, change: 4.44, changePercent: 0.67, source: '上海黄金交易所 Au99.99', status: '正常', marketStatus: 'live', fetchIntervalMin: 30, spikeThreshold: 2, updatedAt: hoursAgo(0.5) },
 ]
 mock.seed('goldRates', goldRates)
 

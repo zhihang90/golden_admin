@@ -13,7 +13,7 @@
 export const demoNav = {
   brand: {
     logo: '安',
-    name: '安盛华黄金运营管理平台',
+    name: '安盛华黄金买卖运管平台',
     description: '黄金销售业务运营管理平台',
   },
   defaultTab: 'workspace',

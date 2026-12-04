@@ -169,7 +169,7 @@ export function createAppRouter({ basePath, nav, pages = {}, layout, extraRoutes
   })
 
   router.afterEach((to) => {
-    const brand = nav.brand?.name || '安盛华黄金运营管理平台'
+    const brand = nav.brand?.name || '安盛华黄金买卖运管平台'
     document.title = to.meta?.title ? `${to.meta.title} · ${brand}` : brand
   })
 

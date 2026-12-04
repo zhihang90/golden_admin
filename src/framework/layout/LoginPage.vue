@@ -181,7 +181,7 @@
       </section>
     </main>
 
-    <footer class="login-footer">© 2026 {{ brand.name || '安盛华黄金运营管理平台' }} · 黄金销售业务管理平台</footer>
+    <footer class="login-footer">© 2026 {{ brand.name || '安盛华黄金买卖运管平台' }} · 黄金销售业务管理平台</footer>
   </div>
 </template>
 

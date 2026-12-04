@@ -5,7 +5,22 @@
         <div class="brand-logo" :style="{ background: nav.brand?.color || 'var(--color-primary)' }">
           {{ nav.brand?.logo || 'S' }}
         </div>
-        <span class="brand-name">{{ nav.brand?.name || '安盛华黄金运营管理平台' }}</span>
+        <span class="brand-name">{{ nav.brand?.name || '安盛华黄金买卖运管平台' }}</span>
+      </div>
+
+      <div v-if="goldRate" class="shell-rate">
+        <div class="rate-head">
+          <span class="rate-label">上金所实时金价</span>
+          <span class="rate-badge" :class="{ down: Number(goldRate.change) < 0 }">
+            {{ Number(goldRate.change) >= 0 ? '+' : '' }}{{ Number(goldRate.change).toFixed(2) }}
+            （{{ Number(goldRate.changePercent) >= 0 ? '+' : '' }}{{ Number(goldRate.changePercent).toFixed(2) }}%）
+          </span>
+        </div>
+        <div class="rate-body">
+          <strong class="rate-price">{{ Number(goldRate.price).toFixed(2) }}</strong>
+          <span class="rate-unit">元/克</span>
+          <span class="rate-time">更新于 {{ formatDateTime(goldRate.updatedAt) }}</span>
+        </div>
       </div>
 
       <nav class="shell-tabs">
@@ -105,11 +120,13 @@
  *   路由固定为 `{basePath}/workspace`，组件为 PortalPage，
  *   激活时隐藏侧边栏与面包屑。
  */
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { filterNav } from '../permission/filterNav.js'
 import { useAuth } from '../permission/auth.js'
 import { showToast } from '../utils/toast.js'
+import { formatDateTime } from '../utils/datetime.js'
+import { mock } from '../../apps/demo/mock.js'
 import PageTabs from '../components/PageTabs.vue'
 import { menuIcons } from '../icons/menu-icons.js'
 
@@ -127,6 +144,19 @@ const props = defineProps({
 })
 
 const WORKSPACE_KEY = 'workspace'
+
+const goldRate = ref(null)
+
+async function loadGoldRate() {
+  try {
+    const result = await mock.query('goldRates', { page: 1, pageSize: 1 })
+    goldRate.value = result.list[0] || null
+  } catch {
+    goldRate.value = null
+  }
+}
+
+onMounted(loadGoldRate)
 
 // 根据 nav.js 菜单项的 icon 字段查 Lucide 组件，找不到则 fallback 首字
 function getIcon(item) {
@@ -384,6 +414,66 @@ watch(
 }
 .is-dark .brand-name {
   color: var(--text-inverse);
+}
+.shell-rate {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  flex-shrink: 0;
+  margin-left: var(--space-lg);
+  padding-left: var(--space-lg);
+  border-left: 1px solid var(--border-light);
+}
+.rate-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1;
+}
+.rate-label {
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.rate-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(7, 193, 96, 0.12);
+  color: var(--color-success, #07c160);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.rate-badge.down {
+  background: rgba(245, 63, 63, 0.12);
+  color: var(--color-danger, #f53f3f);
+}
+.rate-body {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  line-height: 1;
+}
+.rate-price {
+  font-size: 18px;
+  font-weight: 700;
+  color: #8a6421;
+  letter-spacing: 0.3px;
+}
+.rate-unit {
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+}
+.rate-time {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+@media (max-width: 1440px) {
+  .rate-time { display: none; }
+}
+@media (max-width: 1200px) {
+  .shell-rate { display: none; }
 }
 .shell-tabs {
   display: flex;
