@@ -8,7 +8,7 @@ import { demoNav } from './nav.js'
  * 之后导航以菜单的启用 / 停用状态为准，停用的目录连同子项整体不展示。
  */
 
-const STORAGE_KEY = 'anshenghua-gold-admin:menus:v6'
+const STORAGE_KEY = 'anshenghua-gold-admin:menus:v7'
 
 /** 本期停用的页面菜单：营销工具的优惠券、积分、活动，以及「风控中心」报表分组的 4 个页面 */
 const DISABLED_PAGES = [

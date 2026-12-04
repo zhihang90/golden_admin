@@ -42,7 +42,7 @@
         <StatusTag :status="row.stockStatus" :type="stockType(row.stockStatus)" />
       </div>
     </template>
-    <template #cell-pricingMethod="{ value }"><span class="tag tag-info">{{ value }}</span></template>
+    <template #cell-ruleInfo="{ row }"><span class="tag tag-info">{{ ruleLabel(row) }}</span></template>
     <template #cell-status="{ value }"><StatusTag :status="value" :type="value === '上架' ? 'success' : 'gray'" /></template>
     <template #cell-updatedAt="{ value }">{{ formatDateTime(value) }}</template>
     <template #cell-actions="{ row }">
@@ -79,14 +79,6 @@
           <select v-model="form.category" class="form-control">
             <option value="">请选择分类</option>
             <option v-for="item in categoryOptions" :key="item.id" :value="item.code">{{ item.name }}</option>
-          </select>
-        </div>
-        <div class="form-item">
-          <label class="form-label">定价方式</label>
-          <select v-model="form.pricingMethod" class="form-control">
-            <option value="分档定价">分档定价</option>
-            <option value="固定售价">固定售价</option>
-            <option value="按金价联动">按金价联动</option>
           </select>
         </div>
       </div>
@@ -134,17 +126,21 @@
       <div class="section-heading">
         <div>
           <div class="form-section-title">克重规格与价格库存</div>
-          <p class="form-tip">每个规格独立定价和管理库存；库存为 0 时用户端该规格不可选。</p>
+          <p class="form-tip">每个规格独立选择销售定价规则并管理库存；售价按规则与实时金价自动计算，库存为 0 时用户端该规格不可选。</p>
         </div>
         <button class="btn btn-sm" type="button" @click="addVariant">添加规格</button>
       </div>
       <div class="variant-table">
         <div class="variant-row variant-head">
-          <span>克重（g）</span><span>售价（元）</span><span>库存</span><span>预警阈值</span><span>状态</span><span></span>
+          <span>克重（g）</span><span>销售定价规则</span><span>售价（元）</span><span>库存</span><span>预警阈值</span><span>状态</span><span></span>
         </div>
         <div v-for="(item, index) in form.variants" :key="item.key || item.id || index" class="variant-row">
           <input v-model.number="item.grams" class="form-control" type="number" min="0.01" step="0.01" placeholder="克重" />
-          <input v-model.number="item.price" class="form-control" type="number" min="0" step="0.01" placeholder="售价" />
+          <select v-model="item.ruleId" class="form-control">
+            <option value="">请选择规则</option>
+            <option v-for="rule in ruleOptions" :key="rule.id" :value="rule.id">{{ rule.name }}{{ rule.status === '停用' ? '（停用）' : '' }}</option>
+          </select>
+          <input class="form-control" :value="variantPrice(item)" readonly placeholder="自动计算" />
           <input v-model.number="item.stock" class="form-control" type="number" min="0" step="1" placeholder="库存" />
           <input v-model.number="item.threshold" class="form-control" type="number" min="0" step="1" placeholder="阈值" />
           <select v-model="item.status" class="form-control"><option value="启用">启用</option><option value="停用">停用</option></select>
@@ -170,6 +166,7 @@ import { linkedPrice, liveGold } from '../liveGold.js'
 
 const listRef = ref(null)
 const categoryOptions = ref([])
+const ruleOptions = ref([])
 const selectedRows = ref([])
 const summary = reactive({ total: 0, onShelf: 0, lowStock: 0, stock: 0 })
 
@@ -197,7 +194,7 @@ const columns = [
   { key: 'variantCount', label: '规格', width: 100 },
   { key: 'firstPrice', label: '首档售价', width: 120, align: 'right' },
   { key: 'totalStock', label: '总库存', width: 130 },
-  { key: 'pricingMethod', label: '定价方式', width: 120 },
+  { key: 'ruleInfo', label: '定价规则', minWidth: 160 },
   { key: 'status', label: '状态', width: 80 },
   { key: 'updatedAt', label: '更新时间', width: 150 },
   { key: 'actions', label: '操作', width: 130, align: 'right' },
@@ -211,8 +208,9 @@ async function request(params) {
     if (kwName && !lower(item.name).includes(lower(kwName))) return false
     if (kwProductNo && !lower(item.id).includes(lower(kwProductNo))) return false
     if (kwSellingPoint && !lower(item.caption).includes(lower(kwSellingPoint))) return false
-    if (minPrice !== '' && minPrice !== undefined && item.firstPrice < Number(minPrice)) return false
-    if (maxPrice !== '' && maxPrice !== undefined && item.firstPrice > Number(maxPrice)) return false
+    const price = displayPrice(item)
+    if (minPrice !== '' && minPrice !== undefined && price < Number(minPrice)) return false
+    if (maxPrice !== '' && maxPrice !== undefined && price > Number(maxPrice)) return false
     return true
   })
   const start = (page - 1) * pageSize
@@ -223,21 +221,29 @@ const formVisible = ref(false)
 const formMode = ref('create')
 const saving = ref(false)
 const formError = ref('')
+const ruleMap = computed(() => Object.fromEntries(ruleOptions.value.map((item) => [item.id, item])))
+function variantPrice(item) {
+  const price = linkedPrice(ruleMap.value[item?.ruleId], item?.grams, liveGold.price)
+  return price === null ? '' : price
+}
 function displayPrice(row) {
-  const grams = row.variants?.[0]?.grams
-  if (row.pricingMethod === '按金价联动' && grams) {
-    const price = linkedPrice(premiumRules.value[row.category], grams, liveGold.price)
-    if (price !== null) return price
-  }
-  return row.firstPrice
+  const first = row.variants?.[0]
+  const price = first ? variantPrice(first) : ''
+  return price === '' ? row.firstPrice : price
 }
-async function loadPremiumRules() {
-  const result = await mock.query('salePremiumRules', { status: '启用', page: 1, pageSize: 100 })
-  premiumRules.value = Object.fromEntries(result.list.map((item) => [item.category, item]))
+function ruleLabel(row) {
+  const names = [...new Set((row.variants || []).map((item) => ruleMap.value[item.ruleId]?.name).filter(Boolean))]
+  if (!names.length) return '未关联规则'
+  if (names.length === 1) return names[0]
+  return `${names[0]} 等 ${names.length} 条`
 }
-const premiumRules = ref({})
+async function loadRules() {
+  const result = await mock.query('salePremiumRules', { page: 1, pageSize: 100 })
+  ruleOptions.value = result.list
+  listRef.value?.refresh()
+}
 
-const form = reactive({ id: '', name: '', category: '', caption: '', gallery: [], isNew: false, pricingMethod: '分档定价', status: '下架', variants: [] })
+const form = reactive({ id: '', name: '', category: '', caption: '', gallery: [], isNew: false, status: '下架', variants: [] })
 
 function categoryName(value) { return PRODUCT_CATEGORY_NAMES[value] || categoryOptions.value.find((item) => item.code === value)?.name || value || '-' }
 function stockType(value) { return value === '有库存' ? 'success' : value === '低库存' ? 'warning' : 'danger' }
@@ -263,16 +269,16 @@ function resetForm(row = null) {
     caption: row?.caption || '',
     gallery: row?.gallery?.length ? [...row.gallery] : (row?.image ? [row.image] : []),
     isNew: row?.isNew || false,
-    pricingMethod: row?.pricingMethod || '分档定价',
     status: row?.status || '下架',
-    variants: (row?.variants || [{ grams: 10, price: 0, stock: 0, threshold: 5, status: '启用' }]).map((item) => ({ ...item, key: item.id || `new-${Math.random()}` })),
+    variants: (row?.variants || [{ grams: 10, price: 0, stock: 0, threshold: 5, status: '启用', ruleId: defaultRuleId() }]).map((item) => ({ ...item, key: item.id || `new-${Math.random()}` })),
   })
   formError.value = ''
 }
 
+function defaultRuleId() { return ruleOptions.value.find((item) => item.status === '启用')?.id || '' }
 function openCreate() { formMode.value = 'create'; resetForm(); formVisible.value = true }
 function openEdit(row) { formMode.value = 'edit'; resetForm(row); formVisible.value = true }
-function addVariant() { form.variants.push({ key: `new-${Date.now()}`, grams: null, price: null, stock: 0, threshold: 5, status: '启用' }) }
+function addVariant() { form.variants.push({ key: `new-${Date.now()}`, grams: null, price: null, stock: 0, threshold: 5, status: '启用', ruleId: defaultRuleId() }) }
 function setCoverImage(index) {
   const [image] = form.gallery.splice(index, 1)
   form.gallery.unshift(image)
@@ -317,8 +323,10 @@ function validate() {
   if (!form.variants.length) { formError.value = '请至少保留一个商品规格'; return false }
   const weights = new Set()
   for (const item of form.variants) {
-    if (!(Number(item.grams) > 0) || Number(item.price) < 0 || item.price === null || !Number.isInteger(Number(item.stock)) || Number(item.stock) < 0) {
-      formError.value = '请检查规格克重、售价和库存，库存须为非负整数'
+    const rule = ruleMap.value[item.ruleId]
+    if (!rule || rule.status !== '启用') { formError.value = '请为每个规格选择启用的销售定价规则'; return false }
+    if (!(Number(item.grams) > 0) || !Number.isInteger(Number(item.stock)) || Number(item.stock) < 0) {
+      formError.value = '请检查规格克重和库存，库存须为非负整数'
       return false
     }
     if (weights.has(Number(item.grams))) { formError.value = '同一商品的规格克重不能重复'; return false }
@@ -338,14 +346,15 @@ async function save() {
       id: `${form.id}:${Number(item.grams)}g`,
       label: `${Number(item.grams)}g`,
       grams: Number(item.grams),
-      price: Number(item.price),
+      price: Number(variantPrice(item)),
       stock: Number(item.stock),
       threshold: Number(item.threshold || 0),
       status: item.status,
+      ruleId: item.ruleId,
     }))
     const payload = summarizeProduct({
       id: form.id.trim(), name: form.name.trim(), category: form.category, caption: form.caption.trim(),
-      image: form.gallery[0], gallery: [...form.gallery], isNew: form.isNew, pricingMethod: form.pricingMethod,
+      image: form.gallery[0], gallery: [...form.gallery], isNew: form.isNew,
       status: form.status, stockLowThreshold: Math.min(...variants.map((item) => item.threshold)), sold: oldProduct?.sold || 0,
       createdAt: oldProduct?.createdAt || now, updatedAt: now,
     }, variants)
@@ -364,13 +373,13 @@ async function save() {
 
     const priceChanges = variants.filter((item) => {
       const previous = oldVariants.find((old) => old.id === item.id)
-      return previous && Number(previous.price) !== Number(item.price)
+      return previous && (Number(previous.price) !== Number(item.price) || previous.ruleId !== item.ruleId)
     })
     await Promise.all(priceChanges.map((item) => {
       const previous = oldVariants.find((old) => old.id === item.id)
       return mock.create('priceRecords', {
         id: `PRC${Date.now()}${item.grams}`, productId: form.id, productName: form.name.trim(), variantLabel: item.label,
-        pricingMethod: form.pricingMethod, oldPrice: previous.price, newPrice: item.price, reason: '商品编辑调整规格售价', operator: '系统管理员', createdAt: now,
+        pricingMethod: '销售定价规则', oldPrice: previous.price, newPrice: item.price, reason: '商品编辑调整规格售价', operator: '系统管理员', createdAt: now,
       })
     }))
 
@@ -408,9 +417,9 @@ onActivated(() => {
   }
   listRef.value?.refresh()
   loadSummary()
-  loadPremiumRules()
+  loadRules()
 })
-onMounted(() => { loadOptions(); loadSummary(); loadPremiumRules() })
+onMounted(() => { loadOptions(); loadSummary(); loadRules() })
 </script>
 
 <style scoped>
@@ -444,7 +453,7 @@ onMounted(() => { loadOptions(); loadSummary(); loadPremiumRules() })
 .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); }
 .section-heading .form-section-title { margin-bottom: var(--space-xs); }
 .variant-table { overflow-x: auto; border: 1px solid var(--border-light); border-radius: var(--radius-md); }
-.variant-row { display: grid; grid-template-columns: 1fr 1.25fr 0.85fr 0.9fr 0.9fr 52px; gap: var(--space-sm); align-items: center; min-width: 720px; padding: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--border-lighter); }
+.variant-row { display: grid; grid-template-columns: 0.75fr 1.5fr 0.9fr 0.7fr 0.75fr 0.7fr 52px; gap: var(--space-sm); align-items: center; min-width: 860px; padding: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--border-lighter); }
 .variant-row:last-child { border-bottom: none; }
 .variant-head { background: var(--bg-muted); color: var(--text-muted); font-size: var(--fs-12); }
 .form-error { padding: var(--space-md); border-radius: var(--radius-md); background: var(--color-danger-soft); color: var(--color-danger); font-size: var(--fs-13); }

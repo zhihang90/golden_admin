@@ -46,7 +46,7 @@ export const demoNav = {
         {
           label: '价格与提醒',
           items: [
-            { page: 'price-sale-premium', label: '销售溢价规则', icon: 'percent', permission: 'product:view' },
+            { page: 'price-sale-premium', label: '销售定价规则', icon: 'percent', permission: 'product:view' },
             { page: 'price-alert-strategy', label: '金价提醒策略', icon: 'bell', permission: 'market:view' },
           ],
         },

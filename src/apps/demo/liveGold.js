@@ -1,6 +1,6 @@
 /**
  * 全局实时金价：单例数据源，每 3 秒模拟一次跳动。
- * 顶栏金价与「按金价联动」商品的展示售价共用同一份报价。
+ * 顶栏金价与商品规格的展示售价共用同一份报价。
  */
 import { readonly, ref } from 'vue'
 
@@ -44,7 +44,7 @@ export const liveGold = readonly({
   },
 })
 
-/** 按金价联动商品的售价：按比例（金价 ×（1 + 比例）+ 工费）× 克重；按金额（金价 + 溢价金额 + 工费）× 克重 */
+/** 规格售价：按所选销售定价规则计算。按比例（金价 ×（1 + 比例）+ 工费）× 克重；按金额（金价 + 溢价金额 + 工费）× 克重 */
 export function linkedPrice(rule, grams, goldPrice = price.value) {
   if (!rule) return null
   const unit = rule.premiumType === 'amount'

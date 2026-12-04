@@ -4,7 +4,7 @@
     <div class="card-body">
       <div class="calculator-body">
         <div class="calculator-inputs">
-          <div class="form-item"><label class="form-label">商品分类</label><select v-model="calculator.category" class="form-control"><option v-for="item in rules" :key="item.category" :value="item.category">{{ item.categoryName }}</option></select></div>
+          <div class="form-item"><label class="form-label">销售定价规则</label><select v-model="calculator.ruleId" class="form-control"><option v-for="item in rules" :key="item.id" :value="item.id">{{ item.name }}{{ item.status === '停用' ? '（停用）' : '' }}</option></select></div>
           <div class="form-item"><label class="form-label">规格克重（g）</label><input v-model.number="calculator.grams" type="number" min="0.01" step="0.01" class="form-control" /></div>
         </div>
         <div v-if="calcRule" class="calculation">
@@ -20,12 +20,12 @@
     </div>
   </section>
 
-  <ListPage ref="listRef" title="销售溢价规则" description="按商品分类配置金价联动溢价方式与工费" :fields="fields" :columns="columns" :request="request">
+  <ListPage ref="listRef" title="销售定价规则" description="配置可复用的销售定价规则，供商品规格关联" :fields="fields" :columns="columns" :request="request">
     <template #actions><button class="btn btn-primary" @click="openCreate">新增规则</button></template>
     <template #cell-remark="{ value }"><span class="remark-text" :title="value">{{ value || '-' }}</span></template>
     <template #cell-premium="{ row }"><strong class="rate-text">{{ premiumText(row) }}</strong></template>
     <template #cell-craftFee="{ value }">¥{{ money(value) }}/g</template>
-    <template #cell-linkedCount="{ value }"><span class="tag" :class="value ? 'tag-info' : 'tag-gray'">{{ value }} 个联动商品</span></template>
+    <template #cell-linkedCount="{ value }"><span class="tag" :class="value ? 'tag-info' : 'tag-gray'">{{ value }} 个 SKU</span></template>
     <template #cell-version="{ row }"><button class="btn btn-text" @click="openHistory(row)">{{ row.version }}</button></template>
     <template #cell-status="{ value }"><StatusTag :status="value" /></template>
     <template #cell-effectiveAt="{ value }">{{ formatDateTime(value) }}</template>
@@ -34,25 +34,22 @@
     <template #cell-actions="{ row }"><div class="cell-actions"><button class="btn btn-text" @click="openEdit(row)">编辑</button><button class="btn btn-text" @click="openHistory(row)">版本</button><button class="btn btn-text" @click="toggleStatus(row)">{{ row.status === '启用' ? '停用' : '启用' }}</button></div></template>
   </ListPage>
 
-  <ProModal v-model:visible="formVisible" :title="formMode === 'create' ? '新增销售溢价规则' : '编辑销售溢价规则'" width="680px" :confirm-loading="saving" @confirm="save">
+  <ProModal v-model:visible="formVisible" :title="formMode === 'create' ? '新增销售定价规则' : '编辑销售定价规则'" width="680px" :confirm-loading="saving" @confirm="save">
     <div class="form-stack">
       <div class="form-row">
         <div class="form-item"><label class="form-label"><span class="required">*</span>规则名称</label><input v-model="form.name" class="form-control" placeholder="请输入规则名称" /></div>
         <div class="form-item"><label class="form-label"><span class="required">*</span>规则编码</label><input v-model="form.code" class="form-control" :disabled="formMode === 'edit'" placeholder="例如：SPR-BAR-01" /></div>
       </div>
       <div class="form-row">
-        <div class="form-item"><label class="form-label"><span class="required">*</span>商品分类</label><select v-model="form.category" class="form-control" :disabled="formMode === 'edit'"><option value="">请选择分类</option><option v-for="item in categoryOptions" :key="item.id" :value="item.code">{{ item.name }}</option></select></div>
         <div class="form-item"><label class="form-label">状态</label><select v-model="form.status" class="form-control"><option value="启用">启用</option><option value="停用">停用</option></select></div>
+        <div class="form-item"><label class="form-label">工费（元/克）</label><input v-model.number="form.craftFee" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">按商品实际克重计入售价</p></div>
       </div>
       <div class="form-row">
         <div class="form-item"><label class="form-label">溢价方式</label><select v-model="form.premiumType" class="form-control"><option value="rate">按比例</option><option value="amount">按金额</option></select></div>
         <div class="form-item"><label class="form-label">{{ form.premiumType === 'amount' ? '溢价金额（元/克）' : '溢价比例（%）' }}</label><input v-model.number="form.premiumValue" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">{{ form.premiumType === 'amount' ? '每克固定加价，按商品实际克重计入售价' : '例如 5 表示在基础金价上增加 5%' }}</p></div>
       </div>
-      <div class="form-row">
-        <div class="form-item"><label class="form-label">工费（元/克）</label><input v-model.number="form.craftFee" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">按商品实际克重计入售价</p></div>
-      </div>
       <div class="form-item"><label class="form-label">规则说明</label><textarea v-model="form.remark" class="form-control" placeholder="说明溢价方式与工费的业务依据"></textarea></div>
-      <div v-if="formMode === 'edit'" class="callout">保存后生成新版本，并立即重算该分类下所有金价联动商品。</div>
+      <div v-if="formMode === 'edit'" class="callout">保存后生成新版本，并立即重算关联该规则的所有 SKU。</div>
       <p v-if="error" class="fs-12 text-red">{{ error }}</p>
     </div>
   </ProModal>
@@ -74,27 +71,24 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows, summarizeProduct, roundMoney } from '../mock.js'
-import { liveGold, startLiveGold } from '../liveGold.js'
+import { liveGold, startLiveGold, linkedPrice } from '../liveGold.js'
 
 const listRef = ref(null)
 const rules = ref([])
-const categoryOptions = ref([])
-const calculator = reactive({ category: 'bar', grams: 20 })
+const calculator = reactive({ ruleId: '', grams: 20 })
 const fields = computed(() => [
   { key: 'kwName', label: '规则名称', placeholder: '请输入规则名称' },
   { key: 'kwCode', label: '规则编码', placeholder: '请输入规则编码' },
   { key: 'kwDesc', label: '说明', placeholder: '请输入说明关键词' },
-  { key: 'category', label: '商品分类', type: 'select', options: categoryOptions.value.map((item) => ({ label: item.name, value: item.code })) },
   { key: 'status', label: '状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
 ])
 const columns = [
   { key: 'name', label: '规则名称', minWidth: 150 },
   { key: 'remark', label: '规则说明', minWidth: 220 },
   { key: 'code', label: '规则编码', width: 140 },
-  { key: 'categoryName', label: '商品分类', width: 110 },
   { key: 'premium', label: '溢价', width: 120, align: 'right' },
   { key: 'craftFee', label: '工费', width: 110, align: 'right' },
-  { key: 'linkedCount', label: '关联商品', width: 120 },
+  { key: 'linkedCount', label: '关联 SKU', width: 110 },
   { key: 'version', label: '当前版本', width: 100 },
   { key: 'status', label: '状态', width: 80 },
   { key: 'updatedAt', label: '更新时间', width: 150 },
@@ -108,7 +102,7 @@ function premiumText(row) {
 }
 async function request(params) {
   const { page = 1, pageSize = 10, kwName = '', kwCode = '', kwDesc = '', ...filters } = params
-  const [result, products] = await Promise.all([mock.query('salePremiumRules', { page: 1, pageSize: 10000, ...filters }), mock.query('products', { pricingMethod: '按金价联动', page: 1, pageSize: 1000 })])
+  const [result, variants] = await Promise.all([mock.query('salePremiumRules', { page: 1, pageSize: 10000, ...filters }), mock.query('productVariants', { page: 1, pageSize: 10000 })])
   const lower = (value) => String(value ?? '').toLowerCase()
   const rows = result.list.filter((item) =>
     (!kwName || lower(item.name).includes(lower(kwName))) &&
@@ -116,9 +110,9 @@ async function request(params) {
     (!kwDesc || lower(item.remark).includes(lower(kwDesc)))
   )
   const paged = paginateRows(rows, page, pageSize)
-  return { ...paged, list: paged.list.map((item) => ({ ...item, linkedCount: products.list.filter((product) => product.category === item.category).length })) }
+  return { ...paged, list: paged.list.map((item) => ({ ...item, linkedCount: variants.list.filter((variant) => variant.ruleId === item.id).length })) }
 }
-const calcRule = computed(() => rules.value.find((item) => item.category === calculator.category && item.status === '启用') || rules.value.find((item) => item.category === calculator.category))
+const calcRule = computed(() => rules.value.find((item) => item.id === calculator.ruleId))
 const calcResult = computed(() => {
   const grams = Number(calculator.grams || 0)
   const baseAmount = roundMoney(liveGold.price * grams)
@@ -137,23 +131,22 @@ const formulaText = computed(() => calcRule.value?.premiumType === 'amount'
   : '售价 =（基础金价 ×（1 + 溢价比例）+ 工费）× 克重')
 
 async function loadData() {
-  const [ruleResult, categories] = await Promise.all([mock.query('salePremiumRules', { page: 1, pageSize: 100 }), mock.query('productCategories', { page: 1, pageSize: 100 })])
-  rules.value = ruleResult.list; categoryOptions.value = categories.list
-  if (!rules.value.some((item) => item.category === calculator.category)) calculator.category = rules.value[0]?.category || ''
+  const ruleResult = await mock.query('salePremiumRules', { page: 1, pageSize: 100 })
+  rules.value = ruleResult.list
+  if (!rules.value.some((item) => item.id === calculator.ruleId)) calculator.ruleId = rules.value.find((item) => item.status === '启用')?.id || rules.value[0]?.id || ''
 }
 
 const formVisible = ref(false)
 const formMode = ref('create')
 const saving = ref(false)
 const error = ref('')
-const form = reactive({ id: null, name: '', code: '', category: '', premiumType: 'rate', premiumValue: 5, craftFee: 0, status: '启用', remark: '' })
+const form = reactive({ id: null, name: '', code: '', premiumType: 'rate', premiumValue: 5, craftFee: 0, status: '启用', remark: '' })
 function resetForm(row = null) {
   const premiumType = row?.premiumType === 'amount' ? 'amount' : 'rate'
   Object.assign(form, {
     id: row?.id || null,
     name: row?.name || '',
     code: row?.code || `SPR-${String(Date.now()).slice(-6)}`,
-    category: row?.category || '',
     premiumType,
     premiumValue: row ? (premiumType === 'amount' ? Number(row.premiumAmount || 0) : percent(row.premiumRate)) : 5,
     craftFee: row?.craftFee || 0,
@@ -166,42 +159,43 @@ function openCreate() { formMode.value = 'create'; resetForm(); formVisible.valu
 function openEdit(row) { formMode.value = 'edit'; resetForm(row); formVisible.value = true }
 function nextVersion(version) { const match = String(version || 'V1.0').match(/V(\d+)\.(\d+)/); return match ? `V${match[1]}.${Number(match[2]) + 1}` : 'V1.1' }
 
-async function recalculateLinked(category, rule, now) {
-  const products = await mock.query('products', { pricingMethod: '按金价联动', category, page: 1, pageSize: 1000 })
-  for (const product of products.list) {
-    const unitPremium = rule.premiumType === 'amount' ? Number(rule.premiumAmount || 0) : liveGold.price * Number(rule.premiumRate || 0)
-    const variants = product.variants.map((item) => ({ ...item, price: roundMoney((liveGold.price + unitPremium + Number(rule.craftFee || 0)) * item.grams) }))
-    const changed = variants.filter((item) => item.price !== product.variants.find((old) => old.id === item.id)?.price)
-    await mock.update('products', product.id, summarizeProduct({ ...product, updatedAt: now }, variants))
-    await Promise.all(variants.map((item) => mock.update('productVariants', item.id, { price: item.price, updatedAt: now })))
-    await Promise.all(changed.map((item) => {
-      const old = product.variants.find((variant) => variant.id === item.id)
-      return mock.create('priceRecords', { id: `PRC${Date.now()}${item.grams}`, productId: product.id, productName: product.name, variantLabel: item.label, pricingMethod: '按金价联动', oldPrice: old.price, newPrice: item.price, reason: `销售溢价规则 ${rule.version} 生效`, operator: '系统管理员', createdAt: now })
-    }))
+async function recalculateLinked(rule, now) {
+  const variants = await mock.query('productVariants', { ruleId: rule.id, page: 1, pageSize: 10000 })
+  const productIds = [...new Set(variants.list.map((item) => item.productId))]
+  for (const productId of productIds) {
+    const product = await mock.get('products', productId)
+    if (!product) continue
+    const changed = product.variants.filter((item) => item.ruleId === rule.id)
+    const variantsNext = product.variants.map((item) => item.ruleId === rule.id ? { ...item, price: linkedPrice(rule, item.grams, liveGold.price) } : item)
+    const priceChanged = changed.filter((item) => item.price !== variantsNext.find((next) => next.id === item.id)?.price)
+    await mock.update('products', product.id, summarizeProduct({ ...product, updatedAt: now }, variantsNext))
+    await Promise.all(variantsNext.filter((item) => item.ruleId === rule.id).map((item) => mock.update('productVariants', item.id, { price: item.price, updatedAt: now })))
+    await Promise.all(priceChanged.map((item) => mock.create('priceRecords', {
+      id: `PRC${Date.now()}${item.grams}`, productId: product.id, productName: product.name, variantLabel: item.label,
+      pricingMethod: '销售定价规则', oldPrice: item.price, newPrice: variantsNext.find((next) => next.id === item.id).price,
+      reason: `销售定价规则 ${rule.version} 生效`, operator: '系统管理员', createdAt: now,
+    })))
   }
-  return products.total
+  return variants.total
 }
 
 async function save() {
   error.value = ''
-  if (!form.name.trim() || !form.code.trim() || !form.category) { error.value = '请完整填写规则名称、编码和商品分类'; return }
+  if (!form.name.trim() || !form.code.trim()) { error.value = '请完整填写规则名称和编码'; return }
   if (!(form.premiumValue >= 0) || !(form.craftFee >= 0)) { error.value = '溢价与工费不能小于 0'; return }
   saving.value = true
   try {
     const now = new Date().toISOString()
     const old = formMode.value === 'edit' ? await mock.get('salePremiumRules', form.id) : null
-    const category = categoryOptions.value.find((item) => item.code === form.category)
-    const payload = { id: form.code, name: form.name.trim(), code: form.code.trim(), category: form.category, categoryName: category?.name || form.category, premiumType: form.premiumType, premiumRate: form.premiumType === 'rate' ? Number(form.premiumValue) / 100 : 0, premiumAmount: form.premiumType === 'amount' ? Number(form.premiumValue) : 0, craftFee: Number(form.craftFee), status: form.status, version: old ? nextVersion(old.version) : 'V1.0', effectiveAt: now, updatedAt: now, operator: '系统管理员', remark: form.remark.trim() }
+    const payload = { id: form.code, name: form.name.trim(), code: form.code.trim(), premiumType: form.premiumType, premiumRate: form.premiumType === 'rate' ? Number(form.premiumValue) / 100 : 0, premiumAmount: form.premiumType === 'amount' ? Number(form.premiumValue) : 0, craftFee: Number(form.craftFee), status: form.status, version: old ? nextVersion(old.version) : 'V1.0', effectiveAt: now, updatedAt: now, operator: '系统管理员', remark: form.remark.trim() }
     if (old) {
       await mock.create('salePremiumRuleVersions', { ...old, id: `${old.id}-${old.version}-${Date.now()}`, ruleId: old.id, changeReason: '规则修改后归档', createdAt: now })
       await mock.update('salePremiumRules', form.id, payload)
     } else await mock.create('salePremiumRules', payload)
     if (payload.status === '启用') {
-      const siblings = await mock.query('salePremiumRules', { category: payload.category, status: '启用', page: 1, pageSize: 100 })
-      await Promise.all(siblings.list.filter((item) => item.id !== payload.id).map((item) => mock.update('salePremiumRules', item.id, { status: '停用', effectiveAt: now })))
-      const count = await recalculateLinked(payload.category, payload, now)
-      showToast(`规则 ${payload.version} 已生效，已重算 ${count} 个联动商品`)
-    } else showToast('销售溢价规则已保存为停用状态')
+      const count = await recalculateLinked(payload, now)
+      showToast(`规则 ${payload.version} 已生效，已重算 ${count} 个 SKU`)
+    } else showToast('销售定价规则已保存为停用状态')
     formVisible.value = false; listRef.value?.refresh(); loadData()
   } finally { saving.value = false }
 }
@@ -209,7 +203,7 @@ async function toggleStatus(row) {
   const now = new Date().toISOString()
   const status = row.status === '启用' ? '停用' : '启用'
   await mock.update('salePremiumRules', row.id, { status, effectiveAt: now, updatedAt: now })
-  if (status === '启用') { await recalculateLinked(row.category, row, now); showToast('规则已启用并重算联动商品') } else showToast('规则已停用，商品保留最近有效售价')
+  if (status === '启用') { await recalculateLinked({ ...row, status }, now); showToast('规则已启用并重算关联 SKU') } else showToast('规则已停用，关联商品保留最近有效售价')
   listRef.value?.refresh(); loadData()
 }
 
