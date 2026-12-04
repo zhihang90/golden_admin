@@ -1,8 +1,8 @@
 <template>
-  <div class="pricing-top mb-16">
-    <section class="card calculator-card">
-      <div class="card-head"><div><span class="card-title">联动售价试算</span><span class="head-note">按当前销售基础金价与启用规则实时计算</span></div><span class="tag tag-success">基础金价 ¥{{ money(liveGold.price) }}/g</span></div>
-      <div class="card-body calculator-body">
+  <section class="card calculator-card mb-16">
+    <div class="card-head"><div><span class="card-title">联动售价试算</span><span class="head-note">按当前销售基础金价与启用规则实时计算</span></div><span class="tag tag-success">基础金价 ¥{{ money(liveGold.price) }}/g</span></div>
+    <div class="card-body">
+      <div class="calculator-body">
         <div class="calculator-inputs">
           <div class="form-item"><label class="form-label">商品分类</label><select v-model="calculator.category" class="form-control"><option v-for="item in rules" :key="item.category" :value="item.category">{{ item.categoryName }}</option></select></div>
           <div class="form-item"><label class="form-label">规格克重（g）</label><input v-model.number="calculator.grams" type="number" min="0.01" step="0.01" class="form-control" /></div>
@@ -14,27 +14,28 @@
           <div class="calc-total"><span>试算售价</span><strong>¥{{ money(calcResult.total) }}</strong><small>四舍五入到分</small></div>
         </div>
       </div>
-    </section>
-    <aside class="card formula-card">
-      <div class="card-head"><span class="card-title">定价公式与生效范围</span></div>
-      <div class="card-body formula-body">
+      <div class="calc-meta">
         <div class="formula">{{ formulaText }}</div>
-        <p>规则仅自动重算「按金价联动」商品；固定售价与分档定价商品不受影响。</p>
-        <p>每次修改生成新版本，历史版本只读保留，用于审计与历史订单价格还原。</p>
+        <div class="calc-notes">
+          <span>规则仅自动重算「按金价联动」商品；固定售价与分档定价商品不受影响。</span>
+          <span>每次修改生成新版本，历史版本只读保留，用于审计与历史订单价格还原。</span>
+        </div>
         <div class="formula-meta"><span>当前启用规则</span><strong>{{ enabledCount }} 条</strong></div>
       </div>
-    </aside>
-  </div>
+    </div>
+  </section>
 
   <ListPage ref="listRef" title="销售溢价规则" description="按商品分类配置金价联动溢价方式与工费" :fields="fields" :columns="columns" :request="request">
     <template #actions><button class="btn btn-primary" @click="openCreate">新增规则</button></template>
-    <template #cell-name="{ row }"><div class="goods-cell"><span class="goods-name text-bold">{{ row.name }}</span><span class="goods-sku">{{ row.remark }}</span></div></template>
+    <template #cell-remark="{ value }"><span class="remark-text" :title="value">{{ value || '-' }}</span></template>
     <template #cell-premium="{ row }"><strong class="rate-text">{{ premiumText(row) }}</strong></template>
     <template #cell-craftFee="{ value }">¥{{ money(value) }}/g</template>
     <template #cell-linkedCount="{ value }"><span class="tag" :class="value ? 'tag-info' : 'tag-gray'">{{ value }} 个联动商品</span></template>
     <template #cell-version="{ row }"><button class="btn btn-text" @click="openHistory(row)">{{ row.version }}</button></template>
     <template #cell-status="{ value }"><StatusTag :status="value" /></template>
     <template #cell-effectiveAt="{ value }">{{ formatDateTime(value) }}</template>
+    <template #cell-updatedAt="{ value }">{{ formatDateTime(value) }}</template>
+    <template #cell-createdAt="{ value }">{{ formatDateTime(value) }}</template>
     <template #cell-actions="{ row }"><div class="cell-actions"><button class="btn btn-text" @click="openEdit(row)">编辑</button><button class="btn btn-text" @click="openHistory(row)">版本</button><button class="btn btn-text" @click="toggleStatus(row)">{{ row.status === '启用' ? '停用' : '启用' }}</button></div></template>
   </ListPage>
 
@@ -92,14 +93,17 @@ const fields = computed(() => [
   { key: 'status', label: '状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
 ])
 const columns = [
-  { key: 'name', label: '规则信息', minWidth: 250 },
-  { key: 'code', label: '规则编码', width: 150 },
+  { key: 'name', label: '规则名称', minWidth: 150 },
+  { key: 'remark', label: '规则说明', minWidth: 220 },
+  { key: 'code', label: '规则编码', width: 140 },
   { key: 'categoryName', label: '商品分类', width: 110 },
-  { key: 'premium', label: '溢价', width: 130, align: 'right' },
-  { key: 'craftFee', label: '工费', width: 120, align: 'right' },
-  { key: 'linkedCount', label: '关联商品', width: 130 },
+  { key: 'premium', label: '溢价', width: 120, align: 'right' },
+  { key: 'craftFee', label: '工费', width: 110, align: 'right' },
+  { key: 'linkedCount', label: '关联商品', width: 120 },
   { key: 'version', label: '当前版本', width: 100 },
   { key: 'status', label: '状态', width: 80 },
+  { key: 'updatedAt', label: '更新时间', width: 150 },
+  { key: 'createdAt', label: '创建时间', width: 150 },
   { key: 'effectiveAt', label: '生效时间', width: 150 },
   { key: 'actions', label: '操作', width: 190, align: 'right' },
 ]
@@ -193,7 +197,7 @@ async function save() {
     const now = new Date().toISOString()
     const old = formMode.value === 'edit' ? await mock.get('salePremiumRules', form.id) : null
     const category = categoryOptions.value.find((item) => item.code === form.category)
-    const payload = { id: form.code, name: form.name.trim(), code: form.code.trim(), category: form.category, categoryName: category?.name || form.category, premiumType: form.premiumType, premiumRate: form.premiumType === 'rate' ? Number(form.premiumValue) / 100 : 0, premiumAmount: form.premiumType === 'amount' ? Number(form.premiumValue) : 0, craftFee: Number(form.craftFee), status: form.status, version: old ? nextVersion(old.version) : 'V1.0', effectiveAt: now, operator: '系统管理员', remark: form.remark.trim() }
+    const payload = { id: form.code, name: form.name.trim(), code: form.code.trim(), category: form.category, categoryName: category?.name || form.category, premiumType: form.premiumType, premiumRate: form.premiumType === 'rate' ? Number(form.premiumValue) / 100 : 0, premiumAmount: form.premiumType === 'amount' ? Number(form.premiumValue) : 0, craftFee: Number(form.craftFee), status: form.status, version: old ? nextVersion(old.version) : 'V1.0', effectiveAt: now, updatedAt: now, operator: '系统管理员', remark: form.remark.trim() }
     if (old) {
       await mock.create('salePremiumRuleVersions', { ...old, id: `${old.id}-${old.version}-${Date.now()}`, ruleId: old.id, changeReason: '规则修改后归档', createdAt: now })
       await mock.update('salePremiumRules', form.id, payload)
@@ -210,7 +214,7 @@ async function save() {
 async function toggleStatus(row) {
   const now = new Date().toISOString()
   const status = row.status === '启用' ? '停用' : '启用'
-  await mock.update('salePremiumRules', row.id, { status, effectiveAt: now })
+  await mock.update('salePremiumRules', row.id, { status, effectiveAt: now, updatedAt: now })
   if (status === '启用') { await recalculateLinked(row.category, row, now); showToast('规则已启用并重算联动商品') } else showToast('规则已停用，商品保留最近有效售价')
   listRef.value?.refresh(); loadData()
 }
@@ -230,7 +234,6 @@ onMounted(() => { startLiveGold(); loadData() })
 </script>
 
 <style scoped>
-.pricing-top { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: var(--space-lg); }
 .head-note { display: block; margin-top: var(--space-xs); color: var(--text-muted); font-size: var(--fs-12); }
 .calculator-body { display: grid; grid-template-columns: 190px 1fr; gap: var(--space-xl); }
 .calculator-inputs { display: flex; flex-direction: column; gap: var(--space-lg); }
@@ -241,13 +244,15 @@ onMounted(() => { startLiveGold(); loadData() })
 .calculation small { color: var(--text-muted); font-size: var(--fs-12); }
 .calculation .calc-total { background: var(--color-danger-soft); }
 .calc-total strong { color: var(--color-danger); }
-.formula-body { display: flex; flex-direction: column; gap: var(--space-md); color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.7; }
+.calc-meta { display: flex; flex-direction: column; gap: var(--space-sm); margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px solid var(--border-light); }
+.calc-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs) var(--space-xl); color: var(--text-muted); font-size: var(--fs-12); line-height: 1.6; }
 .formula { padding: var(--space-lg); border-radius: var(--radius-md); background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; line-height: 1.8; }
-.formula-meta { display: flex; align-items: center; justify-content: space-between; padding-top: var(--space-md); border-top: 1px solid var(--border-light); }
+.formula-meta { display: flex; align-items: center; justify-content: space-between; color: var(--text-secondary); font-size: var(--fs-13); }
 .formula-meta strong { color: var(--text-main); }
 .rate-text { color: var(--color-danger); }
+.remark-text { display: block; overflow: hidden; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
 .history-stack { display: flex; flex-direction: column; gap: var(--space-lg); }
 .history-head { display: flex; flex-direction: column; gap: var(--space-xs); }
 .history-head span { color: var(--text-muted); font-size: var(--fs-12); }
-@media (max-width: 1250px) { .pricing-top { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .calculator-body { grid-template-columns: 1fr; } .calc-notes { grid-template-columns: 1fr; } }
 </style>

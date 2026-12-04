@@ -273,9 +273,9 @@ const goldRateRecords = [
 mock.seed('goldRateRecords', goldRateRecords)
 
 const salePremiumRules = [
-  { id: 'SPR-BAR-01', name: '投资金条标准溢价', code: 'SPR-BAR-01', category: 'bar', categoryName: '金条', premiumType: 'rate', premiumRate: 0.0493, premiumAmount: 0, craftFee: 0, linkedCount: 2, status: '启用', version: 'V3.2', effectiveAt: hoursAgo(1), operator: '林晓', remark: '标准投资金条售价联动规则', createdAt: daysAgo(100) },
-  { id: 'SPR-ZODIAC-01', name: '生肖礼赠系列溢价', code: 'SPR-ZODIAC-01', category: 'zodiac', categoryName: '生肖金条', premiumType: 'rate', premiumRate: 0.08, premiumAmount: 0, craftFee: 12, linkedCount: 0, status: '启用', version: 'V2.4', effectiveAt: daysAgo(1), operator: '林晓', remark: '包含生肖工费与礼赠包装成本', createdAt: daysAgo(95) },
-  { id: 'SPR-COIN-01', name: '投资金币标准溢价', code: 'SPR-COIN-01', category: 'coin', categoryName: '金币', premiumType: 'amount', premiumRate: 0, premiumAmount: 36, craftFee: 15, linkedCount: 0, status: '启用', version: 'V1.9', effectiveAt: daysAgo(2), operator: '林晓', remark: '金币按每克固定金额溢价，工费按克计收', createdAt: daysAgo(90) },
+  { id: 'SPR-BAR-01', name: '投资金条标准溢价', code: 'SPR-BAR-01', category: 'bar', categoryName: '金条', premiumType: 'rate', premiumRate: 0.0493, premiumAmount: 0, craftFee: 0, linkedCount: 2, status: '启用', version: 'V3.2', effectiveAt: hoursAgo(1), updatedAt: hoursAgo(1), operator: '林晓', remark: '标准投资金条售价联动规则', createdAt: daysAgo(100) },
+  { id: 'SPR-ZODIAC-01', name: '生肖礼赠系列溢价', code: 'SPR-ZODIAC-01', category: 'zodiac', categoryName: '生肖金条', premiumType: 'rate', premiumRate: 0.08, premiumAmount: 0, craftFee: 12, linkedCount: 0, status: '启用', version: 'V2.4', effectiveAt: daysAgo(1), updatedAt: daysAgo(1), operator: '林晓', remark: '包含生肖工费与礼赠包装成本', createdAt: daysAgo(95) },
+  { id: 'SPR-COIN-01', name: '投资金币标准溢价', code: 'SPR-COIN-01', category: 'coin', categoryName: '金币', premiumType: 'amount', premiumRate: 0, premiumAmount: 36, craftFee: 15, linkedCount: 0, status: '启用', version: 'V1.9', effectiveAt: daysAgo(2), updatedAt: daysAgo(2), operator: '林晓', remark: '金币按每克固定金额溢价，工费按克计收', createdAt: daysAgo(90) },
 ]
 mock.seed('salePremiumRules', salePremiumRules)
 
