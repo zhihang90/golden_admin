@@ -23,6 +23,10 @@
       <template #cell-customerType="{ value }">
         <span class="tag" :class="value === 'enterprise' ? 'tag-info' : 'tag-gray'">{{ customerTypeName(value) }}</span>
       </template>
+      <template #cell-memberLevel="{ row }">
+        <span v-if="row.memberLevel">{{ row.memberLevel.label }}</span>
+        <span v-else class="text-muted">无</span>
+      </template>
       <template #cell-phone="{ value }">{{ maskMemberPhone(value) }}</template>
       <template #cell-realNameStatus="{ value }"><StatusTag :status="value" /></template>
       <template #cell-accountStatus="{ value }"><StatusTag :status="accountStatusName(value)" /></template>
@@ -82,9 +86,11 @@
             <div class="desc-item"><span class="desc-label">手机号</span><span class="desc-value">{{ maskMemberPhone(detail.phone) }}</span></div>
             <div class="desc-item"><span class="desc-label">账号状态</span><span class="desc-value"><StatusTag :status="accountStatusName(detail.accountStatus)" /></span></div>
             <div class="desc-item"><span class="desc-label">实名状态</span><span class="desc-value"><StatusTag :status="detail.realNameStatus" /></span></div>
+            <div class="desc-item"><span class="desc-label">会员等级</span><span class="desc-value">{{ detail.memberLevel ? detail.memberLevel.label : '无' }}</span></div>
             <div class="desc-item"><span class="desc-label">注册时间</span><span class="desc-value">{{ formatDateTime(detail.registeredAt) }}</span></div>
             <div class="desc-item"><span class="desc-label">最后登录</span><span class="desc-value">{{ formatDateTime(detail.loginAt) }}</span></div>
             <div class="desc-item"><span class="desc-label">累计消费</span><span class="desc-value amount">¥{{ money(detail.totalSalesAmount) }}</span></div>
+            <div v-if="detail.memberLevel" class="desc-item desc-wide"><span class="desc-label">等级额度</span><span class="desc-value">单笔 ¥{{ money(detail.memberLevel.singleLimit) }} / 单日 ¥{{ money(detail.memberLevel.dailyLimit) }} / 月度 ¥{{ money(detail.memberLevel.monthlyLimit) }}</span></div>
           </div>
         </section>
 
@@ -220,6 +226,7 @@ import {
   maskMemberIdNo,
   maskMemberName,
   maskMemberPhone,
+  memberLevels,
   mock,
   paginateRows,
   summarizeMember,
@@ -231,6 +238,14 @@ const listRef = ref(null)
 const detailTabs = ['基础', '实名', '地址', '销售订单']
 let latestFilters = {}
 
+const memberLevelOptions = [
+  ...memberLevels
+    .filter((level) => level.group === 'individual' && level.status === '启用')
+    .sort((a, b) => a.sort - b.sort)
+    .map((level) => ({ label: `${level.code} ${level.name}`, value: level.code })),
+  { label: '无等级', value: 'none' },
+]
+
 const fields = [
   { key: 'phone', label: '手机号', placeholder: '请输入手机号' },
   { key: 'userName', label: '用户名称', placeholder: '个人姓名 / 企业名称' },
@@ -238,6 +253,7 @@ const fields = [
     { label: '个人会员', value: 'individual' },
     { label: '企业会员', value: 'enterprise' },
   ] },
+  { key: 'memberLevel', label: '会员等级', type: 'select', options: memberLevelOptions },
   { key: 'realNameStatus', label: '实名状态', type: 'select', options: MEMBER_REAL_NAME_STATUSES.map((value) => ({ label: value, value })) },
   { key: 'accountStatus', label: '账号状态', type: 'select', options: Object.entries(MEMBER_ACCOUNT_STATUS_NAMES).map(([value, label]) => ({ label, value })) },
   { key: 'registeredAt', label: '注册时间', type: 'dateRange', width: 330 },
@@ -248,6 +264,7 @@ const columns = [
   { key: 'nickname', label: '用户昵称', minWidth: 140 },
   { key: 'phone', label: '手机号', width: 140 },
   { key: 'customerType', label: '会员类型', width: 105 },
+  { key: 'memberLevel', label: '会员等级', width: 120 },
   { key: 'realNameStatus', label: '实名状态', width: 100 },
   { key: 'accountStatus', label: '账号状态', width: 95 },
   { key: 'registeredAt', label: '注册时间', width: 150 },
@@ -296,6 +313,7 @@ async function request(params) {
       if (phone && !String(row.phone || '').includes(phone)) return false
       if (userName && !memberName(row).toLowerCase().includes(userName)) return false
       if (filters.customerType && row.customerType !== filters.customerType) return false
+      if (filters.memberLevel && (row.memberLevel?.code || 'none') !== filters.memberLevel) return false
       if (filters.realNameStatus && row.realNameStatus !== filters.realNameStatus) return false
       if (filters.accountStatus && row.accountStatus !== filters.accountStatus) return false
       if (!inDateRange(row.registeredAt, filters.registeredAt)) return false

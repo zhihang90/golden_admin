@@ -644,6 +644,23 @@ function getMemberRealNameStatus(member, verifyRecords = []) {
 function isCountedSaleOrder(order) {
   return !['待支付', '已取消'].includes(order.status)
 }
+/** 会员等级：认证通过后按累计买入（企业为累计采购）金额取达标的最高启用等级，未认证或未达门槛返回 null */
+function resolveMemberLevel(member, realNameStatus, totalAmount) {
+  if (realNameStatus !== '已认证') return null
+  const group = member.customerType === 'enterprise' ? 'enterprise' : 'individual'
+  const level = memberLevels
+    .filter((item) => item.group === group && item.status === '启用' && Number(item.threshold) <= Number(totalAmount || 0))
+    .sort((a, b) => b.sort - a.sort)[0]
+  if (!level) return null
+  return {
+    code: level.code,
+    name: level.name,
+    label: `${level.code} ${level.name}`,
+    singleLimit: level.singleLimit,
+    dailyLimit: level.dailyLimit,
+    monthlyLimit: level.monthlyLimit,
+  }
+}
 function summarizeMember(member, salesOrders = [], verifyRecords = [], now = new Date()) {
   const memberSales = salesOrders.filter((order) => order.memberId === member.id)
   const countedSales = memberSales.filter(isCountedSaleOrder)
@@ -656,12 +673,15 @@ function summarizeMember(member, salesOrders = [], verifyRecords = [], now = new
   const latestVerifyRecord = verifyRecords
     .filter((record) => record.memberId === member.id)
     .sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime())[0] || null
+  const realNameStatus = getMemberRealNameStatus(member, verifyRecords)
+  const totalSalesAmount = roundMoney(countedSales.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0))
   return {
     ...member,
-    realNameStatus: getMemberRealNameStatus(member, verifyRecords),
+    realNameStatus,
     totalSalesOrders: countedSales.length,
-    totalSalesAmount: roundMoney(countedSales.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0)),
+    totalSalesAmount,
     monthSalesAmount: roundMoney(monthSales.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0)),
+    memberLevel: resolveMemberLevel(member, realNameStatus, totalSalesAmount),
     latestVerifyRecord,
   }
 }
@@ -1807,6 +1827,7 @@ export {
   PRODUCT_CATEGORY_NAMES,
   MEMBER_REAL_NAME_STATUSES,
   MEMBER_ACCOUNT_STATUS_NAMES,
+  memberLevels,
   maskMemberPhone,
   maskMemberName,
   maskMemberIdNo,
