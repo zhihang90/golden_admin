@@ -1,14 +1,8 @@
 <template>
-  <div class="page-notice">
-    <span class="notice-badge">联动说明</span>
-    <div class="notice-content">
-      <span class="notice-line">分类名称、排序和启用状态驱动用户端买金页分类筛选；停用分类不会删除其下历史商品。</span>
-    </div>
-  </div>
-
   <ListPage ref="listRef" title="商品分类" description="维护投资金商品分类与前台展示顺序" :fields="fields" :columns="columns" :request="request">
     <template #actions><button v-permission="'product:create'" class="btn btn-primary" @click="openCreate">新增分类</button></template>
-    <template #cell-name="{ row }"><div class="goods-cell"><span class="goods-name text-bold">{{ row.name }}</span><span class="goods-sku">{{ row.description }}</span></div></template>
+    <template #cell-name="{ row }"><span class="text-bold">{{ row.name }}</span></template>
+    <template #cell-description="{ value }"><span class="text-muted">{{ value || '-' }}</span></template>
     <template #cell-sort="{ value }"><span class="sort-value">{{ value }}</span></template>
     <template #cell-productCount="{ value }"><span class="tag tag-info">{{ value }} 个商品</span></template>
     <template #cell-status="{ value }"><StatusTag :status="value" /></template>
@@ -17,7 +11,6 @@
       <div class="cell-actions">
         <button class="btn btn-text" @click="openEdit(row)">编辑</button>
         <button class="btn btn-text" @click="toggleStatus(row)">{{ row.status === '启用' ? '停用' : '启用' }}</button>
-        <button class="btn btn-text danger" @click="openDelete(row)">删除</button>
       </div>
     </template>
   </ListPage>
@@ -35,10 +28,6 @@
       </div>
       <p v-if="error" class="fs-12 text-red">{{ error }}</p>
     </div>
-  </ProModal>
-
-  <ProModal v-model:visible="deleteVisible" title="删除商品分类" :confirm-loading="deleting" @confirm="confirmDelete">
-    <p class="delete-text">确定删除分类 <strong>{{ deleteTarget?.name }}</strong> 吗？仅无关联商品的分类可删除，此操作不可恢复。</p>
   </ProModal>
 </template>
 
@@ -59,13 +48,14 @@ const fields = [
   { key: 'status', label: '状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
 ]
 const columns = [
-  { key: 'name', label: '分类信息', minWidth: 280 },
+  { key: 'name', label: '分类名称', minWidth: 160 },
+  { key: 'description', label: '分类说明', minWidth: 280 },
   { key: 'code', label: '分类编码', width: 130 },
   { key: 'sort', label: '排序', width: 80, align: 'center' },
   { key: 'productCount', label: '关联商品', width: 120 },
   { key: 'status', label: '状态', width: 90 },
   { key: 'updatedAt', label: '更新时间', width: 150 },
-  { key: 'actions', label: '操作', width: 190, align: 'right' },
+  { key: 'actions', label: '操作', width: 130, align: 'right' },
 ]
 
 async function request(params) {
@@ -89,9 +79,6 @@ const formMode = ref('create')
 const saving = ref(false)
 const error = ref('')
 const form = reactive({ id: null, name: '', code: '', description: '', sort: 1, status: '启用' })
-const deleteVisible = ref(false)
-const deleting = ref(false)
-const deleteTarget = ref(null)
 
 function resetForm(row = null) {
   Object.assign(form, { id: row?.id || null, name: row?.name || '', code: row?.code || '', description: row?.description || '', sort: row?.sort || 1, status: row?.status || '启用' })
@@ -124,20 +111,8 @@ async function toggleStatus(row) {
   showToast(row.status === '启用' ? '分类已停用，用户端筛选将隐藏该分类' : '分类已启用')
   listRef.value?.refresh()
 }
-
-function openDelete(row) {
-  if (row.productCount > 0) { showToast(`该分类下仍有 ${row.productCount} 个商品，不可删除`); return }
-  deleteTarget.value = row
-  deleteVisible.value = true
-}
-async function confirmDelete() {
-  deleting.value = true
-  try { await mock.remove('productCategories', deleteTarget.value.id); deleteVisible.value = false; showToast('分类已删除'); listRef.value?.refresh() }
-  finally { deleting.value = false }
-}
 </script>
 
 <style scoped>
 .sort-value { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 24px; border-radius: var(--radius-sm); background: var(--bg-muted); color: var(--text-secondary); }
-.delete-text { color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.7; }
 </style>
