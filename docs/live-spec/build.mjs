@@ -20,10 +20,13 @@ const ROOT = path.resolve(HERE, '../..')
 const DIST = path.join(ROOT, 'dist')
 const SPEC_DIR = path.join(DIST, 'spec')
 // 文档统一仓 gold-spec 以 submodule 形式挂在 docs/spec
-const CONTENT_DIR = path.join(ROOT, 'docs', 'spec', 'content')
-const VENDOR_DIR = path.join(ROOT, 'docs', 'spec', 'vendor')
+const SPEC_ROOT = path.join(ROOT, 'docs', 'spec')
+const CONTENT_DIR = path.join(SPEC_ROOT, 'content')
+const VENDOR_DIR = path.join(SPEC_ROOT, 'vendor')
+// 需求文档本体（主入口），固定在 gold-spec 根目录，不在 content/ 下
+const MAIN_DOC = path.join(SPEC_ROOT, '业务全景与状态机目录_V1.0.md')
 
-/** 模块分组顺序，只影响面板下拉与上一/下一模块 */
+/** 模块分组顺序，只影响面板下拉与上一/下一模块；两端共用同一套，保证展示顺序一致 */
 const GROUP_ORDER = {
   说明: 0,
   账户: 10,
@@ -31,13 +34,14 @@ const GROUP_ORDER = {
   交易: 30,
   资金: 40,
   企业: 50,
-  财务: 55,
-  商品: 60,
+  回收: 60,
   内容: 70,
   服务: 80,
-  风控: 85,
   系统: 90,
-  其他模块: 95,
+  营销: 100,
+  风控: 110,
+  报表: 120,
+  其他模块: 999,
 }
 
 /** 已交付的详细 PRD 副本：源文件 → dist 内文件名（管理端暂无） */
@@ -157,6 +161,8 @@ async function readMdRecursive(dir) {
 
 async function loadModules(navPaths) {
   const files = await readMdRecursive(CONTENT_DIR)
+  // 主文档在根目录，单独加载（order:-10 自然排首位）
+  if (existsSync(MAIN_DOC)) files.unshift(MAIN_DOC)
   const modules = []
 
   for (const file of files) {
