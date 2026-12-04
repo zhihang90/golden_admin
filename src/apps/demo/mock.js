@@ -1330,7 +1330,7 @@ extraRefundSeed.forEach(([orderId, userName, phone, type, amount, channel, statu
 })
 mock.seed('refundFlows', refundFlows)
 
-/* ---------- 数据中心：经营看板 / 销售报表 ---------- */
+/* ---------- 数据中心：首页经营指标 / 销售报表 ---------- */
 
 const DASHBOARD_DAYS = 60
 const dashboardDaily = Array.from({ length: DASHBOARD_DAYS }, (_, index) => {
@@ -1437,7 +1437,7 @@ const AUDIT_TEMPLATES = [
   ['交易与履约', '登记误核销', '核销单 EV20261122004', '成功'],
   ['营销与内容', '发布内容', '内容「丁未羊年贺岁金条上市」', '成功'],
   ['商品与定价', '配置金价提醒', '策略 PA20261122001', '成功'],
-  ['系统管理', '修改菜单状态', '菜单「经营看板」', '成功'],
+  ['系统管理', '修改菜单状态', '菜单「销售报表」', '成功'],
   ['系统管理', '修改角色权限', '角色「风控专员」', '失败'],
 ]
 const AUDIT_OPERATORS = [

@@ -17,7 +17,6 @@ const DISABLED_PAGES = [
   'marketing-campaign',
   'finance-sale-reconcile',
   'finance-refund',
-  'data-dashboard',
   'data-sale-report',
 ]
 /** 本期不整目录停用：报表与风控同属「数据与风控」，目录需保持启用 */

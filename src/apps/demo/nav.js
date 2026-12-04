@@ -149,7 +149,6 @@ export const demoNav = {
         {
           label: '经营报表',
           items: [
-            { page: 'data-dashboard', label: '经营看板', icon: 'bar-chart-3', permission: 'data:view' },
             { page: 'data-sale-report', label: '销售报表', icon: 'file-text', permission: 'data:view' },
           ],
         },
