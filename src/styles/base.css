@@ -549,6 +549,7 @@ select.form-control {
   padding-top: 7px;
   font-size: var(--fs-13);
   line-height: 1.4;
+  text-align: right;
   color: var(--text-secondary);
 }
 .form-item > *:not(.form-label) {
