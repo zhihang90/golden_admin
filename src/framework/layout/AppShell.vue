@@ -11,15 +11,15 @@
       <div v-if="goldRate" class="shell-rate">
         <div class="rate-head">
           <span class="rate-label">上金所实时金价</span>
-          <span class="rate-badge" :class="{ down: Number(goldRate.change) < 0 }">
-            {{ Number(goldRate.change) >= 0 ? '+' : '' }}{{ Number(goldRate.change).toFixed(2) }}
-            （{{ Number(goldRate.changePercent) >= 0 ? '+' : '' }}{{ Number(goldRate.changePercent).toFixed(2) }}%）
-          </span>
+          <span class="rate-time">更新于 {{ formatDateTime(goldRate.updatedAt) }}</span>
         </div>
         <div class="rate-body">
           <strong class="rate-price">{{ Number(goldRate.price).toFixed(2) }}</strong>
           <span class="rate-unit">元/克</span>
-          <span class="rate-time">更新于 {{ formatDateTime(goldRate.updatedAt) }}</span>
+          <span class="rate-badge" :class="{ down: Number(goldRate.change) < 0 }">
+            {{ Number(goldRate.change) >= 0 ? '+' : '' }}{{ Number(goldRate.change).toFixed(2) }}
+            （{{ Number(goldRate.changePercent) >= 0 ? '+' : '' }}{{ Number(goldRate.changePercent).toFixed(2) }}%）
+          </span>
         </div>
       </div>
 
