@@ -84,7 +84,8 @@ import { mock, paginateRows } from '../mock.js'
 
 const listRef = ref(null)
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '提现单号 / 手机号' },
+  { key: 'kwWithdrawNo', label: '提现单号', placeholder: '请输入提现单号' },
+  { key: 'kwPhone', label: '手机号', placeholder: '请输入手机号' },
   { key: 'status', label: '提现状态', type: 'select', options: ['处理中', '成功', '失败'].map((value) => ({ label: value, value })) },
   { key: 'applyAt', label: '申请时间', type: 'dateRange', width: 320 },
 ]
@@ -106,10 +107,12 @@ function inDateRange(value, range) {
 async function request(params) {
   const { page = 1, pageSize = 10, ...filters } = params
   const result = await mock.query('withdrawOrders', { page: 1, pageSize: 10000, sorter: { field: 'applyAt', order: 'desc' } })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwWithdrawNo = String(filters.kwWithdrawNo || '').trim().toLowerCase()
+  const kwPhone = String(filters.kwPhone || '').trim().toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.status && row.status !== filters.status) return false
-    if (keyword && !`${row.id} ${row.phone}`.toLowerCase().includes(keyword)) return false
+    if (kwWithdrawNo && !String(row.id ?? '').toLowerCase().includes(kwWithdrawNo)) return false
+    if (kwPhone && !String(row.phone ?? '').toLowerCase().includes(kwPhone)) return false
     if (!inDateRange(row.applyAt, filters.applyAt)) return false
     return true
   })

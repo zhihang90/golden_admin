@@ -117,7 +117,9 @@ const activeTab = ref(initialStatus || '全部')
 let latestFilters = initialStatus ? { status: initialStatus } : {}
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '会员编号 / 手机号' },
+  { key: 'kwMemberNo', label: '会员编号', placeholder: '请输入会员编号' },
+  { key: 'kwPhone', label: '手机号', placeholder: '请输入手机号' },
+  { key: 'kwName', label: '姓名', placeholder: '请输入姓名' },
   { key: 'status', label: '实名状态', type: 'select', options: statusTabs.slice(1).map((value) => ({ label: value, value })) },
   { key: 'submittedAt', label: '提交时间', type: 'dateRange', width: 330 },
 ]
@@ -149,10 +151,12 @@ async function request(params) {
     pageSize: 10000,
     sorter: { field: 'submittedAt', order: 'desc' },
   })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const lower = (v) => String(v ?? '').toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.status && row.status !== filters.status) return false
-    if (keyword && !`${row.id} ${row.memberId} ${row.phone} ${row.name}`.toLowerCase().includes(keyword)) return false
+    if (filters.kwMemberNo && !lower(row.memberId).includes(lower(filters.kwMemberNo))) return false
+    if (filters.kwPhone && !lower(row.phone).includes(lower(filters.kwPhone))) return false
+    if (filters.kwName && !lower(row.name).includes(lower(filters.kwName))) return false
     if (!inDateRange(row.submittedAt, filters.submittedAt)) return false
     return true
   })

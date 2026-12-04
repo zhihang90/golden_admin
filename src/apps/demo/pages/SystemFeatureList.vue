@@ -29,7 +29,9 @@ import { mock, paginateRows } from '../mock.js'
 
 const listRef = ref(null)
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '页面名称 / 路由路径 / 权限标识' },
+  { key: 'kwName', label: '页面名称', placeholder: '请输入页面名称' },
+  { key: 'kwPath', label: '路由路径', placeholder: '请输入路由路径' },
+  { key: 'kwPermission', label: '权限标识', placeholder: '请输入权限标识' },
   { key: 'status', label: '状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
 ]
 const columns = [
@@ -41,14 +43,16 @@ const columns = [
 ]
 
 async function request(params) {
-  const { page = 1, pageSize = 20, ...filters } = params
+  const { page = 1, pageSize = 20, kwName = '', kwPath = '', kwPermission = '', ...filters } = params
   const result = await mock.query('menus', { page: 1, pageSize: 10000, sorter: { field: 'sort', order: 'asc' } })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const lower = (v) => String(v ?? '').toLowerCase()
   const rows = result.list
     .filter((row) => row.type === '菜单')
     .filter((row) => {
       if (filters.status && row.status !== filters.status) return false
-      if (keyword && !`${row.name} ${row.path} ${row.permission}`.toLowerCase().includes(keyword)) return false
+      if (kwName && !lower(row.name).includes(lower(kwName))) return false
+      if (kwPath && !lower(row.path).includes(lower(kwPath))) return false
+      if (kwPermission && !lower(row.permission).includes(lower(kwPermission))) return false
       return true
     })
   return paginateRows(rows, page, pageSize)

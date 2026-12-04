@@ -157,7 +157,7 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { useAuth } from '../../../framework/permission/auth.js'
-import { mock } from '../mock.js'
+import { mock, paginateRows } from '../mock.js'
 
 const { hasPermission } = useAuth()
 const canEdit = computed(() => hasPermission('dict:edit'))
@@ -165,7 +165,9 @@ const canEdit = computed(() => hasPermission('dict:edit'))
 const listRef = ref(null)
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '字典名称 / 编码 / 说明' },
+  { key: 'kwName', label: '字典名称', placeholder: '请输入字典名称' },
+  { key: 'kwCode', label: '编码', placeholder: '请输入字典编码' },
+  { key: 'kwDesc', label: '说明', placeholder: '请输入字典说明' },
   {
     key: 'status',
     label: '状态',
@@ -187,7 +189,17 @@ const columns = [
   { key: 'actions', label: '操作', width: 210, align: 'right' },
 ]
 
-const request = (params) => mock.query('dictionaries', params)
+async function request(params) {
+  const { page = 1, pageSize = 10, kwName = '', kwCode = '', kwDesc = '', ...rest } = params
+  const result = await mock.query('dictionaries', { page: 1, pageSize: 10000, ...rest })
+  const lower = (v) => String(v ?? '').toLowerCase()
+  const rows = result.list.filter((row) =>
+    (!kwName || lower(row.name).includes(lower(kwName))) &&
+    (!kwCode || lower(row.code).includes(lower(kwCode))) &&
+    (!kwDesc || lower(row.remark).includes(lower(kwDesc)))
+  )
+  return paginateRows(rows, page, pageSize)
+}
 
 const formVisible = ref(false)
 const formMode = ref('create')

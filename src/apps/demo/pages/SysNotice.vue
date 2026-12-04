@@ -209,7 +209,7 @@ import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
-import { mock } from '../mock.js'
+import { mock, paginateRows } from '../mock.js'
 
 const TYPE_OPTIONS = ['系统通知', '活动公告', '风控提醒']
 const CHANNEL_OPTIONS = ['站内信', '短信', '小程序订阅消息', '邮件']
@@ -219,7 +219,9 @@ const STATUS_OPTIONS = ['已发送', '定时发送', '草稿', '已撤回']
 const listRef = ref(null)
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '通知标题 / 内容 / 编号' },
+  { key: 'kwTitle', label: '标题', placeholder: '请输入通知标题' },
+  { key: 'kwContent', label: '内容', placeholder: '请输入通知内容' },
+  { key: 'kwNoticeNo', label: '编号', placeholder: '请输入通知编号' },
   { key: 'type', label: '类型', type: 'select', options: TYPE_OPTIONS.map((value) => ({ label: value, value })) },
   { key: 'channel', label: '渠道', type: 'select', options: CHANNEL_OPTIONS.map((value) => ({ label: value, value })) },
   { key: 'status', label: '状态', type: 'select', options: STATUS_OPTIONS.map((value) => ({ label: value, value })) },
@@ -236,7 +238,17 @@ const columns = [
   { key: 'actions', label: '操作', width: 220, align: 'right' },
 ]
 
-const request = (params) => mock.query('notices', params)
+async function request(params) {
+  const { page = 1, pageSize = 10, kwTitle = '', kwContent = '', kwNoticeNo = '', ...rest } = params
+  const result = await mock.query('notices', { page: 1, pageSize: 10000, ...rest })
+  const lower = (v) => String(v ?? '').toLowerCase()
+  const rows = result.list.filter((row) =>
+    (!kwTitle || lower(row.title).includes(lower(kwTitle))) &&
+    (!kwContent || lower(row.content).includes(lower(kwContent))) &&
+    (!kwNoticeNo || lower(row.id).includes(lower(kwNoticeNo)))
+  )
+  return paginateRows(rows, page, pageSize)
+}
 
 const viewVisible = ref(false)
 const viewTarget = ref(null)

@@ -49,11 +49,13 @@ import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
-import { mock } from '../mock.js'
+import { mock, paginateRows } from '../mock.js'
 
 const listRef = ref(null)
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '分类名称 / 编码 / 说明' },
+  { key: 'kwName', label: '分类名称', placeholder: '请输入分类名称' },
+  { key: 'kwCode', label: '分类编码', placeholder: '请输入分类编码' },
+  { key: 'kwDesc', label: '说明', placeholder: '请输入说明关键词' },
   { key: 'status', label: '状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
 ]
 const columns = [
@@ -67,11 +69,19 @@ const columns = [
 ]
 
 async function request(params) {
+  const { page = 1, pageSize = 10, kwName = '', kwCode = '', kwDesc = '', ...filters } = params
   const [result, productResult] = await Promise.all([
-    mock.query('productCategories', { ...params, sorter: { field: 'sort', order: 'asc' } }),
+    mock.query('productCategories', { ...filters, page: 1, pageSize: 10000, sorter: { field: 'sort', order: 'asc' } }),
     mock.query('products', { page: 1, pageSize: 1000 }),
   ])
-  return { ...result, list: result.list.map((item) => ({ ...item, productCount: productResult.list.filter((product) => product.category === item.code).length })) }
+  const lower = (value) => String(value ?? '').toLowerCase()
+  const rows = result.list.filter((item) =>
+    (!kwName || lower(item.name).includes(lower(kwName))) &&
+    (!kwCode || lower(item.code).includes(lower(kwCode))) &&
+    (!kwDesc || lower(item.description).includes(lower(kwDesc)))
+  )
+  const paged = paginateRows(rows, page, pageSize)
+  return { ...paged, list: paged.list.map((item) => ({ ...item, productCount: productResult.list.filter((product) => product.category === item.code).length })) }
 }
 
 const formVisible = ref(false)

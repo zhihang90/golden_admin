@@ -178,7 +178,9 @@ const counts = reactive({ 全部: 0, 冻结中: 0, 已解冻: 0 })
 const summary = reactive({ frozen: 0, high: 0, unfrozen: 0 })
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '会员 / 手机号 / 冻结原因' },
+  { key: 'kwMember', label: '会员', placeholder: '请输入会员姓名或编号' },
+  { key: 'kwPhone', label: '手机号', placeholder: '请输入手机号' },
+  { key: 'kwReason', label: '冻结原因', placeholder: '请输入冻结原因' },
   { key: 'source', label: '冻结来源', type: 'select', options: sources.map((value) => ({ label: value, value })) },
   { key: 'riskLevel', label: '风险等级', type: 'select', options: ['高', '中', '低'].map((value) => ({ label: value, value })) },
   { key: 'frozenAt', label: '冻结时间', type: 'dateRange', width: 320 },
@@ -223,13 +225,17 @@ async function request(params) {
   summary.high = result.list.filter((row) => row.status === '冻结中' && row.riskLevel === '高').length
   summary.unfrozen = counts.已解冻
 
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwMember = String(filters.kwMember || '').trim().toLowerCase()
+  const kwPhone = String(filters.kwPhone || '').trim().toLowerCase()
+  const kwReason = String(filters.kwReason || '').trim().toLowerCase()
   const rows = result.list
     .filter((row) => {
       if (activeTab.value !== '全部' && row.status !== activeTab.value) return false
       if (filters.source && row.source !== filters.source) return false
       if (filters.riskLevel && row.riskLevel !== filters.riskLevel) return false
-      if (keyword && !`${row.memberName} ${row.phone} ${row.reason} ${row.memberId}`.toLowerCase().includes(keyword)) return false
+      if (kwMember && !`${row.memberName ?? ''} ${row.memberId ?? ''}`.toLowerCase().includes(kwMember)) return false
+      if (kwPhone && !String(row.phone ?? '').toLowerCase().includes(kwPhone)) return false
+      if (kwReason && !String(row.reason ?? '').toLowerCase().includes(kwReason)) return false
       if (!inDateRange(row.frozenAt, filters.frozenAt)) return false
       return true
     })

@@ -57,7 +57,9 @@ import { mock, paginateRows } from '../mock.js'
 const listRef = ref(null)
 const stores = ['上海南京东路旗舰店', '北京国贸商城店', '深圳福田中心店', '杭州武林银泰店', '成都春熙路店', '南京新街口店']
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '核销单号 / 订单号 / 企业' },
+  { key: 'kwVerifyNo', label: '核销单号', placeholder: '请输入核销单号' },
+  { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
+  { key: 'kwEnterprise', label: '企业名称', placeholder: '请输入企业名称' },
   { key: 'store', label: '门店', type: 'select', options: stores.map((value) => ({ label: value, value })) },
   { key: 'status', label: '核销状态', type: 'select', options: [{ label: '正常', value: '正常' }, { label: '误核销', value: '误核销' }] },
   { key: 'verifiedAt', label: '核销时间', type: 'dateRange', width: 320 },
@@ -82,11 +84,15 @@ function inDateRange(value, range) {
 async function request(params) {
   const { page = 1, pageSize = 10, ...filters } = params
   const result = await mock.query('enterpriseVerifications', { page: 1, pageSize: 10000, sorter: { field: 'verifiedAt', order: 'desc' } })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwVerifyNo = String(filters.kwVerifyNo || '').trim().toLowerCase()
+  const kwOrderNo = String(filters.kwOrderNo || '').trim().toLowerCase()
+  const kwEnterprise = String(filters.kwEnterprise || '').trim().toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.store && row.store !== filters.store) return false
     if (filters.status && row.status !== filters.status) return false
-    if (keyword && !`${row.id} ${row.orderId} ${row.enterpriseName}`.toLowerCase().includes(keyword)) return false
+    if (kwVerifyNo && !String(row.id ?? '').toLowerCase().includes(kwVerifyNo)) return false
+    if (kwOrderNo && !String(row.orderId ?? '').toLowerCase().includes(kwOrderNo)) return false
+    if (kwEnterprise && !String(row.enterpriseName ?? '').toLowerCase().includes(kwEnterprise)) return false
     if (!inDateRange(row.verifiedAt, filters.verifiedAt)) return false
     return true
   })

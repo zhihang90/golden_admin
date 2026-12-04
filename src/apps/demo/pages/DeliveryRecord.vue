@@ -100,7 +100,9 @@ const carriers = ['顺丰速运', '京东物流', '中国邮政']
 const statuses = ['运输中', '派送中', '已签收', '异常']
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '运单号 / 订单号 / 手机号' },
+  { key: 'kwTrackingNo', label: '运单号', placeholder: '请输入运单号' },
+  { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
+  { key: 'kwPhone', label: '手机号', placeholder: '请输入手机号' },
   { key: 'carrier', label: '承运商', type: 'select', options: carriers.map((value) => ({ label: value, value })) },
   { key: 'status', label: '物流状态', type: 'select', options: statuses.map((value) => ({ label: value, value })) },
   { key: 'shippedAt', label: '发货时间', type: 'dateRange', width: 320 },
@@ -133,11 +135,15 @@ async function request(params) {
     pageSize: 10000,
     sorter: { field: 'shippedAt', order: 'desc' },
   })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwTrackingNo = String(filters.kwTrackingNo || '').trim().toLowerCase()
+  const kwOrderNo = String(filters.kwOrderNo || '').trim().toLowerCase()
+  const kwPhone = String(filters.kwPhone || '').trim().toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.carrier && row.carrier !== filters.carrier) return false
     if (filters.status && row.status !== filters.status) return false
-    if (keyword && !`${row.trackingNo} ${row.orderId} ${row.phone}`.toLowerCase().includes(keyword)) return false
+    if (kwTrackingNo && !String(row.trackingNo ?? '').toLowerCase().includes(kwTrackingNo)) return false
+    if (kwOrderNo && !String(row.orderId ?? '').toLowerCase().includes(kwOrderNo)) return false
+    if (kwPhone && !String(row.phone ?? '').toLowerCase().includes(kwPhone)) return false
     if (!inDateRange(row.shippedAt, filters.shippedAt)) return false
     return true
   })

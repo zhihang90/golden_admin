@@ -153,7 +153,8 @@ const activeTab = ref('全部')
 let latestFilters = {}
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '企业名称 / 信用代码' },
+  { key: 'kwEnterprise', label: '企业名称', placeholder: '请输入企业名称' },
+  { key: 'kwCreditCode', label: '信用代码', placeholder: '请输入统一社会信用代码' },
   { key: 'status', label: '认证状态', type: 'select', options: statusTabs.slice(1).map((value) => ({ label: value, value })) },
 ]
 const columns = [
@@ -196,10 +197,11 @@ async function request(params) {
   const result = await mock.query('enterpriseVerifyRecords', { page: 1, pageSize: 10000, sorter: { field: 'submittedAt', order: 'desc' } })
   counts.全部 = result.list.length
   for (const status of statusTabs.slice(1)) counts[status] = result.list.filter((row) => row.status === status).length
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const lower = (v) => String(v ?? '').toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.status && row.status !== filters.status) return false
-    if (keyword && !`${row.enterpriseName} ${row.creditCode}`.toLowerCase().includes(keyword)) return false
+    if (filters.kwEnterprise && !lower(row.enterpriseName).includes(lower(filters.kwEnterprise))) return false
+    if (filters.kwCreditCode && !lower(row.creditCode).includes(lower(filters.kwCreditCode))) return false
     return true
   })
   return paginateRows(rows, page, pageSize)

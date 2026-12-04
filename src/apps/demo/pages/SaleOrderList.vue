@@ -166,7 +166,8 @@ const counts = reactive({})
 let latestFilters = {}
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '订单号 / 手机号' },
+  { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
+  { key: 'kwPhone', label: '手机号', placeholder: '请输入手机号' },
   { key: 'status', label: '订单状态', type: 'select', options: statusTabs.slice(1).map((value) => ({ label: value, value })) },
   { key: 'payMethod', label: '支付方式', type: 'select', options: ['微信支付', '支付宝', '银行转账'].map((value) => ({ label: value, value })) },
   { key: 'createdAt', label: '下单时间', type: 'dateRange', width: 330 },
@@ -203,12 +204,14 @@ async function request(params) {
     pageSize: 10000,
     sorter: { field: 'createdAt', order: 'desc' },
   })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwOrderNo = String(filters.kwOrderNo || '').trim().toLowerCase()
+  const kwPhone = String(filters.kwPhone || '').trim().toLowerCase()
   const rows = result.list.filter((row) => {
     if (activeTab.value !== '全部' && row.status !== activeTab.value) return false
     if (filters.status && row.status !== filters.status) return false
     if (filters.payMethod && row.payMethod !== filters.payMethod) return false
-    if (keyword && !`${row.id} ${row.phone}`.toLowerCase().includes(keyword)) return false
+    if (kwOrderNo && !String(row.id ?? '').toLowerCase().includes(kwOrderNo)) return false
+    if (kwPhone && !String(row.phone ?? '').toLowerCase().includes(kwPhone)) return false
     if (!inDateRange(row.createdAt, filters.createdAt)) return false
     if (filters.minAmount !== '' && filters.minAmount !== undefined && Number.isFinite(Number(filters.minAmount)) && Number(row.totalAmount) < Number(filters.minAmount)) return false
     if (filters.maxAmount !== '' && filters.maxAmount !== undefined && Number.isFinite(Number(filters.maxAmount)) && Number(row.totalAmount) > Number(filters.maxAmount)) return false

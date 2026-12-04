@@ -69,7 +69,7 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
-import { mock, summarizeProduct, roundMoney } from '../mock.js'
+import { mock, paginateRows, summarizeProduct, roundMoney } from '../mock.js'
 
 const rates = ref([])
 const historyRef = ref(null)
@@ -79,7 +79,9 @@ const period = ref('today')
 const periods = [{ key: 'today', label: '今日' }, { key: 'week', label: '近一周' }, { key: 'month', label: '近一月' }, { key: 'year', label: '近一年' }]
 const chartPoints = ref([])
 const historyFields = [
-  { key: 'keyword', label: '关键词', placeholder: '流水号 / 来源 / 调价原因' },
+  { key: 'kwFlowNo', label: '流水号', placeholder: '请输入流水号' },
+  { key: 'kwSource', label: '来源', placeholder: '请输入来源' },
+  { key: 'kwReason', label: '调价原因', placeholder: '请输入调价原因' },
   { key: 'changeType', label: '变更方式', type: 'select', options: [{ label: '自动拉取', value: '自动拉取' }, { label: '人工调价', value: '人工调价' }] },
   { key: 'createdAt', label: '变更时间', type: 'dateRange' },
 ]
@@ -92,7 +94,17 @@ const historyColumns = [
   { key: 'operator', label: '操作人', width: 100 },
   { key: 'createdAt', label: '变更时间', width: 150 },
 ]
-function historyRequest(params) { return mock.query('goldRateRecords', { ...params, sorter: { field: 'createdAt', order: 'desc' } }) }
+async function historyRequest(params) {
+  const { page = 1, pageSize = 10, kwFlowNo = '', kwSource = '', kwReason = '', ...filters } = params
+  const result = await mock.query('goldRateRecords', { page: 1, pageSize: 10000, ...filters, sorter: { field: 'createdAt', order: 'desc' } })
+  const lower = (value) => String(value ?? '').toLowerCase()
+  const rows = result.list.filter((row) =>
+    (!kwFlowNo || lower(row.id).includes(lower(kwFlowNo))) &&
+    (!kwSource || lower(row.source).includes(lower(kwSource))) &&
+    (!kwReason || lower(row.reason).includes(lower(kwReason)))
+  )
+  return paginateRows(rows, page, pageSize)
+}
 async function loadRates() {
   const [rateResult, productResult] = await Promise.all([mock.query('goldRates', { page: 1, pageSize: 10 }), mock.query('products', { pricingMethod: '按金价联动', page: 1, pageSize: 1000 })])
   rates.value = rateResult.list

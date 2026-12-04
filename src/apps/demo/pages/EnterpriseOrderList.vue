@@ -83,7 +83,8 @@ import { mock, paginateRows } from '../mock.js'
 const router = useRouter()
 const listRef = ref(null)
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '订单号 / 企业名称' },
+  { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
+  { key: 'kwEnterprise', label: '企业名称', placeholder: '请输入企业名称' },
   { key: 'status', label: '订单状态', type: 'select', options: ['待支付', '待提货', '已提货', '已取消'].map((value) => ({ label: value, value })) },
   { key: 'createdAt', label: '下单时间', type: 'dateRange', width: 320 },
 ]
@@ -116,10 +117,12 @@ function inDateRange(value, range) {
 async function request(params) {
   const { page = 1, pageSize = 10, ...filters } = params
   const result = await mock.query('enterpriseOrders', { page: 1, pageSize: 10000, sorter: { field: 'createdAt', order: 'desc' } })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwOrderNo = String(filters.kwOrderNo || '').trim().toLowerCase()
+  const kwEnterprise = String(filters.kwEnterprise || '').trim().toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.status && row.status !== filters.status) return false
-    if (keyword && !`${row.id} ${row.enterpriseName}`.toLowerCase().includes(keyword)) return false
+    if (kwOrderNo && !String(row.id ?? '').toLowerCase().includes(kwOrderNo)) return false
+    if (kwEnterprise && !String(row.enterpriseName ?? '').toLowerCase().includes(kwEnterprise)) return false
     if (!inDateRange(row.createdAt, filters.createdAt)) return false
     return true
   })

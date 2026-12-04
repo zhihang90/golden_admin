@@ -123,7 +123,8 @@ const listRef = ref(null)
 const hitListRef = ref(null)
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '策略编号 / 名称' },
+  { key: 'kwStrategyNo', label: '策略编号', placeholder: '请输入策略编号' },
+  { key: 'kwStrategyName', label: '策略名称', placeholder: '请输入策略名称' },
   { key: 'direction', label: '提醒方向', type: 'select', options: [{ label: '涨破', value: '涨破' }, { label: '跌破', value: '跌破' }] },
   { key: 'status', label: '策略状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
 ]
@@ -141,7 +142,7 @@ const columns = [
 ]
 
 const hitFields = [
-  { key: 'keyword', label: '关键词', placeholder: '策略名称' },
+  { key: 'kwRecordStrategy', label: '策略名称', placeholder: '请输入策略名称' },
   { key: 'result', label: '推送结果', type: 'select', options: ['推送成功', '部分失败', '推送失败'].map((value) => ({ label: value, value })) },
 ]
 const hitColumns = [
@@ -157,25 +158,26 @@ const hitColumns = [
 ]
 
 async function request(params) {
-  const { page = 1, pageSize = 10, ...filters } = params
+  const { page = 1, pageSize = 10, kwStrategyNo = '', kwStrategyName = '', ...filters } = params
   const result = await mock.query('priceAlertStrategies', { page: 1, pageSize: 10000 })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const lower = (value) => String(value ?? '').toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.direction && row.direction !== filters.direction) return false
     if (filters.status && row.status !== filters.status) return false
-    if (keyword && !`${row.id} ${row.name}`.toLowerCase().includes(keyword)) return false
+    if (kwStrategyNo && !lower(row.id).includes(lower(kwStrategyNo))) return false
+    if (kwStrategyName && !lower(row.name).includes(lower(kwStrategyName))) return false
     return true
   })
   return paginateRows(rows, page, pageSize)
 }
 
 async function hitRequest(params) {
-  const { page = 1, pageSize = 10, ...filters } = params
+  const { page = 1, pageSize = 10, kwRecordStrategy = '', ...filters } = params
   const result = await mock.query('priceAlertHits', { page: 1, pageSize: 10000, sorter: { field: 'hitAt', order: 'desc' } })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const lower = (value) => String(value ?? '').toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.result && row.result !== filters.result) return false
-    if (keyword && !row.strategyName.toLowerCase().includes(keyword)) return false
+    if (kwRecordStrategy && !lower(row.strategyName).includes(lower(kwRecordStrategy))) return false
     return true
   })
   return paginateRows(rows, page, pageSize)

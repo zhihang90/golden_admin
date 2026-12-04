@@ -169,7 +169,9 @@ const counts = reactive({ 全部: 0, 待处理: 0, 已拦截: 0, 已放行: 0, �
 const summary = reactive({ pending: 0, highPending: 0, blocked: 0, frozen: 0 })
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '风控单号 / 单据号 / 会员' },
+  { key: 'kwRiskNo', label: '风控单号', placeholder: '请输入风控单号' },
+  { key: 'kwOrderNo', label: '单据号', placeholder: '请输入单据号' },
+  { key: 'kwMember', label: '会员', placeholder: '请输入会员姓名或编号' },
   { key: 'scene', label: '触发场景', type: 'select', options: ['下单', '充值', '提现', '登录'].map((value) => ({ label: value, value })) },
   { key: 'riskLevel', label: '风险等级', type: 'select', options: ['高', '中', '低'].map((value) => ({ label: value, value })) },
   { key: 'createdAt', label: '命中时间', type: 'dateRange', width: 320 },
@@ -206,13 +208,17 @@ async function request(params) {
   summary.blocked = counts.已拦截
   summary.frozen = counts.已冻结
 
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwRiskNo = String(filters.kwRiskNo || '').trim().toLowerCase()
+  const kwOrderNo = String(filters.kwOrderNo || '').trim().toLowerCase()
+  const kwMember = String(filters.kwMember || '').trim().toLowerCase()
   const rows = result.list
     .filter((row) => {
       if (activeTab.value !== '全部' && row.status !== activeTab.value) return false
       if (filters.scene && row.scene !== filters.scene) return false
       if (filters.riskLevel && row.riskLevel !== filters.riskLevel) return false
-      if (keyword && !`${row.id} ${row.sourceOrderId} ${row.memberName} ${row.memberId}`.toLowerCase().includes(keyword)) return false
+      if (kwRiskNo && !String(row.id ?? '').toLowerCase().includes(kwRiskNo)) return false
+      if (kwOrderNo && !String(row.sourceOrderId ?? '').toLowerCase().includes(kwOrderNo)) return false
+      if (kwMember && !`${row.memberName ?? ''} ${row.memberId ?? ''}`.toLowerCase().includes(kwMember)) return false
       if (!inDateRange(row.createdAt, filters.createdAt)) return false
       return true
     })

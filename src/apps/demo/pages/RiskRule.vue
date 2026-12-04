@@ -125,7 +125,9 @@ const counts = reactive({ 全部: 0, 启用: 0, 停用: 0 })
 const summary = reactive({ enabled: 0, hits: 0, high: 0 })
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '规则编号 / 名称 / 触发条件' },
+  { key: 'kwRuleNo', label: '规则编号', placeholder: '请输入规则编号' },
+  { key: 'kwRuleName', label: '规则名称', placeholder: '请输入规则名称' },
+  { key: 'kwCondition', label: '触发条件', placeholder: '请输入触发条件' },
   { key: 'scene', label: '触发场景', type: 'select', options: ruleScenes.map((value) => ({ label: value, value })) },
 ]
 const columns = [
@@ -149,12 +151,16 @@ async function request(params) {
   summary.hits = result.list.reduce((total, row) => total + Number(row.hitCount || 0), 0)
   summary.high = result.list.filter((row) => Number(row.priority) >= 90 && row.status === '启用').length
 
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwRuleNo = String(filters.kwRuleNo || '').trim().toLowerCase()
+  const kwRuleName = String(filters.kwRuleName || '').trim().toLowerCase()
+  const kwCondition = String(filters.kwCondition || '').trim().toLowerCase()
   const rows = result.list
     .filter((row) => {
       if (activeTab.value !== '全部' && row.status !== activeTab.value) return false
       if (filters.scene && row.scene !== filters.scene) return false
-      if (keyword && !`${row.id} ${row.name} ${row.condition}`.toLowerCase().includes(keyword)) return false
+      if (kwRuleNo && !String(row.id ?? '').toLowerCase().includes(kwRuleNo)) return false
+      if (kwRuleName && !String(row.name ?? '').toLowerCase().includes(kwRuleName)) return false
+      if (kwCondition && !String(row.condition ?? '').toLowerCase().includes(kwCondition)) return false
       return true
     })
     .sort((a, b) => Number(b.priority || 0) - Number(a.priority || 0) || String(b.updatedAt).localeCompare(String(a.updatedAt)))

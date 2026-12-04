@@ -43,7 +43,9 @@ import { mock, paginateRows, roundMoney } from '../mock.js'
 const listRef = ref(null)
 const summary = reactive({ income: 0, expense: 0 })
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '会员 / 手机号 / 关联单号' },
+  { key: 'kwMember', label: '会员', placeholder: '请输入会员姓名' },
+  { key: 'kwPhone', label: '手机号', placeholder: '请输入手机号' },
+  { key: 'kwBizNo', label: '关联单号', placeholder: '请输入关联单号' },
   { key: 'scene', label: '变动事项', type: 'select', options: ['充值', '提现', '购金支付', '售后退款'].map((value) => ({ label: value, value })) },
   { key: 'createdAt', label: '变动时间', type: 'dateRange', width: 320 },
 ]
@@ -65,10 +67,14 @@ function inDateRange(value, range) {
 async function request(params) {
   const { page = 1, pageSize = 10, ...filters } = params
   const result = await mock.query('fundFlows', { page: 1, pageSize: 10000, sorter: { field: 'createdAt', order: 'desc' } })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwMember = String(filters.kwMember || '').trim().toLowerCase()
+  const kwPhone = String(filters.kwPhone || '').trim().toLowerCase()
+  const kwBizNo = String(filters.kwBizNo || '').trim().toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.scene && row.scene !== filters.scene) return false
-    if (keyword && !`${row.memberName} ${row.phone} ${row.bizNo}`.toLowerCase().includes(keyword)) return false
+    if (kwMember && !String(row.memberName ?? '').toLowerCase().includes(kwMember)) return false
+    if (kwPhone && !String(row.phone ?? '').toLowerCase().includes(kwPhone)) return false
+    if (kwBizNo && !String(row.bizNo ?? '').toLowerCase().includes(kwBizNo)) return false
     if (!inDateRange(row.createdAt, filters.createdAt)) return false
     return true
   })

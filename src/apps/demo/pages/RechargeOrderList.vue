@@ -80,7 +80,8 @@ import { mock, paginateRows } from '../mock.js'
 const listRef = ref(null)
 const statuses = ['待付款', '确认中', '成功', '失败', '已关闭']
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '充值单号 / 手机号' },
+  { key: 'kwRechargeNo', label: '充值单号', placeholder: '请输入充值单号' },
+  { key: 'kwPhone', label: '手机号', placeholder: '请输入手机号' },
   { key: 'status', label: '充值状态', type: 'select', options: statuses.map((value) => ({ label: value, value })) },
   { key: 'createdAt', label: '创建时间', type: 'dateRange', width: 320 },
 ]
@@ -105,10 +106,12 @@ function inDateRange(value, range) {
 async function request(params) {
   const { page = 1, pageSize = 10, ...filters } = params
   const result = await mock.query('rechargeOrders', { page: 1, pageSize: 10000, sorter: { field: 'createdAt', order: 'desc' } })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwRechargeNo = String(filters.kwRechargeNo || '').trim().toLowerCase()
+  const kwPhone = String(filters.kwPhone || '').trim().toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.status && row.status !== filters.status) return false
-    if (keyword && !`${row.id} ${row.phone}`.toLowerCase().includes(keyword)) return false
+    if (kwRechargeNo && !String(row.id ?? '').toLowerCase().includes(kwRechargeNo)) return false
+    if (kwPhone && !String(row.phone ?? '').toLowerCase().includes(kwPhone)) return false
     if (!inDateRange(row.createdAt, filters.createdAt)) return false
     return true
   })

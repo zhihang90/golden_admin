@@ -128,7 +128,9 @@ const rules = ref([])
 const enabledCount = computed(() => rules.value.filter((rule) => rule.enabled).length)
 
 const logFields = [
-  { key: 'keyword', label: '关键词', placeholder: '会员 / 手机号 / 订单号' },
+  { key: 'kwMember', label: '会员', placeholder: '请输入会员名称' },
+  { key: 'kwPhone', label: '手机号', placeholder: '请输入手机号' },
+  { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
   { key: 'type', label: '变动类型', type: 'select', options: [{ label: '获得', value: '获得' }, { label: '消耗', value: '消耗' }] },
   { key: 'createdAt', label: '变动时间', type: 'dateRange', width: 320 },
 ]
@@ -158,16 +160,18 @@ async function loadRules() {
 }
 
 async function logRequest(params) {
-  const { page = 1, pageSize = 10, ...filters } = params
+  const { page = 1, pageSize = 10, kwMember = '', kwPhone = '', kwOrderNo = '', ...filters } = params
   const result = await mock.query('pointLogs', {
     page: 1,
     pageSize: 10000,
     sorter: { field: 'createdAt', order: 'desc' },
   })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const lower = (value) => String(value ?? '').toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.type && row.type !== filters.type) return false
-    if (keyword && !`${row.memberName} ${row.phone} ${row.orderId}`.toLowerCase().includes(keyword)) return false
+    if (kwMember && !lower(row.memberName).includes(lower(kwMember))) return false
+    if (kwPhone && !lower(row.phone).includes(lower(kwPhone))) return false
+    if (kwOrderNo && !lower(row.orderId).includes(lower(kwOrderNo))) return false
     if (!inDateRange(row.createdAt, filters.createdAt)) return false
     return true
   })

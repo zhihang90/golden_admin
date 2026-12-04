@@ -128,7 +128,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
-import { mock } from '../mock.js'
+import { mock, paginateRows } from '../mock.js'
 import { reloadMenus } from '../menu-data.js'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
@@ -140,7 +140,8 @@ const formParentOptions = computed(() =>
 )
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '菜单名称 / 权限标识' },
+  { key: 'kwName', label: '菜单名称', placeholder: '请输入菜单名称' },
+  { key: 'kwPermission', label: '权限标识', placeholder: '请输入权限标识' },
   {
     key: 'type',
     label: '类型',
@@ -173,7 +174,16 @@ const columns = [
   { key: 'actions', label: '操作', width: 220, align: 'right' },
 ]
 
-const request = (params) => mock.query('menus', params)
+async function request(params) {
+  const { page = 1, pageSize = 10, kwName = '', kwPermission = '', ...rest } = params
+  const result = await mock.query('menus', { page: 1, pageSize: 10000, ...rest })
+  const lower = (v) => String(v ?? '').toLowerCase()
+  const rows = result.list.filter((row) =>
+    (!kwName || lower(row.name).includes(lower(kwName))) &&
+    (!kwPermission || lower(row.permission).includes(lower(kwPermission)))
+  )
+  return paginateRows(rows, page, pageSize)
+}
 
 const formVisible = ref(false)
 const formMode = ref('create')

@@ -118,7 +118,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
-import { mock } from '../mock.js'
+import { mock, paginateRows } from '../mock.js'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 
@@ -127,7 +127,9 @@ const roleOptions = ref([])
 const deptOptions = ref([])
 
 const fields = computed(() => [
-  { key: 'keyword', label: '关键词', placeholder: '姓名 / 账号 / 手机号' },
+  { key: 'kwName', label: '姓名', placeholder: '请输入姓名' },
+  { key: 'kwAccount', label: '账号', placeholder: '请输入登录账号' },
+  { key: 'kwPhone', label: '手机号', placeholder: '请输入手机号' },
   {
     key: 'deptName',
     label: '所属部门',
@@ -156,7 +158,17 @@ const columns = [
   { key: 'actions', label: '操作', width: 180, align: 'right' },
 ]
 
-const request = (params) => mock.query('users', params)
+async function request(params) {
+  const { page = 1, pageSize = 10, kwName = '', kwAccount = '', kwPhone = '', ...rest } = params
+  const result = await mock.query('users', { page: 1, pageSize: 10000, ...rest })
+  const lower = (v) => String(v ?? '').toLowerCase()
+  const rows = result.list.filter((row) =>
+    (!kwName || lower(row.name).includes(lower(kwName))) &&
+    (!kwAccount || lower(row.account).includes(lower(kwAccount))) &&
+    (!kwPhone || lower(row.phone).includes(lower(kwPhone)))
+  )
+  return paginateRows(rows, page, pageSize)
+}
 
 const formVisible = ref(false)
 const formMode = ref('create')

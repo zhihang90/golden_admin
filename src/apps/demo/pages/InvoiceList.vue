@@ -85,7 +85,9 @@ import { mock, paginateRows } from '../mock.js'
 const router = useRouter()
 const listRef = ref(null)
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '发票编号 / 订单号 / 抬头' },
+  { key: 'kwInvoiceNo', label: '发票编号', placeholder: '请输入发票编号' },
+  { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
+  { key: 'kwTitle', label: '抬头', placeholder: '请输入抬头' },
   { key: 'status', label: '发票状态', type: 'select', options: ['开票中', '已开票', '已红冲'].map((value) => ({ label: value, value })) },
   { key: 'titleType', label: '抬头类型', type: 'select', options: [{ label: '个人', value: '个人' }, { label: '企业', value: '企业' }] },
   { key: 'appliedAt', label: '申请时间', type: 'dateRange', width: 320 },
@@ -109,11 +111,15 @@ function inDateRange(value, range) {
 async function request(params) {
   const { page = 1, pageSize = 10, ...filters } = params
   const result = await mock.query('invoices', { page: 1, pageSize: 10000, sorter: { field: 'appliedAt', order: 'desc' } })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwInvoiceNo = String(filters.kwInvoiceNo || '').trim().toLowerCase()
+  const kwOrderNo = String(filters.kwOrderNo || '').trim().toLowerCase()
+  const kwTitle = String(filters.kwTitle || '').trim().toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.status && row.status !== filters.status) return false
     if (filters.titleType && row.titleType !== filters.titleType) return false
-    if (keyword && !`${row.id} ${row.orderId} ${row.title}`.toLowerCase().includes(keyword)) return false
+    if (kwInvoiceNo && !String(row.id ?? '').toLowerCase().includes(kwInvoiceNo)) return false
+    if (kwOrderNo && !String(row.orderId ?? '').toLowerCase().includes(kwOrderNo)) return false
+    if (kwTitle && !String(row.title ?? '').toLowerCase().includes(kwTitle)) return false
     if (!inDateRange(row.appliedAt, filters.appliedAt)) return false
     return true
   })

@@ -160,7 +160,9 @@ const counts = reactive({ 全部: 0, 待处理: 0, 处理中: 0, 已退款: 0, �
 const summary = reactive({ count: 0, apply: 0, refunded: 0, pending: 0 })
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '退款单号 / 订单号 / 客户' },
+  { key: 'kwRefundNo', label: '退款单号', placeholder: '请输入退款单号' },
+  { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
+  { key: 'kwCustomer', label: '客户', placeholder: '请输入客户姓名或手机号' },
   { key: 'type', label: '退款类型', type: 'select', options: types.map((value) => ({ label: value, value })) },
   { key: 'channel', label: '原支付渠道', type: 'select', options: channels.map((value) => ({ label: value, value })) },
   { key: 'applyAt', label: '申请时间', type: 'dateRange', width: 320 },
@@ -188,13 +190,17 @@ function inDateRange(value, range) {
 async function request(params) {
   const { page = 1, pageSize = 10, ...filters } = params
   const result = await mock.query('refundFlows', { page: 1, pageSize: 10000 })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwRefundNo = String(filters.kwRefundNo || '').trim().toLowerCase()
+  const kwOrderNo = String(filters.kwOrderNo || '').trim().toLowerCase()
+  const kwCustomer = String(filters.kwCustomer || '').trim().toLowerCase()
   const rows = result.list
     .filter((row) => {
       if (activeTab.value !== '全部' && row.status !== activeTab.value) return false
       if (filters.type && row.type !== filters.type) return false
       if (filters.channel && row.channel !== filters.channel) return false
-      if (keyword && !`${row.id} ${row.orderId} ${row.userName} ${row.phone}`.toLowerCase().includes(keyword)) return false
+      if (kwRefundNo && !String(row.id ?? '').toLowerCase().includes(kwRefundNo)) return false
+      if (kwOrderNo && !String(row.orderId ?? '').toLowerCase().includes(kwOrderNo)) return false
+      if (kwCustomer && !`${row.userName ?? ''} ${row.phone ?? ''}`.toLowerCase().includes(kwCustomer)) return false
       if (!inDateRange(row.applyAt, filters.applyAt)) return false
       return true
     })

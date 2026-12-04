@@ -206,7 +206,7 @@ const RichTextEditor = defineAsyncComponent(() => import('../../../framework/com
 import { formatDate, formatDateTime } from '../../../framework/utils/datetime.js'
 import { isEmptyHtml, toHtml } from '../../../framework/utils/richText.js'
 import { showToast } from '../../../framework/utils/toast.js'
-import { mock } from '../mock.js'
+import { mock, paginateRows } from '../mock.js'
 
 const TYPE_OPTIONS = ['用户协议', '隐私政策', '业务规则']
 const PLATFORM_OPTIONS = ['用户端小程序', '管理端', '全平台']
@@ -215,7 +215,9 @@ const STATUS_OPTIONS = ['已发布', '草稿', '已下线']
 const listRef = ref(null)
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '协议名称 / 编码 / 版本' },
+  { key: 'kwName', label: '协议名称', placeholder: '请输入协议名称' },
+  { key: 'kwCode', label: '编码', placeholder: '请输入协议编码' },
+  { key: 'kwVersion', label: '版本', placeholder: '请输入版本号' },
   { key: 'type', label: '类型', type: 'select', options: TYPE_OPTIONS.map((value) => ({ label: value, value })) },
   { key: 'platform', label: '适用端', type: 'select', options: PLATFORM_OPTIONS.map((value) => ({ label: value, value })) },
   { key: 'status', label: '状态', type: 'select', options: STATUS_OPTIONS.map((value) => ({ label: value, value })) },
@@ -232,7 +234,17 @@ const columns = [
   { key: 'actions', label: '操作', width: 260, align: 'right' },
 ]
 
-const request = (params) => mock.query('agreements', params)
+async function request(params) {
+  const { page = 1, pageSize = 10, kwName = '', kwCode = '', kwVersion = '', ...rest } = params
+  const result = await mock.query('agreements', { page: 1, pageSize: 10000, ...rest })
+  const lower = (v) => String(v ?? '').toLowerCase()
+  const rows = result.list.filter((row) =>
+    (!kwName || lower(row.name).includes(lower(kwName))) &&
+    (!kwCode || lower(row.code).includes(lower(kwCode))) &&
+    (!kwVersion || lower(row.version).includes(lower(kwVersion)))
+  )
+  return paginateRows(rows, page, pageSize)
+}
 
 const viewVisible = ref(false)
 const viewTarget = ref(null)

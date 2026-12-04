@@ -144,7 +144,8 @@ const activeTab = ref('全部')
 const counts = reactive({ 全部: 0, 进行中: 0, 未开始: 0, 已结束: 0, 已停用: 0 })
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '券名称 / 编号' },
+  { key: 'kwName', label: '券名称', placeholder: '请输入券名称' },
+  { key: 'kwCouponNo', label: '券编号', placeholder: '请输入券编号' },
   { key: 'type', label: '券类型', type: 'select', options: couponTypes.map((value) => ({ label: value, value })) },
   { key: 'scope', label: '适用范围', type: 'select', options: scopes.map((value) => ({ label: value, value })) },
   { key: 'startAt', label: '开始时间', type: 'dateRange', width: 320 },
@@ -185,18 +186,19 @@ function inDateRange(value, range) {
 }
 
 async function request(params) {
-  const { page = 1, pageSize = 10, ...filters } = params
+  const { page = 1, pageSize = 10, kwName = '', kwCouponNo = '', ...filters } = params
   const result = await mock.query('coupons', {
     page: 1,
     pageSize: 10000,
     sorter: { field: 'createdAt', order: 'desc' },
   })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const lower = (value) => String(value ?? '').toLowerCase()
   const rows = result.list.filter((row) => {
     if (activeTab.value !== '全部' && row.status !== activeTab.value) return false
     if (filters.type && row.type !== filters.type) return false
     if (filters.scope && row.scope !== filters.scope) return false
-    if (keyword && !`${row.name} ${row.id}`.toLowerCase().includes(keyword)) return false
+    if (kwName && !lower(row.name).includes(lower(kwName))) return false
+    if (kwCouponNo && !lower(row.id).includes(lower(kwCouponNo))) return false
     if (!inDateRange(row.startAt, filters.startAt)) return false
     return true
   })

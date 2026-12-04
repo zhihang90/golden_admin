@@ -51,14 +51,16 @@ import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
-import { mock, summarizeProduct } from '../mock.js'
+import { mock, paginateRows, summarizeProduct } from '../mock.js'
 
 const listRef = ref(null)
 const recordRef = ref(null)
 const activeTab = ref('stock')
 const summary = reactive({ total: 0, stock: 0, low: 0, zero: 0 })
 const stockFields = [
-  { key: 'keyword', label: '关键词', placeholder: '商品名称 / ID / 规格 ID' },
+  { key: 'kwName', label: '商品名称', placeholder: '请输入商品名称' },
+  { key: 'kwProductNo', label: '商品编号', placeholder: '请输入商品编号' },
+  { key: 'kwSkuNo', label: '规格编号', placeholder: '请输入规格编号' },
   { key: 'category', label: '商品分类', type: 'select', options: [{ label: '金条', value: 'bar' }, { label: '生肖金条', value: 'zodiac' }, { label: '金币', value: 'coin' }] },
   { key: 'status', label: '规格状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
 ]
@@ -73,7 +75,10 @@ const stockColumns = [
   { key: 'actions', label: '操作', width: 110, align: 'right' },
 ]
 const recordFields = [
-  { key: 'keyword', label: '关键词', placeholder: '商品 / 规格 / 流水号 / 原因' },
+  { key: 'kwName2', label: '商品', placeholder: '请输入商品名称' },
+  { key: 'kwSkuNo2', label: '规格编号', placeholder: '请输入规格编号' },
+  { key: 'kwFlowNo', label: '流水号', placeholder: '请输入流水号' },
+  { key: 'kwReason', label: '原因', placeholder: '请输入原因关键词' },
   { key: 'changeType', label: '变动类型', type: 'select', options: ['采购入库', '人工出库', '盘点调整', '销售出库', '取消回补'].map((value) => ({ label: value, value })) },
   { key: 'createdAt', label: '调整时间', type: 'dateRange' },
 ]
@@ -94,10 +99,29 @@ function stockType(row) { return stockStatus(row) === '售罄' ? 'danger' : stoc
 function stockClass(row) { return Number(row.stock) === 0 ? 'text-red' : Number(row.stock) <= Number(row.threshold) ? 'text-orange' : '' }
 
 async function stockRequest(params) {
-  const result = await mock.query('productVariants', params)
-  return { ...result, list: result.list.map((item) => ({ ...item, stockStatus: stockStatus(item) })) }
+  const { page = 1, pageSize = 10, kwName = '', kwProductNo = '', kwSkuNo = '', ...filters } = params
+  const result = await mock.query('productVariants', { page: 1, pageSize: 10000, ...filters })
+  const lower = (value) => String(value ?? '').toLowerCase()
+  const rows = result.list.filter((item) =>
+    (!kwName || lower(item.productName).includes(lower(kwName))) &&
+    (!kwProductNo || lower(item.productId).includes(lower(kwProductNo))) &&
+    (!kwSkuNo || lower(item.id).includes(lower(kwSkuNo)))
+  )
+  const paged = paginateRows(rows, page, pageSize)
+  return { ...paged, list: paged.list.map((item) => ({ ...item, stockStatus: stockStatus(item) })) }
 }
-function recordRequest(params) { return mock.query('stockRecords', { ...params, sorter: { field: 'createdAt', order: 'desc' } }) }
+async function recordRequest(params) {
+  const { page = 1, pageSize = 10, kwName2 = '', kwSkuNo2 = '', kwFlowNo = '', kwReason = '', ...filters } = params
+  const result = await mock.query('stockRecords', { page: 1, pageSize: 10000, ...filters, sorter: { field: 'createdAt', order: 'desc' } })
+  const lower = (value) => String(value ?? '').toLowerCase()
+  const rows = result.list.filter((row) =>
+    (!kwName2 || lower(row.productName).includes(lower(kwName2))) &&
+    (!kwSkuNo2 || lower(row.variantLabel).includes(lower(kwSkuNo2))) &&
+    (!kwFlowNo || lower(row.id).includes(lower(kwFlowNo))) &&
+    (!kwReason || lower(row.reason).includes(lower(kwReason)))
+  )
+  return paginateRows(rows, page, pageSize)
+}
 
 async function loadSummary() {
   const result = await mock.query('productVariants', { page: 1, pageSize: 1000 })

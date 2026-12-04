@@ -139,7 +139,9 @@ const payMethods = ['微信支付', '支付宝', '银行转账']
 const listRef = ref(null)
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '订单号 / 手机号 / 收货人' },
+  { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
+  { key: 'kwPhone', label: '手机号', placeholder: '请输入手机号' },
+  { key: 'kwReceiver', label: '收货人', placeholder: '请输入收货人' },
   { key: 'payMethod', label: '支付方式', type: 'select', options: payMethods.map((value) => ({ label: value, value })) },
   { key: 'createdAt', label: '下单时间', type: 'dateRange', width: 320 },
   { key: 'abnormal', label: '异常订单', type: 'select', options: [{ label: '仅看异常订单', value: '1' }] },
@@ -177,11 +179,15 @@ async function request(params) {
     status: '待发货',
     sorter: { field: 'createdAt', order: 'asc' },
   })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwOrderNo = String(filters.kwOrderNo || '').trim().toLowerCase()
+  const kwPhone = String(filters.kwPhone || '').trim().toLowerCase()
+  const kwReceiver = String(filters.kwReceiver || '').trim().toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.payMethod && row.payMethod !== filters.payMethod) return false
     if (filters.abnormal === '1' && !row.abnormal) return false
-    if (keyword && !`${row.id} ${row.phone} ${row.receiver}`.toLowerCase().includes(keyword)) return false
+    if (kwOrderNo && !String(row.id ?? '').toLowerCase().includes(kwOrderNo)) return false
+    if (kwPhone && !String(row.phone ?? '').toLowerCase().includes(kwPhone)) return false
+    if (kwReceiver && !String(row.receiver ?? '').toLowerCase().includes(kwReceiver)) return false
     if (!inDateRange(row.createdAt, filters.createdAt)) return false
     return true
   })

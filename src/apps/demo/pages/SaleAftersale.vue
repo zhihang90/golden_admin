@@ -183,7 +183,9 @@ const counts = reactive({})
 let latestFilters = initialStatus ? { status: initialStatus } : {}
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '售后单号 / 订单号 / 手机号' },
+  { key: 'kwAftersaleNo', label: '售后单号', placeholder: '请输入售后单号' },
+  { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
+  { key: 'kwPhone', label: '手机号', placeholder: '请输入手机号' },
   { key: 'type', label: '售后类型', type: 'select', options: ['仅退款', '退货退款'].map((value) => ({ label: value, value })) },
   { key: 'status', label: '售后状态', type: 'select', options: statusTabs.slice(1).map((value) => ({ label: value, value })) },
   { key: 'appliedAt', label: '申请时间', type: 'dateRange', width: 330 },
@@ -219,13 +221,17 @@ async function request(params) {
     pageSize: 10000,
     sorter: { field: 'appliedAt', order: 'desc' },
   })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwAftersaleNo = String(filters.kwAftersaleNo || '').trim().toLowerCase()
+  const kwOrderNo = String(filters.kwOrderNo || '').trim().toLowerCase()
+  const kwPhone = String(filters.kwPhone || '').trim().toLowerCase()
   const rows = result.list.filter((row) => {
     if (linkedOrderId.value && row.orderId !== linkedOrderId.value) return false
     if (activeTab.value !== '全部' && row.status !== activeTab.value) return false
     if (filters.status && row.status !== filters.status) return false
     if (filters.type && row.type !== filters.type) return false
-    if (keyword && !`${row.id} ${row.orderId} ${row.phone}`.toLowerCase().includes(keyword)) return false
+    if (kwAftersaleNo && !String(row.id ?? '').toLowerCase().includes(kwAftersaleNo)) return false
+    if (kwOrderNo && !String(row.orderId ?? '').toLowerCase().includes(kwOrderNo)) return false
+    if (kwPhone && !String(row.phone ?? '').toLowerCase().includes(kwPhone)) return false
     if (!inDateRange(row.appliedAt, filters.appliedAt)) return false
     return true
   })

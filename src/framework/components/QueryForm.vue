@@ -1,7 +1,7 @@
 <template>
   <div class="query-card">
     <div class="query-form">
-      <div v-for="field in visibleFields" :key="field.key" class="qf-item" :style="{ width: fieldWidth(field) }">
+      <div v-for="field in visibleFields" :key="field.key" class="qf-item">
         <label class="qf-label">{{ field.label }}</label>
         <div class="qf-control">
           <select
@@ -79,7 +79,7 @@ import { computed, reactive, ref, watch } from 'vue'
 
 const props = defineProps({
   fields: { type: Array, default: () => [] },
-  primaryCount: { type: Number, default: 3 },
+  primaryCount: { type: Number, default: 5 },
   loading: { type: Boolean, default: false },
   collapsible: { type: Boolean, default: true },
 })
@@ -107,10 +107,6 @@ watch(() => props.fields, syncModel, { immediate: true, deep: true })
 const visibleFields = computed(() =>
   expanded.value ? props.fields : props.fields.slice(0, props.primaryCount)
 )
-
-function fieldWidth(field) {
-  return `${field.width || 240}px`
-}
 
 function getValues() {
   const values = {}
@@ -156,18 +152,19 @@ defineExpose({ getValues, setValues, reset })
   box-shadow: var(--shadow-sm);
 }
 .query-form {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
   align-items: center;
-  gap: var(--space-md) var(--space-lg);
+  gap: var(--space-md) var(--space-md);
 }
 .qf-item {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
+  min-width: 0;
 }
 .qf-label {
-  flex: 0 0 68px;
+  flex: 0 0 60px;
   font-size: var(--fs-13);
   color: var(--text-secondary);
   white-space: nowrap;
@@ -182,6 +179,10 @@ defineExpose({ getValues, setValues, reset })
   align-items: center;
   gap: 4px;
 }
+.qf-range .form-control {
+  flex: 1;
+  min-width: 0;
+}
 .range-sep {
   color: var(--text-muted);
   font-size: var(--fs-12);
@@ -190,11 +191,19 @@ defineExpose({ getValues, setValues, reset })
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  margin-left: auto;
+  justify-self: end;
+  white-space: nowrap;
 }
 .query-more {
   margin-top: var(--space-md);
   padding-top: var(--space-md);
   border-top: 1px dashed var(--border-light);
+}
+@media (max-width: 1280px) {
+  .query-form { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+}
+@media (max-width: 900px) {
+  .query-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qf-actions { grid-column: 1 / -1; justify-self: end; }
 }
 </style>

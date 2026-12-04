@@ -86,7 +86,9 @@ import { mock, paginateRows } from '../mock.js'
 
 const listRef = ref(null)
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '异常单号 / 订单号 / 支付单号' },
+  { key: 'kwAbnormalNo', label: '异常单号', placeholder: '请输入异常单号' },
+  { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
+  { key: 'kwPayNo', label: '支付单号', placeholder: '请输入支付单号' },
   { key: 'type', label: '异常类型', type: 'select', options: ['超时后到账', '多笔支付成功', '重复支付', '状态不一致'].map((value) => ({ label: value, value })) },
   { key: 'status', label: '处理状态', type: 'select', options: [{ label: '待处理', value: '待处理' }, { label: '已处理', value: '已处理' }] },
 ]
@@ -104,11 +106,15 @@ const columns = [
 async function request(params) {
   const { page = 1, pageSize = 10, ...filters } = params
   const result = await mock.query('abnormalOrders', { page: 1, pageSize: 10000, sorter: { field: 'createdAt', order: 'desc' } })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwAbnormalNo = String(filters.kwAbnormalNo || '').trim().toLowerCase()
+  const kwOrderNo = String(filters.kwOrderNo || '').trim().toLowerCase()
+  const kwPayNo = String(filters.kwPayNo || '').trim().toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.type && row.type !== filters.type) return false
     if (filters.status && row.status !== filters.status) return false
-    if (keyword && !`${row.id} ${row.orderId} ${row.payNo}`.toLowerCase().includes(keyword)) return false
+    if (kwAbnormalNo && !String(row.id ?? '').toLowerCase().includes(kwAbnormalNo)) return false
+    if (kwOrderNo && !String(row.orderId ?? '').toLowerCase().includes(kwOrderNo)) return false
+    if (kwPayNo && !String(row.payNo ?? '').toLowerCase().includes(kwPayNo)) return false
     return true
   })
   return paginateRows(rows, page, pageSize)

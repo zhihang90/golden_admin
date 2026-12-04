@@ -52,7 +52,9 @@ import { mock, paginateRows } from '../mock.js'
 
 const listRef = ref(null)
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '订单号 / 企业 / 核销人' },
+  { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
+  { key: 'kwEnterprise', label: '企业名称', placeholder: '请输入企业名称' },
+  { key: 'kwOperator', label: '核销人', placeholder: '请输入核销人' },
   { key: 'status', label: '核销状态', type: 'select', options: [{ label: '正常', value: '正常' }, { label: '误核销', value: '误核销' }] },
 ]
 const columns = [
@@ -69,10 +71,14 @@ const columns = [
 async function request(params) {
   const { page = 1, pageSize = 10, ...filters } = params
   const result = await mock.query('enterpriseVerifications', { page: 1, pageSize: 10000, sorter: { field: 'verifiedAt', order: 'desc' } })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const kwOrderNo = String(filters.kwOrderNo || '').trim().toLowerCase()
+  const kwEnterprise = String(filters.kwEnterprise || '').trim().toLowerCase()
+  const kwOperator = String(filters.kwOperator || '').trim().toLowerCase()
   const rows = result.list.filter((row) => {
     if (filters.status && row.status !== filters.status) return false
-    if (keyword && !`${row.orderId} ${row.enterpriseName} ${row.operator}`.toLowerCase().includes(keyword)) return false
+    if (kwOrderNo && !String(row.orderId ?? '').toLowerCase().includes(kwOrderNo)) return false
+    if (kwEnterprise && !String(row.enterpriseName ?? '').toLowerCase().includes(kwEnterprise)) return false
+    if (kwOperator && !String(row.operator ?? '').toLowerCase().includes(kwOperator)) return false
     return true
   })
   return paginateRows(rows, page, pageSize)

@@ -139,7 +139,7 @@ import { computed, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
-import { mock } from '../mock.js'
+import { mock, paginateRows } from '../mock.js'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 
@@ -220,7 +220,8 @@ const listRef = ref(null)
 const allCodes = permissionGroups.flatMap((group) => group.items.map((item) => item.code))
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '角色名称 / 编码' },
+  { key: 'kwName', label: '角色名称', placeholder: '请输入角色名称' },
+  { key: 'kwCode', label: '编码', placeholder: '请输入角色编码' },
   {
     key: 'status',
     label: '状态',
@@ -249,7 +250,16 @@ const columns = [
   { key: 'actions', label: '操作', width: 220, align: 'right' },
 ]
 
-const request = (params) => mock.query('roles', params)
+async function request(params) {
+  const { page = 1, pageSize = 10, kwName = '', kwCode = '', ...rest } = params
+  const result = await mock.query('roles', { page: 1, pageSize: 10000, ...rest })
+  const lower = (v) => String(v ?? '').toLowerCase()
+  const rows = result.list.filter((row) =>
+    (!kwName || lower(row.name).includes(lower(kwName))) &&
+    (!kwCode || lower(row.code).includes(lower(kwCode)))
+  )
+  return paginateRows(rows, page, pageSize)
+}
 
 const formVisible = ref(false)
 const formMode = ref('create')

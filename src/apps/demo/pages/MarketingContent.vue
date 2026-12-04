@@ -144,7 +144,9 @@ const activeTab = ref('全部')
 const counts = reactive({ 全部: 0, 已发布: 0, 草稿: 0, 已下线: 0 })
 
 const fields = [
-  { key: 'keyword', label: '关键词', placeholder: '标题 / 编号 / 摘要' },
+  { key: 'kwTitle', label: '标题', placeholder: '请输入标题' },
+  { key: 'kwContentNo', label: '编号', placeholder: '请输入编号' },
+  { key: 'kwSummary', label: '摘要', placeholder: '请输入摘要关键词' },
   { key: 'type', label: '内容类型', type: 'select', options: contentTypes.map((value) => ({ label: value, value })) },
   { key: 'createdAt', label: '创建时间', type: 'dateRange', width: 320 },
 ]
@@ -166,17 +168,19 @@ function inDateRange(value, range) {
 }
 
 async function request(params) {
-  const { page = 1, pageSize = 10, ...filters } = params
+  const { page = 1, pageSize = 10, kwTitle = '', kwContentNo = '', kwSummary = '', ...filters } = params
   const result = await mock.query('marketingContents', {
     page: 1,
     pageSize: 10000,
     sorter: { field: 'sort', order: 'asc' },
   })
-  const keyword = String(filters.keyword || '').trim().toLowerCase()
+  const lower = (value) => String(value ?? '').toLowerCase()
   const rows = result.list.filter((row) => {
     if (activeTab.value !== '全部' && row.status !== activeTab.value) return false
     if (filters.type && row.type !== filters.type) return false
-    if (keyword && !`${row.title} ${row.id} ${row.summary}`.toLowerCase().includes(keyword)) return false
+    if (kwTitle && !lower(row.title).includes(lower(kwTitle))) return false
+    if (kwContentNo && !lower(row.id).includes(lower(kwContentNo))) return false
+    if (kwSummary && !lower(row.summary).includes(lower(kwSummary))) return false
     if (!inDateRange(row.createdAt, filters.createdAt)) return false
     return true
   })

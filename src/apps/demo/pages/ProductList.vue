@@ -167,7 +167,9 @@ const summaryCards = computed(() => [
 ])
 
 const fields = computed(() => [
-  { key: 'keyword', label: '关键词', placeholder: '商品名称 / ID / 卖点' },
+  { key: 'kwName', label: '商品名称', placeholder: '请输入商品名称' },
+  { key: 'kwProductNo', label: '商品编号', placeholder: '请输入商品编号' },
+  { key: 'kwSellingPoint', label: '卖点', placeholder: '请输入卖点关键词' },
   { key: 'category', label: '商品分类', type: 'select', options: categoryOptions.value.map((item) => ({ label: item.name, value: item.code })) },
   { key: 'status', label: '上下架', type: 'select', options: [{ label: '上架', value: '上架' }, { label: '下架', value: '下架' }] },
   { key: 'stockStatus', label: '库存状态', type: 'select', options: ['有库存', '低库存', '售罄'].map((value) => ({ label: value, value })) },
@@ -188,15 +190,19 @@ const columns = [
 ]
 
 async function request(params) {
-  const { minPrice, maxPrice, ...rest } = params
+  const { page = 1, pageSize = 10, minPrice, maxPrice, kwName = '', kwProductNo = '', kwSellingPoint = '', ...rest } = params
   const result = await mock.query('products', { ...rest, page: 1, pageSize: 1000 })
+  const lower = (value) => String(value ?? '').toLowerCase()
   const filtered = result.list.filter((item) => {
+    if (kwName && !lower(item.name).includes(lower(kwName))) return false
+    if (kwProductNo && !lower(item.id).includes(lower(kwProductNo))) return false
+    if (kwSellingPoint && !lower(item.caption).includes(lower(kwSellingPoint))) return false
     if (minPrice !== '' && minPrice !== undefined && item.firstPrice < Number(minPrice)) return false
     if (maxPrice !== '' && maxPrice !== undefined && item.firstPrice > Number(maxPrice)) return false
     return true
   })
-  const start = (params.page - 1) * params.pageSize
-  return { list: filtered.slice(start, start + params.pageSize), total: filtered.length }
+  const start = (page - 1) * pageSize
+  return { list: filtered.slice(start, start + pageSize), total: filtered.length }
 }
 
 const formVisible = ref(false)

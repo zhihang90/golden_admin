@@ -74,7 +74,7 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
-import { mock, summarizeProduct, roundMoney } from '../mock.js'
+import { mock, paginateRows, summarizeProduct, roundMoney } from '../mock.js'
 
 const listRef = ref(null)
 const rules = ref([])
@@ -82,7 +82,9 @@ const categoryOptions = ref([])
 const saleRate = ref(608)
 const calculator = reactive({ category: 'bar', grams: 20 })
 const fields = computed(() => [
-  { key: 'keyword', label: '关键词', placeholder: '规则名称 / 编码 / 说明' },
+  { key: 'kwName', label: '规则名称', placeholder: '请输入规则名称' },
+  { key: 'kwCode', label: '规则编码', placeholder: '请输入规则编码' },
+  { key: 'kwDesc', label: '说明', placeholder: '请输入说明关键词' },
   { key: 'category', label: '商品分类', type: 'select', options: categoryOptions.value.map((item) => ({ label: item.name, value: item.code })) },
   { key: 'status', label: '状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
 ])
@@ -100,8 +102,16 @@ const columns = [
 ]
 function percent(value) { return Number((Number(value || 0) * 100).toFixed(2)) }
 async function request(params) {
-  const [result, products] = await Promise.all([mock.query('salePremiumRules', params), mock.query('products', { pricingMethod: '按金价联动', page: 1, pageSize: 1000 })])
-  return { ...result, list: result.list.map((item) => ({ ...item, linkedCount: products.list.filter((product) => product.category === item.category).length })) }
+  const { page = 1, pageSize = 10, kwName = '', kwCode = '', kwDesc = '', ...filters } = params
+  const [result, products] = await Promise.all([mock.query('salePremiumRules', { page: 1, pageSize: 10000, ...filters }), mock.query('products', { pricingMethod: '按金价联动', page: 1, pageSize: 1000 })])
+  const lower = (value) => String(value ?? '').toLowerCase()
+  const rows = result.list.filter((item) =>
+    (!kwName || lower(item.name).includes(lower(kwName))) &&
+    (!kwCode || lower(item.code).includes(lower(kwCode))) &&
+    (!kwDesc || lower(item.remark).includes(lower(kwDesc)))
+  )
+  const paged = paginateRows(rows, page, pageSize)
+  return { ...paged, list: paged.list.map((item) => ({ ...item, linkedCount: products.list.filter((product) => product.category === item.category).length })) }
 }
 const calcRule = computed(() => rules.value.find((item) => item.category === calculator.category && item.status === '启用') || rules.value.find((item) => item.category === calculator.category))
 const calcResult = computed(() => {
