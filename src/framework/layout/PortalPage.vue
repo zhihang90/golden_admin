@@ -160,7 +160,7 @@ const props = defineProps({
 const TODO_GROUPS = [
   {
     key: 'trade',
-    label: '交易与履约',
+    label: '交易中心',
     items: [
       { key: 'delivery', label: '待发货订单', dataset: 'salesOrders', status: '待发货', page: 'delivery-pending', permission: 'logistics:view' },
       { key: 'aftersale', label: '待审核售后', dataset: 'afterSales', status: '待审核', page: 'sale-aftersale', permission: 'trade:view' },
@@ -215,7 +215,7 @@ const visibleGroups = computed(() =>
     .filter((group) => group.items.length)
 )
 
-// 扁平化为单一网格，仍按原业务域顺序排列（交易与履约 → 财务结算 → 风控与会员），
+// 扁平化为单一网格，仍按原业务域顺序排列（交易中心 → 财务结算 → 风控与会员），
 // 并把业务域 key 带在每张卡上，用于着色
 const visibleItems = computed(() =>
   visibleGroups.value.flatMap((group) => group.items.map((item) => ({ ...item, domain: group.key })))

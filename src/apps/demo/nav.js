@@ -6,8 +6,8 @@
  * 导航结构会在启动时同步到「系统管理 → 菜单管理」，
  * 之后左侧导航以菜单管理中的启用 / 停用状态为准，这里只作为初始结构。
  *
- * 一级按业务域重组：商品与定价 / 交易与履约 / 客户与认证 / 资金与财务 /
- * 营销与内容 / 风控中心 / 系统管理；原企业中心、财务中心、行情中心、
+ * 一级按业务域重组：商品与定价 / 交易中心 / 客户管理 / 资金与财务 /
+ * 运营中心 / 风控中心 / 系统管理；原企业中心、财务中心、行情中心、
  * 运营报表不再单独成一级，页面按业务归属并入对应域。
  */
 export const demoNav = {
@@ -24,10 +24,10 @@ export const demoNav = {
   },
   tabs: [
     { key: 'product', label: '商品与定价' },
-    { key: 'trade', label: '交易与履约' },
-    { key: 'member', label: '客户与认证' },
+    { key: 'trade', label: '交易中心' },
+    { key: 'member', label: '客户管理' },
     { key: 'funds', label: '资金与财务' },
-    { key: 'marketing', label: '营销与内容' },
+    { key: 'marketing', label: '运营中心' },
     { key: 'risk', label: '风控中心' },
     { key: 'system', label: '系统管理' },
   ],
@@ -53,7 +53,7 @@ export const demoNav = {
       ],
     },
     trade: {
-      title: '交易与履约',
+      title: '交易中心',
       groups: [
         {
           label: '订单与售后',
@@ -82,7 +82,7 @@ export const demoNav = {
       ],
     },
     member: {
-      title: '客户与认证',
+      title: '客户管理',
       groups: [
         {
           label: '会员',
@@ -123,7 +123,7 @@ export const demoNav = {
       ],
     },
     marketing: {
-      title: '营销与内容',
+      title: '运营中心',
       groups: [
         {
           label: '内容与通知',

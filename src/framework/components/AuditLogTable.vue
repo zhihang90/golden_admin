@@ -100,7 +100,7 @@ defineProps({
 })
 
 const listRef = ref(null)
-const modules = ['商品与定价', '交易与履约', '客户与认证', '资金与财务', '营销与内容', '风控中心', '系统管理']
+const modules = ['商品与定价', '交易中心', '客户管理', '资金与财务', '运营中心', '风控中心', '系统管理']
 const tabs = [
   { label: '全部', value: '全部' },
   { label: '成功', value: '成功' },
