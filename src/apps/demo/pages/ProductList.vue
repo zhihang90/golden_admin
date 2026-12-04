@@ -9,6 +9,7 @@
     :columns="columns"
     :request="request"
     selectable
+    expandable
     @selection-change="selectedRows = $event"
   >
     <template #actions>
@@ -17,6 +18,39 @@
     <template #batch="{ clear }">
       <button class="btn btn-sm" @click="batchToggle('上架', clear)">批量上架</button>
       <button class="btn btn-sm" @click="batchToggle('下架', clear)">批量下架</button>
+    </template>
+
+    <template #expanded="{ row }">
+      <div class="variant-panel">
+        <div class="variant-panel-head">
+          <strong>规格明细</strong>
+          <span class="variant-panel-tip">售价按实时金价与关联的销售定价规则计算</span>
+          <button class="btn btn-text" @click="openEdit(row)">编辑商品与规格</button>
+        </div>
+        <div class="variant-grid variant-grid-head">
+          <span>克重规格</span>
+          <span class="v-right">售价（元）</span>
+          <span class="v-right">库存</span>
+          <span>库存状态</span>
+          <span>定价规则</span>
+          <span>规格状态</span>
+          <span class="v-right">操作</span>
+        </div>
+        <div v-for="item in sortedVariants(row)" :key="item.id" class="variant-grid">
+          <span class="variant-grams">{{ item.grams }}g<small>{{ item.id }}</small></span>
+          <span class="v-right price-text">{{ priceText(item) }}</span>
+          <span class="v-right">
+            <strong :class="{ 'text-red': Number(item.stock) === 0, 'text-orange': Number(item.stock) > 0 && Number(item.stock) <= Number(item.threshold) }">{{ item.stock }}</strong>
+          </span>
+          <span><StatusTag :status="variantStockStatus(item)" :type="variantStockType(item)" /></span>
+          <span>{{ ruleMap[item.ruleId]?.name || '未关联规则' }}</span>
+          <span><StatusTag :status="item.status" :type="item.status === '启用' ? 'success' : 'gray'" /></span>
+          <span class="variant-ops">
+            <button class="btn btn-text" @click="openStockAdjust(row, item)">调整库存</button>
+            <button class="btn btn-text" @click="toggleVariantStatus(row, item)">{{ item.status === '启用' ? '停用' : '启用' }}</button>
+          </span>
+        </div>
+      </div>
     </template>
 
     <template #cell-product="{ row }">
@@ -150,6 +184,41 @@
       <p v-if="formError" class="form-error">{{ formError }}</p>
     </div>
   </ProModal>
+
+  <ProModal v-model:visible="stockVisible" title="调整规格库存" :confirm-loading="stockSaving" confirm-text="确认调整" @confirm="saveStockAdjust">
+    <div v-if="stockTarget" class="form-stack">
+      <div class="stock-target">
+        <div>
+          <strong>{{ stockTarget.row.name }}</strong>
+          <span>{{ stockTarget.variant.grams }}g · {{ stockTarget.variant.id }}</span>
+        </div>
+        <div class="stock-current"><span>当前库存</span><strong>{{ stockTarget.variant.stock }}</strong></div>
+      </div>
+      <div class="form-row">
+        <div class="form-item">
+          <label class="form-label"><span class="required">*</span>调整方式</label>
+          <select v-model="stockForm.type" class="form-control">
+            <option value="采购入库">采购入库</option>
+            <option value="人工出库">人工出库</option>
+            <option value="盘点调整">盘点调整</option>
+          </select>
+        </div>
+        <div class="form-item">
+          <label class="form-label"><span class="required">*</span>{{ stockForm.type === '盘点调整' ? '盘点后库存' : '调整数量' }}</label>
+          <input v-model.number="stockForm.quantity" type="number" min="0" step="1" class="form-control" />
+        </div>
+      </div>
+      <div class="form-item">
+        <label class="form-label"><span class="required">*</span>调整原因</label>
+        <textarea v-model="stockForm.reason" class="form-control" placeholder="请填写补货、出库或盘点原因"></textarea>
+      </div>
+      <div class="stock-preview">
+        <span>调整后库存</span><strong :class="{ 'text-red': stockResult <= stockTarget.variant.threshold }">{{ stockResult }}</strong>
+        <span v-if="stockResult <= stockTarget.variant.threshold" class="tag tag-warning">将触发低库存预警</span>
+      </div>
+      <p v-if="stockError" class="form-error">{{ stockError }}</p>
+    </div>
+  </ProModal>
 </template>
 
 <script setup>
@@ -236,6 +305,20 @@ function ruleLabel(row) {
   if (!names.length) return '未关联规则'
   if (names.length === 1) return names[0]
   return `${names[0]} 等 ${names.length} 条`
+}
+function sortedVariants(row) {
+  return [...(row.variants || [])].sort((a, b) => Number(a.grams) - Number(b.grams))
+}
+function priceText(item) {
+  const price = variantPrice(item)
+  return price === '' ? '—' : `¥${money(price)}`
+}
+function variantStockStatus(item) {
+  return Number(item.stock) === 0 ? '售罄' : Number(item.stock) <= Number(item.threshold) ? '低库存' : '有库存'
+}
+function variantStockType(item) {
+  const status = variantStockStatus(item)
+  return status === '售罄' ? 'danger' : status === '低库存' ? 'warning' : 'success'
 }
 async function loadRules() {
   const result = await mock.query('salePremiumRules', { page: 1, pageSize: 100 })
@@ -420,6 +503,80 @@ async function batchToggle(status, clear) {
   loadSummary()
 }
 
+const stockVisible = ref(false)
+const stockSaving = ref(false)
+const stockError = ref('')
+const stockTarget = ref(null)
+const stockForm = reactive({ type: '采购入库', quantity: 0, reason: '' })
+const stockResult = computed(() => {
+  if (!stockTarget.value) return 0
+  const quantity = Number(stockForm.quantity || 0)
+  if (stockForm.type === '盘点调整') return quantity
+  return Number(stockTarget.value.variant.stock) + (stockForm.type === '采购入库' ? quantity : -quantity)
+})
+
+function openStockAdjust(row, variant) {
+  stockTarget.value = { row, variant }
+  Object.assign(stockForm, { type: '采购入库', quantity: 0, reason: '' })
+  stockError.value = ''
+  stockVisible.value = true
+}
+
+async function saveStockAdjust() {
+  stockError.value = ''
+  const quantity = Number(stockForm.quantity)
+  if (!Number.isInteger(quantity) || quantity < 0 || (stockForm.type !== '盘点调整' && quantity === 0)) {
+    stockError.value = '请输入有效的非负整数数量，出入库数量须大于 0'
+    return
+  }
+  if (stockResult.value < 0) { stockError.value = '调整后库存不能小于 0'; return }
+  if (!stockForm.reason.trim()) { stockError.value = '请填写库存调整原因'; return }
+  stockSaving.value = true
+  try {
+    const now = new Date().toISOString()
+    const { row, variant } = stockTarget.value
+    const product = await mock.get('products', row.id)
+    const variants = product.variants.map((item) => (item.id === variant.id ? { ...item, stock: stockResult.value } : item))
+    await Promise.all([
+      mock.update('productVariants', variant.id, { stock: stockResult.value, updatedAt: now }),
+      mock.update('products', product.id, summarizeProduct({ ...product, updatedAt: now }, variants)),
+      mock.create('stockRecords', {
+        id: `STK${Date.now()}`,
+        variantId: variant.id,
+        productName: row.name,
+        variantLabel: `${variant.grams}g`,
+        changeType: stockForm.type,
+        beforeStock: variant.stock,
+        changeQuantity: stockResult.value - Number(variant.stock),
+        afterStock: stockResult.value,
+        reason: stockForm.reason.trim(),
+        operator: '系统管理员',
+        createdAt: now,
+      }),
+    ])
+    stockVisible.value = false
+    showToast(`库存已调整：${variant.stock} → ${stockResult.value}`)
+    listRef.value?.refresh()
+    loadSummary()
+  } finally {
+    stockSaving.value = false
+  }
+}
+
+async function toggleVariantStatus(row, variant) {
+  const next = variant.status === '启用' ? '停用' : '启用'
+  const now = new Date().toISOString()
+  const product = await mock.get('products', row.id)
+  const variants = product.variants.map((item) => (item.id === variant.id ? { ...item, status: next } : item))
+  await Promise.all([
+    mock.update('productVariants', variant.id, { status: next, updatedAt: now }),
+    mock.update('products', product.id, summarizeProduct({ ...product, updatedAt: now }, variants)),
+  ])
+  showToast(`规格 ${variant.grams}g 已${next}`)
+  listRef.value?.refresh()
+  loadSummary()
+}
+
 let firstActivation = true
 onActivated(() => {
   if (firstActivation) {
@@ -468,4 +625,24 @@ onMounted(() => { loadOptions(); loadSummary(); loadRules() })
 .variant-row:last-child { border-bottom: none; }
 .variant-head { background: var(--bg-muted); color: var(--text-muted); font-size: var(--fs-12); }
 .form-error { padding: var(--space-md); border-radius: var(--radius-md); background: var(--color-danger-soft); color: var(--color-danger); font-size: var(--fs-13); }
+.variant-panel { padding: var(--space-md) var(--space-lg); }
+.variant-panel-head { display: flex; align-items: center; gap: var(--space-md); padding-bottom: var(--space-md); }
+.variant-panel-head strong { font-size: var(--fs-13); color: var(--text-main); }
+.variant-panel-tip { flex: 1; color: var(--text-muted); font-size: var(--fs-12); }
+.variant-grid { display: grid; grid-template-columns: 1.2fr 1fr 0.7fr 0.9fr 1.3fr 0.8fr 1.1fr; gap: var(--space-md); align-items: center; padding: 9px var(--space-lg); border-bottom: 1px solid var(--border-lighter); background: var(--bg-card); font-size: var(--fs-13); }
+.variant-grid:last-child { border-bottom: none; border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.variant-grid-head { border-radius: var(--radius-md) var(--radius-md) 0 0; border-bottom: 1px solid var(--border-light); background: var(--bg-muted); color: var(--text-muted); font-size: var(--fs-12); }
+.v-right { text-align: right; }
+.variant-grams { font-family: var(--font-mono); font-weight: 600; }
+.variant-grams small { display: block; margin-top: 2px; color: var(--text-muted); font-weight: 400; font-size: var(--fs-12); }
+.variant-ops { display: flex; justify-content: flex-end; gap: var(--space-xs); }
+.variant-ops .btn-text { padding: 2px 8px; border-radius: var(--radius-md); color: var(--color-primary); }
+.variant-ops .btn-text:hover { background: var(--color-primary-soft); }
+.stock-target { display: flex; align-items: center; justify-content: space-between; padding: var(--space-lg); border-radius: var(--radius-md); background: var(--bg-muted); }
+.stock-target > div:first-child { display: flex; flex-direction: column; gap: var(--space-xs); }
+.stock-target span { color: var(--text-muted); font-size: var(--fs-12); }
+.stock-current { display: flex; align-items: baseline; gap: var(--space-sm); }
+.stock-current strong { font-size: var(--fs-24); }
+.stock-preview { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-md) var(--space-lg); border: 1px solid var(--border-light); border-radius: var(--radius-md); color: var(--text-secondary); font-size: var(--fs-13); }
+.stock-preview strong { font-size: var(--fs-20); color: var(--text-main); }
 </style>

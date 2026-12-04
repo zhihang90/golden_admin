@@ -21,6 +21,7 @@
       :loading="loading"
       :row-key="rowKey"
       :selectable="selectable"
+      :expandable="expandable"
       :page="page"
       :page-size="size"
       :total="total"
@@ -65,6 +66,7 @@ const props = defineProps({
   request: { type: Function, required: true },
   rowKey: { type: String, default: 'id' },
   selectable: { type: Boolean, default: false },
+  expandable: { type: Boolean, default: false },
   pageSize: { type: Number, default: 10 },
   primaryCount: { type: Number, default: 5 },
   collapsible: { type: Boolean, default: true },

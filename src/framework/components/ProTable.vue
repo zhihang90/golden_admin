@@ -39,6 +39,7 @@
                 @change="toggleAll"
               />
             </th>
+            <th v-if="expandable" class="col-expand"></th>
             <th
               v-for="col in visibleColumns"
               :key="col.key"
@@ -52,6 +53,7 @@
           <template v-if="loading && data.length === 0">
             <tr v-for="i in skeletonRowCount" :key="`sk-${i}`" class="skeleton-row">
               <td v-if="selectable"><span class="sk-line sk-box"></span></td>
+              <td v-if="expandable"><span class="sk-line sk-box"></span></td>
               <td v-for="col in visibleColumns" :key="`sk-${i}-${col.key}`">
                 <span class="sk-line" :style="{ width: skeletonWidth(col, i) }"></span>
               </td>
@@ -73,26 +75,47 @@
               </slot>
             </td>
           </tr>
-          <tr
-            v-else
-            v-for="(row, index) in data"
-            :key="row[rowKey]"
-            :class="{ 'is-selected': isSelected(row) }"
-          >
-            <td v-if="selectable" class="col-check">
-              <input type="checkbox" :checked="isSelected(row)" @change="toggleRow(row)" />
-            </td>
-            <td
-              v-for="col in visibleColumns"
-              :key="col.key"
-              :style="columnStyle(col)"
-              :class="[alignClass(col), fixedClass(col), monospacedClass(col)]"
-            >
-              <slot :name="`cell-${col.key}`" :row="row" :value="row[col.key]" :index="index">
-                {{ formatCell(col, row) }}
-              </slot>
-            </td>
-          </tr>
+          <template v-else>
+            <template v-for="(row, index) in data" :key="row[rowKey]">
+              <tr
+                class="data-row"
+                :class="{ 'is-selected': isSelected(row), 'is-expanded': isExpanded(row), 'row-alt': index % 2 === 0 }"
+              >
+                <td v-if="selectable" class="col-check">
+                  <input type="checkbox" :checked="isSelected(row)" @change="toggleRow(row)" />
+                </td>
+                <td v-if="expandable" class="col-expand">
+                  <button
+                    type="button"
+                    class="expand-btn"
+                    :class="{ 'is-open': isExpanded(row) }"
+                    :aria-expanded="isExpanded(row)"
+                    :aria-label="isExpanded(row) ? '收起规格' : '展开规格'"
+                    @click="toggleExpand(row)"
+                  >
+                    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                      <path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </button>
+                </td>
+                <td
+                  v-for="col in visibleColumns"
+                  :key="col.key"
+                  :style="columnStyle(col)"
+                  :class="[alignClass(col), fixedClass(col), monospacedClass(col)]"
+                >
+                  <slot :name="`cell-${col.key}`" :row="row" :value="row[col.key]" :index="index">
+                    {{ formatCell(col, row) }}
+                  </slot>
+                </td>
+              </tr>
+              <tr v-if="expandable && isExpanded(row)" :key="`${row[rowKey]}-expand`" class="expand-tr">
+                <td :colspan="colSpan" class="expand-td">
+                  <slot name="expanded" :row="row" :index="index" />
+                </td>
+              </tr>
+            </template>
+          </template>
         </tbody>
       </table>
       <div v-if="loading && data.length > 0" class="table-mask">
@@ -144,6 +167,7 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
   rowKey: { type: String, default: 'id' },
   selectable: { type: Boolean, default: false },
+  expandable: { type: Boolean, default: false },
   page: { type: Number, default: 1 },
   pageSize: { type: Number, default: 10 },
   total: { type: Number, default: 0 },
@@ -158,9 +182,12 @@ const emit = defineEmits(['update:page', 'update:pageSize', 'selection-change'])
 
 const visibleMap = ref({})
 const selectedKeys = ref([])
+const expandedKeys = ref([])
 
 const visibleColumns = computed(() => props.columns.filter((col) => visibleMap.value[col.key] !== false))
-const colSpan = computed(() => visibleColumns.value.length + (props.selectable ? 1 : 0))
+const colSpan = computed(
+  () => visibleColumns.value.length + (props.selectable ? 1 : 0) + (props.expandable ? 1 : 0)
+)
 const skeletonRowCount = 5
 
 // 骨架屏每行宽度伪随机但稳定（按 col.key + i 哈希）
@@ -178,7 +205,7 @@ const maxHeightValue = computed(() => {
 
 const tableMinWidth = computed(() => {
   const width = visibleColumns.value.reduce((sum, col) => sum + (col.width || col.minWidth || 120), 0)
-  return `${width + (props.selectable ? 44 : 0)}px`
+  return `${width + (props.selectable ? 44 : 0) + (props.expandable ? 40 : 0)}px`
 })
 
 const selectedRows = computed(() =>
@@ -212,8 +239,21 @@ watch(
       selectedKeys.value = next
       emitSelection()
     }
+    const nextExpanded = expandedKeys.value.filter((key) => validKeys.includes(key))
+    if (nextExpanded.length !== expandedKeys.value.length) expandedKeys.value = nextExpanded
   }
 )
+
+function isExpanded(row) {
+  return expandedKeys.value.includes(row[props.rowKey])
+}
+
+function toggleExpand(row) {
+  const key = row[props.rowKey]
+  expandedKeys.value = isExpanded(row)
+    ? expandedKeys.value.filter((item) => item !== key)
+    : [...expandedKeys.value, key]
+}
 
 function formatCell(col, row) {
   const value = row[col.key]
@@ -380,6 +420,45 @@ function changePageSize(event) {
 .col-check {
   width: 44px;
   text-align: center;
+}
+.col-expand {
+  width: 40px;
+  padding-right: 0 !important;
+  text-align: center;
+}
+.expand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s, color 0.15s;
+}
+.expand-btn:hover {
+  background: var(--bg-hover);
+  color: var(--color-primary);
+}
+.expand-btn.is-open {
+  transform: rotate(90deg);
+  color: var(--color-primary);
+}
+.expand-tr td.expand-td {
+  padding: 0;
+  background: var(--bg-muted);
+  border-bottom: 1px solid var(--border-light);
+}
+/* 展开行会打乱 nth-child 奇偶，用行序号显式维持斑马纹 */
+.data-table tbody tr.data-row.row-alt:not(.is-selected):not(:hover) td {
+  background: var(--bg-muted);
+}
+.data-table tbody tr.data-row:not(.row-alt):not(.is-selected):not(:hover) td {
+  background: transparent;
 }
 .col-check input,
 .col-option input {
