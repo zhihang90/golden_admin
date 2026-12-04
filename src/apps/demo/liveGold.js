@@ -11,13 +11,6 @@ const INITIAL_PRICE = 608
 const price = ref(INITIAL_PRICE)
 const updatedAt = ref(new Date().toISOString())
 
-/** 品类溢价规则，与销售溢价规则种子数据一致 */
-const PREMIUM = {
-  bar: { type: 'rate', rate: 0.0493, craftFee: 0 },
-  zodiac: { type: 'rate', rate: 0.08, craftFee: 12 },
-  coin: { type: 'amount', amount: 36, craftFee: 15 },
-}
-
 function round2(value) {
   return Math.round(value * 100) / 100
 }
@@ -52,8 +45,10 @@ export const liveGold = readonly({
 })
 
 /** 按金价联动商品的售价：按比例（金价 ×（1 + 比例）+ 工费）× 克重；按金额（金价 + 溢价金额 + 工费）× 克重 */
-export function linkedPrice(category, grams, goldPrice = price.value) {
-  const rule = PREMIUM[category] || {}
-  const unit = rule.type === 'amount' ? goldPrice + Number(rule.amount || 0) : goldPrice * (1 + Number(rule.rate || 0))
+export function linkedPrice(rule, grams, goldPrice = price.value) {
+  if (!rule) return null
+  const unit = rule.premiumType === 'amount'
+    ? goldPrice + Number(rule.premiumAmount || 0)
+    : goldPrice * (1 + Number(rule.premiumRate || 0))
   return round2((unit + Number(rule.craftFee || 0)) * Number(grams || 0))
 }

@@ -207,9 +207,17 @@ const saving = ref(false)
 const formError = ref('')
 function displayPrice(row) {
   const grams = row.variants?.[0]?.grams
-  if (row.pricingMethod === '按金价联动' && grams) return linkedPrice(row.category, grams, liveGold.price)
+  if (row.pricingMethod === '按金价联动' && grams) {
+    const price = linkedPrice(premiumRules.value[row.category], grams, liveGold.price)
+    if (price !== null) return price
+  }
   return row.firstPrice
 }
+async function loadPremiumRules() {
+  const result = await mock.query('salePremiumRules', { status: '启用', page: 1, pageSize: 100 })
+  premiumRules.value = Object.fromEntries(result.list.map((item) => [item.category, item]))
+}
+const premiumRules = ref({})
 
 const form = reactive({ id: '', name: '', category: '', caption: '', image: '', isNew: false, pricingMethod: '分档定价', status: '下架', variants: [] })
 
@@ -344,8 +352,9 @@ onActivated(() => {
   }
   listRef.value?.refresh()
   loadSummary()
+  loadPremiumRules()
 })
-onMounted(() => { loadOptions(); loadSummary() })
+onMounted(() => { loadOptions(); loadSummary(); loadPremiumRules() })
 </script>
 
 <style scoped>
