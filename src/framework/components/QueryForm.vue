@@ -1,12 +1,13 @@
 <template>
   <div class="query-card">
     <div class="query-form">
-      <div
-        v-for="field in visibleFields"
-        :key="field.key"
-        class="qf-item"
-        :class="{ 'is-range': field.type === 'dateRange' }"
-      >
+      <div class="qf-fields">
+        <div
+          v-for="field in visibleFields"
+          :key="field.key"
+          class="qf-item"
+          :class="{ 'is-range': field.type === 'dateRange' }"
+        >
         <label class="qf-label">{{ field.label }}</label>
         <div class="qf-control">
           <select
@@ -55,18 +56,19 @@
           />
         </div>
       </div>
-
-      <div class="qf-actions">
-        <button class="btn btn-primary" type="button" :disabled="loading" @click="submit">查询</button>
-        <button class="btn" type="button" :disabled="loading" @click="reset">重置</button>
-        <button
-          v-if="collapsible && fields.length > primaryCount"
-          class="btn btn-text"
-          type="button"
-          @click="expanded = !expanded"
-        >{{ expanded ? '收起' : '更多筛选' }}</button>
-      </div>
     </div>
+
+    <div class="qf-actions">
+      <button class="btn btn-primary" type="button" :disabled="loading" @click="submit">查询</button>
+      <button class="btn" type="button" :disabled="loading" @click="reset">重置</button>
+      <button
+        v-if="collapsible && fields.length > primaryCount"
+        class="btn btn-text"
+        type="button"
+        @click="expanded = !expanded"
+      >{{ expanded ? '收起' : '更多筛选' }}</button>
+    </div>
+  </div>
 
     <div v-if="expanded && $slots.more" class="query-more">
       <slot name="more" />
@@ -157,10 +159,17 @@ defineExpose({ getValues, setValues, reset })
   box-shadow: var(--shadow-sm);
 }
 .query-form {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+.qf-fields {
+  flex: 1;
+  min-width: 0;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
-  gap: var(--space-md) var(--space-md);
+  gap: var(--space-md);
 }
 .qf-item.is-range {
   grid-column: span 2;
@@ -199,8 +208,8 @@ defineExpose({ getValues, setValues, reset })
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  grid-column: 1 / -1;
-  justify-self: end;
+  flex: 0 0 auto;
+  height: 32px;
   white-space: nowrap;
 }
 .query-more {
@@ -209,11 +218,13 @@ defineExpose({ getValues, setValues, reset })
   border-top: 1px dashed var(--border-light);
 }
 @media (max-width: 1100px) {
-  .query-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .qf-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .qf-item.is-range { grid-column: span 2; }
 }
 @media (max-width: 820px) {
-  .query-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .query-form { flex-direction: column; align-items: stretch; }
+  .qf-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .qf-item.is-range { grid-column: 1 / -1; }
+  .qf-actions { justify-content: flex-end; }
 }
 </style>
