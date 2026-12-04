@@ -273,7 +273,6 @@ const summaryItems = computed(() => [
 const fields = computed(() => [
   { key: 'kwName', label: '商品名称', placeholder: '请输入商品名称' },
   { key: 'kwProductNo', label: '商品编号', placeholder: '请输入商品编号' },
-  { key: 'kwSellingPoint', label: '卖点', placeholder: '请输入卖点关键词' },
   { key: 'category', label: '商品分类', type: 'select', options: categoryOptions.value.map((item) => ({ label: item.name, value: item.code })) },
   { key: 'audience', label: '销售对象', type: 'select', options: [{ label: '个人与企业', value: 'all' }, { label: '仅个人', value: 'individual' }, { label: '仅企业', value: 'enterprise' }] },
   { key: 'status', label: '上下架', type: 'select', options: [{ label: '上架', value: '上架' }, { label: '下架', value: '下架' }] },
@@ -287,7 +286,7 @@ const columns = [
   { key: 'category', label: '分类', width: 100 },
   { key: 'audience', label: '销售对象', width: 100 },
   { key: 'variantCount', label: '规格', width: 100 },
-  { key: 'firstPrice', label: '首档售价', width: 120, align: 'right' },
+  { key: 'firstPrice', label: '首档售价', align: 'right' },
   { key: 'totalStock', label: '总库存', width: 130 },
   { key: 'ruleInfo', label: '定价规则', minWidth: 160 },
   { key: 'status', label: '状态', width: 80 },
@@ -296,13 +295,12 @@ const columns = [
 ]
 
 async function request(params) {
-  const { page = 1, pageSize = 10, minPrice, maxPrice, kwName = '', kwProductNo = '', kwSellingPoint = '', ...rest } = params
+  const { page = 1, pageSize = 10, minPrice, maxPrice, kwName = '', kwProductNo = '', ...rest } = params
   const result = await mock.query('products', { ...rest, page: 1, pageSize: 1000 })
   const lower = (value) => String(value ?? '').toLowerCase()
   const filtered = result.list.filter((item) => {
     if (kwName && !lower(item.name).includes(lower(kwName))) return false
     if (kwProductNo && !lower(item.id).includes(lower(kwProductNo))) return false
-    if (kwSellingPoint && !lower(item.caption).includes(lower(kwSellingPoint))) return false
     const price = displayPrice(item)
     if (minPrice !== '' && minPrice !== undefined && price < Number(minPrice)) return false
     if (maxPrice !== '' && maxPrice !== undefined && price > Number(maxPrice)) return false
@@ -639,7 +637,7 @@ onMounted(() => { loadOptions(); loadSummary(); loadRules() })
 .product-name { display: flex; align-items: center; gap: var(--space-sm); font-weight: 500; }
 .product-code { display: block; margin-top: var(--space-xs); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-12); }
 .price-text { color: var(--color-danger); font-weight: 600; font-variant-numeric: tabular-nums; }
-.price-stack { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
+.price-stack { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; white-space: nowrap; }
 .price-stack .price-text { display: inline-flex; align-items: baseline; gap: 4px; font-size: var(--fs-13); }
 .price-text em { font-style: normal; color: var(--text-muted); font-size: var(--fs-12); font-weight: 400; }
 .price-enterprise { color: var(--color-primary); }
