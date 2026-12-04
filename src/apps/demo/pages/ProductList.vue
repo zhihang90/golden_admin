@@ -1,11 +1,5 @@
 <template>
-  <div class="summary-grid mb-16">
-    <div v-for="item in summaryCards" :key="item.label" class="card summary-card">
-      <span class="summary-label">{{ item.label }}</span>
-      <strong class="summary-value">{{ item.value }}</strong>
-      <span class="summary-note">{{ item.note }}</span>
-    </div>
-  </div>
+  <SummaryBar :items="summaryItems" />
 
   <ListPage
     ref="listRef"
@@ -148,6 +142,7 @@ import { computed, onActivated, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
+import SummaryBar from '../../../framework/components/SummaryBar.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
@@ -160,11 +155,11 @@ const selectedRows = ref([])
 const summary = reactive({ total: 0, onShelf: 0, lowStock: 0, stock: 0 })
 const defaultImage = `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent('investment gold bar product photography, polished AU9999 ingot on neutral luxury pedestal, clean studio light, ecommerce catalog, no text, no watermark')}&image_size=square`
 
-const summaryCards = computed(() => [
-  { label: '商品总数', value: summary.total, note: '全部投资金商品' },
-  { label: '在售商品', value: summary.onShelf, note: '用户端当前可见' },
-  { label: '库存预警', value: summary.lowStock, note: '低库存或售罄商品' },
-  { label: '总库存', value: summary.stock, note: '全部规格库存合计' },
+const summaryItems = computed(() => [
+  { label: '商品总数', value: summary.total, tip: '全部投资金商品' },
+  { label: '在售商品', value: summary.onShelf, tip: '用户端当前可见' },
+  { label: '库存预警', value: summary.lowStock, tip: '低库存或售罄商品', tone: 'warning' },
+  { label: '总库存', value: summary.stock, tip: '全部规格库存合计' },
 ])
 
 const fields = computed(() => [
@@ -354,11 +349,6 @@ onMounted(() => { loadOptions(); loadSummary() })
 </script>
 
 <style scoped>
-.summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-lg); }
-.summary-card { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-lg) var(--content-gutter); }
-.summary-label { color: var(--text-secondary); font-size: var(--fs-13); }
-.summary-value { font-size: var(--fs-24); line-height: 1.35; font-variant-numeric: tabular-nums; }
-.summary-note { color: var(--text-muted); font-size: var(--fs-12); }
 .product-cell { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
 .product-thumb { width: 48px; height: 48px; flex: 0 0 auto; object-fit: cover; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-muted); }
 .product-info { min-width: 0; }
@@ -377,5 +367,4 @@ onMounted(() => { loadOptions(); loadSummary() })
 .variant-row:last-child { border-bottom: none; }
 .variant-head { background: var(--bg-muted); color: var(--text-muted); font-size: var(--fs-12); }
 .form-error { padding: var(--space-md); border-radius: var(--radius-md); background: var(--color-danger-soft); color: var(--color-danger); font-size: var(--fs-13); }
-@media (max-width: 1100px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

@@ -1,10 +1,5 @@
 <template>
-  <div class="summary-grid mb-16">
-    <div class="card summary-card"><span>规格总数</span><strong>{{ summary.total }}</strong><small>独立管理库存的 SKU</small></div>
-    <div class="card summary-card"><span>库存总量</span><strong>{{ summary.stock }}</strong><small>全部规格库存合计</small></div>
-    <div class="card summary-card warning"><span>低库存规格</span><strong>{{ summary.low }}</strong><small>库存不高于预警阈值</small></div>
-    <div class="card summary-card danger"><span>售罄规格</span><strong>{{ summary.zero }}</strong><small>用户端已置灰不可购</small></div>
-  </div>
+  <SummaryBar :items="summaryItems" />
 
   <div class="tabs-bar">
     <button class="tabs-item" :class="{ active: activeTab === 'stock' }" @click="activeTab = 'stock'">库存明细</button>
@@ -49,6 +44,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
+import SummaryBar from '../../../framework/components/SummaryBar.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows, summarizeProduct } from '../mock.js'
@@ -57,6 +53,12 @@ const listRef = ref(null)
 const recordRef = ref(null)
 const activeTab = ref('stock')
 const summary = reactive({ total: 0, stock: 0, low: 0, zero: 0 })
+const summaryItems = computed(() => [
+  { label: '规格总数', value: summary.total, tip: '独立管理库存的 SKU' },
+  { label: '库存总量', value: summary.stock, tip: '全部规格库存合计' },
+  { label: '低库存规格', value: summary.low, tip: '库存不高于预警阈值', tone: 'warning' },
+  { label: '售罄规格', value: summary.zero, tip: '用户端已置灰不可购', tone: 'danger' },
+])
 const stockFields = [
   { key: 'kwName', label: '商品名称', placeholder: '请输入商品名称' },
   { key: 'kwProductNo', label: '商品编号', placeholder: '请输入商品编号' },
@@ -177,12 +179,6 @@ onMounted(loadSummary)
 </script>
 
 <style scoped>
-.summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-lg); }
-.summary-card { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-lg) var(--content-gutter); color: var(--text-secondary); font-size: var(--fs-13); }
-.summary-card strong { color: var(--text-main); font-size: var(--fs-24); font-variant-numeric: tabular-nums; }
-.summary-card small { color: var(--text-muted); font-size: var(--fs-12); }
-.summary-card.warning strong { color: var(--color-warning); }
-.summary-card.danger strong { color: var(--color-danger); }
 .variant-pill { display: inline-flex; padding: 2px var(--space-sm); border-radius: var(--radius-sm); background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; }
 .variant-id { display: block; margin-top: var(--space-xs); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-12); }
 .change-arrow { margin: 0 var(--space-sm); color: var(--text-muted); }
@@ -193,5 +189,4 @@ onMounted(loadSummary)
 .current-stock strong { font-size: var(--fs-24); }
 .stock-preview { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-md) var(--space-lg); border: 1px solid var(--border-light); border-radius: var(--radius-md); color: var(--text-secondary); font-size: var(--fs-13); }
 .stock-preview strong { font-size: var(--fs-20); color: var(--text-main); }
-@media (max-width: 1100px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
