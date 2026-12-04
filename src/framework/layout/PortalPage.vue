@@ -20,18 +20,6 @@
         </div>
       </header>
 
-      <section class="metric-row">
-        <MetricCard
-          v-for="item in metrics"
-          :key="item.label"
-          :label="item.label"
-          :value="item.value"
-          :unit="item.unit"
-          :trend="item.trend"
-          hint="较上一周期"
-        />
-      </section>
-
       <section class="summary-band">
         <div class="summary-main">
           <span class="summary-label">待办总数</span>
@@ -62,6 +50,18 @@
           <span>当前账号没有可见的待办项，或所有业务数据为空。</span>
         </div>
       </div>
+
+      <section class="metric-row">
+        <MetricCard
+          v-for="item in metrics"
+          :key="item.label"
+          :label="item.label"
+          :value="item.value"
+          :unit="item.unit"
+          :trend="item.trend"
+          hint="较上一周期"
+        />
+      </section>
 
       <div class="dashboard-grid">
         <section class="card trend-card">
