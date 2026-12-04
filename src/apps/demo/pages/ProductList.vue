@@ -41,7 +41,7 @@
     <template #cell-variantCount="{ row }">
       <button class="btn btn-text" @click="openEdit(row)">{{ row.variantCount }} 个规格</button>
     </template>
-    <template #cell-firstPrice="{ value }"><span class="price-text">¥{{ money(value) }}</span></template>
+    <template #cell-firstPrice="{ row }"><span class="price-text">¥{{ money(displayPrice(row)) }}</span></template>
     <template #cell-totalStock="{ row }">
       <div class="stock-cell">
         <strong>{{ row.totalStock }}</strong>
@@ -152,6 +152,7 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, summarizeProduct, PRODUCT_CATEGORY_NAMES } from '../mock.js'
+import { linkedPrice, liveGold } from '../liveGold.js'
 
 const listRef = ref(null)
 const categoryOptions = ref([])
@@ -209,6 +210,12 @@ const formVisible = ref(false)
 const formMode = ref('create')
 const saving = ref(false)
 const formError = ref('')
+function displayPrice(row) {
+  const grams = row.variants?.[0]?.grams
+  if (row.pricingMethod === '按金价联动' && grams) return linkedPrice(row.category, grams, liveGold.price)
+  return row.firstPrice
+}
+
 const form = reactive({ id: '', name: '', category: '', caption: '', image: '', isNew: false, pricingMethod: '分档定价', status: '下架', variants: [] })
 
 function categoryName(value) { return PRODUCT_CATEGORY_NAMES[value] || categoryOptions.value.find((item) => item.code === value)?.name || value || '-' }

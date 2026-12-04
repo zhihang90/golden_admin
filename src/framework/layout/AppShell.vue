@@ -126,7 +126,7 @@ import { filterNav } from '../permission/filterNav.js'
 import { useAuth } from '../permission/auth.js'
 import { showToast } from '../utils/toast.js'
 import { formatDateTime } from '../utils/datetime.js'
-import { mock } from '../../apps/demo/mock.js'
+import { liveGold, startLiveGold } from '../../apps/demo/liveGold.js'
 import PageTabs from '../components/PageTabs.vue'
 import { menuIcons } from '../icons/menu-icons.js'
 
@@ -145,18 +145,9 @@ const props = defineProps({
 
 const WORKSPACE_KEY = 'workspace'
 
-const goldRate = ref(null)
+const goldRate = liveGold
 
-async function loadGoldRate() {
-  try {
-    const result = await mock.query('goldRates', { page: 1, pageSize: 1 })
-    goldRate.value = result.list[0] || null
-  } catch {
-    goldRate.value = null
-  }
-}
-
-onMounted(loadGoldRate)
+onMounted(startLiveGold)
 
 // 根据 nav.js 菜单项的 icon 字段查 Lucide 组件，找不到则 fallback 首字
 function getIcon(item) {
