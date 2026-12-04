@@ -9,8 +9,8 @@
         </div>
         <div v-if="calcRule" class="calculation">
           <div><span>金价金额</span><strong>¥{{ money(calcResult.baseAmount) }}</strong><small>{{ money(saleRate) }} × {{ calculator.grams }}g</small></div>
-          <div><span>溢价金额</span><strong>+ ¥{{ money(calcResult.premiumAmount) }}</strong><small>溢价系数 {{ percent(calcRule.premiumRate) }}%</small></div>
-          <div><span>工艺费</span><strong>+ ¥{{ money(calcResult.craftAmount) }}</strong><small>{{ money(calcRule.craftFee) }} 元/g</small></div>
+          <div><span>溢价金额</span><strong>+ ¥{{ money(calcResult.premiumAmount) }}</strong><small>{{ premiumHint }}</small></div>
+          <div><span>工费</span><strong>+ ¥{{ money(calcResult.craftAmount) }}</strong><small>{{ money(calcRule.craftFee) }} 元/g</small></div>
           <div class="calc-total"><span>试算售价</span><strong>¥{{ money(calcResult.total) }}</strong><small>四舍五入到分</small></div>
         </div>
       </div>
@@ -18,7 +18,7 @@
     <aside class="card formula-card">
       <div class="card-head"><span class="card-title">定价公式与生效范围</span></div>
       <div class="card-body formula-body">
-        <div class="formula">售价 = 基础金价 × 克重 ×（1 + 溢价系数）+ 工艺费 × 克重</div>
+        <div class="formula">{{ formulaText }}</div>
         <p>规则仅自动重算「按金价联动」商品；固定售价与分档定价商品不受影响。</p>
         <p>每次修改生成新版本，历史版本只读保留，用于审计与历史订单价格还原。</p>
         <div class="formula-meta"><span>当前启用规则</span><strong>{{ enabledCount }} 条</strong></div>
@@ -26,10 +26,10 @@
     </aside>
   </div>
 
-  <ListPage ref="listRef" title="销售溢价规则" description="按商品分类配置金价联动溢价与工艺费" :fields="fields" :columns="columns" :request="request">
+  <ListPage ref="listRef" title="销售溢价规则" description="按商品分类配置金价联动溢价方式与工费" :fields="fields" :columns="columns" :request="request">
     <template #actions><button class="btn btn-primary" @click="openCreate">新增规则</button></template>
     <template #cell-name="{ row }"><div class="goods-cell"><span class="goods-name text-bold">{{ row.name }}</span><span class="goods-sku">{{ row.remark }}</span></div></template>
-    <template #cell-premiumRate="{ value }"><strong class="rate-text">+{{ percent(value) }}%</strong></template>
+    <template #cell-premium="{ row }"><strong class="rate-text">{{ premiumText(row) }}</strong></template>
     <template #cell-craftFee="{ value }">¥{{ money(value) }}/g</template>
     <template #cell-linkedCount="{ value }"><span class="tag" :class="value ? 'tag-info' : 'tag-gray'">{{ value }} 个联动商品</span></template>
     <template #cell-version="{ row }"><button class="btn btn-text" @click="openHistory(row)">{{ row.version }}</button></template>
@@ -49,10 +49,13 @@
         <div class="form-item"><label class="form-label">状态</label><select v-model="form.status" class="form-control"><option value="启用">启用</option><option value="停用">停用</option></select></div>
       </div>
       <div class="form-row">
-        <div class="form-item"><label class="form-label">溢价系数（%）</label><input v-model.number="form.premiumPercent" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">例如 5 表示在基础金价上增加 5%</p></div>
-        <div class="form-item"><label class="form-label">工艺费（元/克）</label><input v-model.number="form.craftFee" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">按商品实际克重计入售价</p></div>
+        <div class="form-item"><label class="form-label">溢价方式</label><select v-model="form.premiumType" class="form-control"><option value="rate">按比例</option><option value="amount">按金额</option></select></div>
+        <div class="form-item"><label class="form-label">{{ form.premiumType === 'amount' ? '溢价金额（元/克）' : '溢价比例（%）' }}</label><input v-model.number="form.premiumValue" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">{{ form.premiumType === 'amount' ? '每克固定加价，按商品实际克重计入售价' : '例如 5 表示在基础金价上增加 5%' }}</p></div>
       </div>
-      <div class="form-item"><label class="form-label">规则说明</label><textarea v-model="form.remark" class="form-control" placeholder="说明溢价与工艺费的业务依据"></textarea></div>
+      <div class="form-row">
+        <div class="form-item"><label class="form-label">工费（元/克）</label><input v-model.number="form.craftFee" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">按商品实际克重计入售价</p></div>
+      </div>
+      <div class="form-item"><label class="form-label">规则说明</label><textarea v-model="form.remark" class="form-control" placeholder="说明溢价方式与工费的业务依据"></textarea></div>
       <div v-if="formMode === 'edit'" class="callout">保存后生成新版本，并立即重算该分类下所有金价联动商品。</div>
       <p v-if="error" class="fs-12 text-red">{{ error }}</p>
     </div>
@@ -61,7 +64,7 @@
   <ProModal v-model:visible="historyVisible" title="规则版本记录" width="820px" :show-footer="false">
     <div v-if="historyTarget" class="history-stack">
       <div class="history-head"><strong>{{ historyTarget.name }}</strong><span>{{ historyTarget.code }} · 历史版本只读</span></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>版本</th><th>溢价系数</th><th>工艺费</th><th>状态</th><th>操作人</th><th>生效 / 归档时间</th></tr></thead><tbody><tr v-for="item in historyRows" :key="item.id"><td><span class="tag tag-info">{{ item.version }}</span></td><td>{{ percent(item.premiumRate) }}%</td><td>¥{{ money(item.craftFee) }}/g</td><td><StatusTag :status="item.version === historyTarget.version ? '当前版本' : '历史版本'" :type="item.version === historyTarget.version ? 'success' : 'gray'" /></td><td>{{ item.operator }}</td><td>{{ formatDateTime(item.createdAt || item.effectiveAt) }}</td></tr></tbody></table></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>版本</th><th>溢价方式</th><th>溢价</th><th>工费</th><th>状态</th><th>操作人</th><th>生效 / 归档时间</th></tr></thead><tbody><tr v-for="item in historyRows" :key="item.id"><td><span class="tag tag-info">{{ item.version }}</span></td><td>{{ item.premiumType === 'amount' ? '按金额' : '按比例' }}</td><td>{{ premiumText(item) }}</td><td>¥{{ money(item.craftFee) }}/g</td><td><StatusTag :status="item.version === historyTarget.version ? '当前版本' : '历史版本'" :type="item.version === historyTarget.version ? 'success' : 'gray'" /></td><td>{{ item.operator }}</td><td>{{ formatDateTime(item.createdAt || item.effectiveAt) }}</td></tr></tbody></table></div>
     </div>
   </ProModal>
 </template>
@@ -92,8 +95,8 @@ const columns = [
   { key: 'name', label: '规则信息', minWidth: 250 },
   { key: 'code', label: '规则编码', width: 150 },
   { key: 'categoryName', label: '商品分类', width: 110 },
-  { key: 'premiumRate', label: '溢价系数', width: 110, align: 'right' },
-  { key: 'craftFee', label: '工艺费', width: 120, align: 'right' },
+  { key: 'premium', label: '溢价', width: 130, align: 'right' },
+  { key: 'craftFee', label: '工费', width: 120, align: 'right' },
   { key: 'linkedCount', label: '关联商品', width: 130 },
   { key: 'version', label: '当前版本', width: 100 },
   { key: 'status', label: '状态', width: 80 },
@@ -101,6 +104,9 @@ const columns = [
   { key: 'actions', label: '操作', width: 190, align: 'right' },
 ]
 function percent(value) { return Number((Number(value || 0) * 100).toFixed(2)) }
+function premiumText(row) {
+  return row?.premiumType === 'amount' ? `+¥${money(row.premiumAmount)}/g` : `+${percent(row?.premiumRate)}%`
+}
 async function request(params) {
   const { page = 1, pageSize = 10, kwName = '', kwCode = '', kwDesc = '', ...filters } = params
   const [result, products] = await Promise.all([mock.query('salePremiumRules', { page: 1, pageSize: 10000, ...filters }), mock.query('products', { pricingMethod: '按金价联动', page: 1, pageSize: 1000 })])
@@ -117,10 +123,19 @@ const calcRule = computed(() => rules.value.find((item) => item.category === cal
 const calcResult = computed(() => {
   const grams = Number(calculator.grams || 0)
   const baseAmount = roundMoney(saleRate.value * grams)
-  const premiumAmount = roundMoney(baseAmount * Number(calcRule.value?.premiumRate || 0))
+  const byAmount = calcRule.value?.premiumType === 'amount'
+  const premiumAmount = byAmount
+    ? roundMoney(Number(calcRule.value?.premiumAmount || 0) * grams)
+    : roundMoney(baseAmount * Number(calcRule.value?.premiumRate || 0))
   const craftAmount = roundMoney(Number(calcRule.value?.craftFee || 0) * grams)
   return { baseAmount, premiumAmount, craftAmount, total: roundMoney(baseAmount + premiumAmount + craftAmount) }
 })
+const premiumHint = computed(() => calcRule.value?.premiumType === 'amount'
+  ? `溢价金额 ${money(calcRule.value?.premiumAmount)} 元/g`
+  : `溢价比例 ${percent(calcRule.value?.premiumRate)}%`)
+const formulaText = computed(() => calcRule.value?.premiumType === 'amount'
+  ? '售价 =（基础金价 + 溢价金额 + 工费）× 克重'
+  : '售价 =（基础金价 ×（1 + 溢价比例）+ 工费）× 克重')
 const enabledCount = computed(() => rules.value.filter((item) => item.status === '启用').length)
 
 async function loadData() {
@@ -133,8 +148,22 @@ const formVisible = ref(false)
 const formMode = ref('create')
 const saving = ref(false)
 const error = ref('')
-const form = reactive({ id: null, name: '', code: '', category: '', premiumPercent: 5, craftFee: 0, status: '启用', remark: '' })
-function resetForm(row = null) { Object.assign(form, { id: row?.id || null, name: row?.name || '', code: row?.code || `SPR-${String(Date.now()).slice(-6)}`, category: row?.category || '', premiumPercent: row ? percent(row.premiumRate) : 5, craftFee: row?.craftFee || 0, status: row?.status || '启用', remark: row?.remark || '' }); error.value = '' }
+const form = reactive({ id: null, name: '', code: '', category: '', premiumType: 'rate', premiumValue: 5, craftFee: 0, status: '启用', remark: '' })
+function resetForm(row = null) {
+  const premiumType = row?.premiumType === 'amount' ? 'amount' : 'rate'
+  Object.assign(form, {
+    id: row?.id || null,
+    name: row?.name || '',
+    code: row?.code || `SPR-${String(Date.now()).slice(-6)}`,
+    category: row?.category || '',
+    premiumType,
+    premiumValue: row ? (premiumType === 'amount' ? Number(row.premiumAmount || 0) : percent(row.premiumRate)) : 5,
+    craftFee: row?.craftFee || 0,
+    status: row?.status || '启用',
+    remark: row?.remark || '',
+  })
+  error.value = ''
+}
 function openCreate() { formMode.value = 'create'; resetForm(); formVisible.value = true }
 function openEdit(row) { formMode.value = 'edit'; resetForm(row); formVisible.value = true }
 function nextVersion(version) { const match = String(version || 'V1.0').match(/V(\d+)\.(\d+)/); return match ? `V${match[1]}.${Number(match[2]) + 1}` : 'V1.1' }
@@ -142,7 +171,8 @@ function nextVersion(version) { const match = String(version || 'V1.0').match(/V
 async function recalculateLinked(category, rule, now) {
   const products = await mock.query('products', { pricingMethod: '按金价联动', category, page: 1, pageSize: 1000 })
   for (const product of products.list) {
-    const variants = product.variants.map((item) => ({ ...item, price: roundMoney(saleRate.value * item.grams * (1 + rule.premiumRate) + rule.craftFee * item.grams) }))
+    const unitPremium = rule.premiumType === 'amount' ? Number(rule.premiumAmount || 0) : saleRate.value * Number(rule.premiumRate || 0)
+    const variants = product.variants.map((item) => ({ ...item, price: roundMoney((saleRate.value + unitPremium + Number(rule.craftFee || 0)) * item.grams) }))
     const changed = variants.filter((item) => item.price !== product.variants.find((old) => old.id === item.id)?.price)
     await mock.update('products', product.id, summarizeProduct({ ...product, updatedAt: now }, variants))
     await Promise.all(variants.map((item) => mock.update('productVariants', item.id, { price: item.price, updatedAt: now })))
@@ -157,13 +187,13 @@ async function recalculateLinked(category, rule, now) {
 async function save() {
   error.value = ''
   if (!form.name.trim() || !form.code.trim() || !form.category) { error.value = '请完整填写规则名称、编码和商品分类'; return }
-  if (!(form.premiumPercent >= 0) || !(form.craftFee >= 0)) { error.value = '溢价系数和工艺费不能小于 0'; return }
+  if (!(form.premiumValue >= 0) || !(form.craftFee >= 0)) { error.value = '溢价与工费不能小于 0'; return }
   saving.value = true
   try {
     const now = new Date().toISOString()
     const old = formMode.value === 'edit' ? await mock.get('salePremiumRules', form.id) : null
     const category = categoryOptions.value.find((item) => item.code === form.category)
-    const payload = { id: form.code, name: form.name.trim(), code: form.code.trim(), category: form.category, categoryName: category?.name || form.category, premiumRate: Number(form.premiumPercent) / 100, craftFee: Number(form.craftFee), status: form.status, version: old ? nextVersion(old.version) : 'V1.0', effectiveAt: now, operator: '系统管理员', remark: form.remark.trim() }
+    const payload = { id: form.code, name: form.name.trim(), code: form.code.trim(), category: form.category, categoryName: category?.name || form.category, premiumType: form.premiumType, premiumRate: form.premiumType === 'rate' ? Number(form.premiumValue) / 100 : 0, premiumAmount: form.premiumType === 'amount' ? Number(form.premiumValue) : 0, craftFee: Number(form.craftFee), status: form.status, version: old ? nextVersion(old.version) : 'V1.0', effectiveAt: now, operator: '系统管理员', remark: form.remark.trim() }
     if (old) {
       await mock.create('salePremiumRuleVersions', { ...old, id: `${old.id}-${old.version}-${Date.now()}`, ruleId: old.id, changeReason: '规则修改后归档', createdAt: now })
       await mock.update('salePremiumRules', form.id, payload)

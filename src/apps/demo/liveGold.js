@@ -13,9 +13,9 @@ const updatedAt = ref(new Date().toISOString())
 
 /** 品类溢价规则，与销售溢价规则种子数据一致 */
 const PREMIUM = {
-  bar: { rate: 0.0493, craftFee: 0 },
-  zodiac: { rate: 0.08, craftFee: 12 },
-  coin: { rate: 0.06, craftFee: 15 },
+  bar: { type: 'rate', rate: 0.0493, craftFee: 0 },
+  zodiac: { type: 'rate', rate: 0.08, craftFee: 12 },
+  coin: { type: 'amount', amount: 36, craftFee: 15 },
 }
 
 function round2(value) {
@@ -51,8 +51,9 @@ export const liveGold = readonly({
   },
 })
 
-/** 按金价联动商品的售价：（金价 ×（1 + 溢价率）+ 工费）× 克重 */
+/** 按金价联动商品的售价：按比例（金价 ×（1 + 比例）+ 工费）× 克重；按金额（金价 + 溢价金额 + 工费）× 克重 */
 export function linkedPrice(category, grams, goldPrice = price.value) {
-  const rule = PREMIUM[category] || { rate: 0, craftFee: 0 }
-  return round2((goldPrice * (1 + rule.rate) + rule.craftFee) * Number(grams || 0))
+  const rule = PREMIUM[category] || {}
+  const unit = rule.type === 'amount' ? goldPrice + Number(rule.amount || 0) : goldPrice * (1 + Number(rule.rate || 0))
+  return round2((unit + Number(rule.craftFee || 0)) * Number(grams || 0))
 }
