@@ -202,6 +202,13 @@ const productSeed = [
   },
 ]
 
+const RULE_PREFIX = { bar: 'SPR-BAR', zodiac: 'SPR-ZODIAC', coin: 'SPR-COIN' }
+productSeed.forEach((product) => {
+  product.variants.forEach((variant) => {
+    variant.ruleId = `${RULE_PREFIX[product.category]}-${variant.grams}G`
+  })
+})
+
 const products = productSeed.map((item) => summarizeProduct(item))
 mock.seed('products', products)
 
@@ -273,10 +280,27 @@ const goldRateRecords = [
 ]
 mock.seed('goldRateRecords', goldRateRecords)
 
+const barTiers = [[1, 41], [2, 25], [5, 19], [10, 13], [20, 12], [30, 12], [50, 11], [100, 11], [200, 11], [500, 10.5], [1000, 8]]
+const zodiacTiers = [1, 20, 30, 50, 100, 200]
 const salePremiumRules = [
-  { id: 'SPR-BAR-01', name: '投资金条标准溢价', code: 'SPR-BAR-01', premiumType: 'rate', premiumRate: 0.0493, premiumAmount: 0, craftFee: 0, status: '启用', version: 'V3.2', effectiveAt: hoursAgo(1), updatedAt: hoursAgo(1), operator: '林晓', remark: '标准投资金条售价联动规则', createdAt: daysAgo(100) },
-  { id: 'SPR-ZODIAC-01', name: '生肖礼赠系列溢价', code: 'SPR-ZODIAC-01', premiumType: 'rate', premiumRate: 0.08, premiumAmount: 0, craftFee: 12, status: '启用', version: 'V2.4', effectiveAt: daysAgo(1), updatedAt: daysAgo(1), operator: '林晓', remark: '包含生肖工费与礼赠包装成本', createdAt: daysAgo(95) },
-  { id: 'SPR-COIN-01', name: '投资金币标准溢价', code: 'SPR-COIN-01', premiumType: 'amount', premiumRate: 0, premiumAmount: 36, craftFee: 15, status: '启用', version: 'V1.9', effectiveAt: daysAgo(2), updatedAt: daysAgo(2), operator: '林晓', remark: '金币按每克固定金额溢价，工费按克计收', createdAt: daysAgo(90) },
+  ...barTiers.map(([grams, craftFee], index) => ({
+    id: `${RULE_PREFIX.bar}-${grams}G`, name: `金条 ${grams}克`, code: `${RULE_PREFIX.bar}-${grams}G`,
+    premiumType: 'rate', premiumRate: 0, premiumAmount: 0, craftFee, status: '启用', version: 'V1.0',
+    effectiveAt: hoursAgo(1 + index * 0.2), updatedAt: hoursAgo(1 + index * 0.2), operator: '林晓',
+    remark: `金条 ${grams}克档售价规则`, createdAt: daysAgo(100 - index),
+  })),
+  ...zodiacTiers.map((grams, index) => ({
+    id: `${RULE_PREFIX.zodiac}-${grams}G`, name: `生肖金条 ${grams}克`, code: `${RULE_PREFIX.zodiac}-${grams}G`,
+    premiumType: 'rate', premiumRate: 0.08, premiumAmount: 0, craftFee: 12, status: '启用', version: 'V1.0',
+    effectiveAt: daysAgo(1 + index * 0.3), updatedAt: daysAgo(1 + index * 0.3), operator: '林晓',
+    remark: `生肖金条 ${grams}克档售价规则`, createdAt: daysAgo(95 - index),
+  })),
+  {
+    id: `${RULE_PREFIX.coin}-2G`, name: '金币 2克', code: `${RULE_PREFIX.coin}-2G`,
+    premiumType: 'amount', premiumRate: 0, premiumAmount: 36, craftFee: 15, status: '启用', version: 'V1.0',
+    effectiveAt: daysAgo(2), updatedAt: daysAgo(2), operator: '林晓', remark: '金币 2克档按每克固定金额溢价',
+    createdAt: daysAgo(90),
+  },
 ]
 mock.seed('salePremiumRules', salePremiumRules)
 
