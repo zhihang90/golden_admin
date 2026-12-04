@@ -106,6 +106,12 @@ const PRODUCT_CATEGORY_NAMES = {
   coin: '金币',
 }
 
+const PRODUCT_AUDIENCE_NAMES = {
+  all: '个人与企业',
+  individual: '仅个人',
+  enterprise: '仅企业',
+}
+
 function hoursAgo(hours) {
   return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString()
 }
@@ -153,50 +159,50 @@ const productImages = {
 
 const productSeed = [
   {
-    id: 'zodiac-sheet', name: '丁未羊年金片', category: 'zodiac', caption: '丁未羊年 · 规格：1克',
+    id: 'zodiac-sheet', name: '丁未羊年金片', category: 'zodiac', audience: 'all', caption: '丁未羊年 · 规格：1克',
     image: productImages.zodiac, gallery: [productImages.zodiac], isNew: true, status: '上架', stockLowThreshold: 5, sold: 36,
     variants: [makeVariant('zodiac-sheet', 1, 728, 26, 5, '启用', 'SPR-ZODIAC-01')], updatedAt: hoursAgo(2), createdAt: daysAgo(32),
   },
   {
-    id: 'zodiac-bar', name: '丁未羊年贺岁金条', category: 'zodiac', caption: '规格：20克、50克、100克、200克',
+    id: 'zodiac-bar', name: '丁未羊年贺岁金条', category: 'zodiac', audience: 'all', caption: '规格：20克、50克、100克、200克',
     image: productImages.zodiac, gallery: [productImages.zodiac], isNew: true, status: '上架', stockLowThreshold: 5, sold: 28,
     variants: [makeVariant('zodiac-bar', 20, 12760, 18, 5, '启用', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 50, 31900, 9, 5, '启用', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 100, 63800, 4, 5, '启用', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 200, 127600, 2, 5, '启用', 'SPR-ZODIAC-01')],
     updatedAt: hoursAgo(5), createdAt: daysAgo(30),
   },
   {
-    id: 'zodiac-legacy', name: '丁未羊年传世金条', category: 'zodiac', caption: '规格：30克、50克、100克',
+    id: 'zodiac-legacy', name: '丁未羊年传世金条', category: 'zodiac', audience: 'enterprise', caption: '规格：30克、50克、100克',
     image: productImages.zodiac, gallery: [productImages.zodiac], isNew: false, status: '下架', stockLowThreshold: 5, sold: 12,
     variants: [makeVariant('zodiac-legacy', 30, 19150, 7, 5, '启用', 'SPR-ZODIAC-01'), makeVariant('zodiac-legacy', 50, 31900, 5, 5, '启用', 'SPR-ZODIAC-01'), makeVariant('zodiac-legacy', 100, 63800, 0, 5, '启用', 'SPR-ZODIAC-01')],
     updatedAt: daysAgo(1), createdAt: daysAgo(28),
   },
   {
-    id: 'bar-sheet', name: '足金金条 AU9999 薄片款', category: 'bar', caption: '薄片款 · 规格：10克、20克',
+    id: 'bar-sheet', name: '足金金条 AU9999 薄片款', category: 'bar', audience: 'all', caption: '薄片款 · 规格：10克、20克',
     image: productImages.bar, gallery: [productImages.bar], isNew: false, status: '上架', stockLowThreshold: 5, sold: 42,
     variants: [makeVariant('bar-sheet', 10, 6380, 26, 5, '启用', 'SPR-BAR-01'), makeVariant('bar-sheet', 20, 12760, 18, 5, '启用', 'SPR-BAR-01')], updatedAt: hoursAgo(1), createdAt: daysAgo(45),
   },
   {
-    id: 'bar-cf', name: '足金金条 AU9999 CF款', category: 'bar', caption: 'CF款 · 规格：10克、100克',
+    id: 'bar-cf', name: '足金金条 AU9999 CF款', category: 'bar', audience: 'individual', caption: 'CF款 · 规格：10克、100克',
     image: productImages.bar, gallery: [productImages.bar], isNew: false, status: '上架', stockLowThreshold: 5, sold: 31,
     variants: [makeVariant('bar-cf', 10, 6380, 12, 5, '启用', 'SPR-BAR-01'), makeVariant('bar-cf', 100, 63800, 3, 5, '启用', 'SPR-BAR-01')], updatedAt: hoursAgo(3), createdAt: daysAgo(42),
   },
   {
-    id: 'bar-trapezoid', name: '足金金条 AU9999 梯形款', category: 'bar', caption: '梯形款 · 规格：20克、50克、100克、200克',
+    id: 'bar-trapezoid', name: '足金金条 AU9999 梯形款', category: 'bar', audience: 'enterprise', caption: '梯形款 · 规格：20克、50克、100克、200克',
     image: productImages.bar, gallery: [productImages.bar], isNew: false, status: '上架', stockLowThreshold: 5, sold: 25,
     variants: [makeVariant('bar-trapezoid', 20, 12760, 15, 5, '启用', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 50, 31900, 8, 5, '启用', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 100, 63800, 6, 5, '启用', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 200, 127600, 0, 5, '启用', 'SPR-BAR-01')],
     updatedAt: hoursAgo(8), createdAt: daysAgo(40),
   },
   {
-    id: 'coin', name: '足金投资金币', category: 'coin', caption: '规格：2克',
+    id: 'coin', name: '足金投资金币', category: 'coin', audience: 'all', caption: '规格：2克',
     image: productImages.coin, gallery: [productImages.coin], isNew: false, status: '上架', stockLowThreshold: 5, sold: 19,
     variants: [makeVariant('coin', 2, 1356, 22, 5, '启用', 'SPR-COIN-01')], updatedAt: daysAgo(2), createdAt: daysAgo(50),
   },
   {
-    id: 'bean', name: '足金金豆', category: 'bar', caption: '规格：1克',
+    id: 'bean', name: '足金金豆', category: 'bar', audience: 'individual', caption: '规格：1克',
     image: productImages.bean, gallery: [productImages.bean], isNew: false, status: '上架', stockLowThreshold: 5, sold: 58,
     variants: [makeVariant('bean', 1, 668, 4, 5, '启用', 'SPR-BAR-01')], updatedAt: hoursAgo(6), createdAt: daysAgo(36),
   },
   {
-    id: 'knot', name: '福运中国结金章', category: 'zodiac', caption: '规格：1克',
+    id: 'knot', name: '福运中国结金章', category: 'zodiac', audience: 'all', caption: '规格：1克',
     image: productImages.zodiac, gallery: [productImages.zodiac], isNew: false, status: '下架', stockLowThreshold: 5, sold: 9,
     variants: [makeVariant('knot', 1, 768, 16, 5, '启用', 'SPR-ZODIAC-01')], updatedAt: daysAgo(4), createdAt: daysAgo(60),
   },
@@ -286,18 +292,21 @@ const salePremiumRules = [
   ...barTiers.map(([grams, craftFee], index) => ({
     id: `${RULE_PREFIX.bar}-${grams}G`, name: `金条 ${grams}克`, code: `${RULE_PREFIX.bar}-${grams}G`, category: 'bar',
     premiumType: 'rate', premiumRate: 0, premiumAmount: 0, craftFee, status: '启用', version: 'V1.0',
+    enterprisePrice: { premiumType: 'rate', premiumRate: 0, premiumAmount: 0, craftFee: Math.max(0, craftFee - 1) },
     effectiveAt: hoursAgo(1 + index * 0.2), updatedAt: hoursAgo(1 + index * 0.2), operator: '林晓',
     remark: `金条 ${grams}克档售价规则`, createdAt: daysAgo(100 - index),
   })),
   ...zodiacTiers.map((grams, index) => ({
     id: `${RULE_PREFIX.zodiac}-${grams}G`, name: `生肖金条 ${grams}克`, code: `${RULE_PREFIX.zodiac}-${grams}G`, category: 'zodiac',
     premiumType: 'rate', premiumRate: 0.08, premiumAmount: 0, craftFee: 12, status: '启用', version: 'V1.0',
+    enterprisePrice: { premiumType: 'rate', premiumRate: 0.06, premiumAmount: 0, craftFee: 10 },
     effectiveAt: daysAgo(1 + index * 0.3), updatedAt: daysAgo(1 + index * 0.3), operator: '林晓',
     remark: `生肖金条 ${grams}克档售价规则`, createdAt: daysAgo(95 - index),
   })),
   {
     id: `${RULE_PREFIX.coin}-2G`, name: '金币 2克', code: `${RULE_PREFIX.coin}-2G`, category: 'coin',
     premiumType: 'amount', premiumRate: 0, premiumAmount: 36, craftFee: 15, status: '启用', version: 'V1.0',
+    enterprisePrice: { premiumType: 'amount', premiumRate: 0, premiumAmount: 30, craftFee: 13 },
     effectiveAt: daysAgo(2), updatedAt: daysAgo(2), operator: '林晓', remark: '金币 2克档按每克固定金额溢价',
     createdAt: daysAgo(90),
   },
@@ -1850,6 +1859,7 @@ export {
   paginateRows,
   addTradeLog,
   PRODUCT_CATEGORY_NAMES,
+  PRODUCT_AUDIENCE_NAMES,
   MEMBER_REAL_NAME_STATUSES,
   MEMBER_ACCOUNT_STATUS_NAMES,
   memberLevels,

@@ -11,12 +11,13 @@
       <div class="calculator-body">
         <div class="calculator-inputs">
           <div class="form-item"><label class="form-label">销售定价规则</label><select v-model="calculator.ruleId" class="form-control"><option v-for="item in rules" :key="item.id" :value="item.id">{{ item.name }}{{ item.status === '停用' ? '（停用）' : '' }}</option></select></div>
+          <div class="form-item"><label class="form-label">用户类型</label><select v-model="calculator.audience" class="form-control"><option value="individual">个人用户</option><option value="enterprise">企业用户</option></select></div>
           <div class="form-item"><label class="form-label">规格克重（g）</label><input v-model.number="calculator.grams" type="number" min="0.01" step="0.01" class="form-control" /></div>
         </div>
         <div v-if="calcRule" class="calculation">
           <div><span>金价金额</span><strong>¥{{ money(calcResult.baseAmount) }}</strong><small>{{ money(liveGold.price) }} × {{ calculator.grams }}g</small></div>
           <div><span>溢价金额</span><strong>+ ¥{{ money(calcResult.premiumAmount) }}</strong><small>{{ premiumHint }}</small></div>
-          <div><span>工费</span><strong>+ ¥{{ money(calcResult.craftAmount) }}</strong><small>{{ money(calcRule.craftFee) }} 元/g</small></div>
+          <div><span>工费</span><strong>+ ¥{{ money(calcResult.craftAmount) }}</strong><small>{{ money(calcConfig.craftFee) }} 元/g</small></div>
           <div class="calc-total"><span>试算售价</span><strong>¥{{ money(calcResult.total) }}</strong><small>四舍五入到分</small></div>
         </div>
       </div>
@@ -28,6 +29,7 @@
     <template #cell-remark="{ value }"><span class="remark-text" :title="value">{{ value || '-' }}</span></template>
     <template #cell-category="{ value }"><span class="tag tag-gray">{{ categories.find((item) => item.code === value)?.name || '-' }}</span></template>
     <template #cell-premium="{ row }"><strong class="rate-text">{{ premiumText(row) }}</strong></template>
+    <template #cell-enterprisePremium="{ row }"><span :class="row.enterprisePrice ? 'rate-text' : 'text-muted'">{{ enterpriseText(row) }}</span></template>
     <template #cell-craftFee="{ value }">¥{{ money(value) }}/g</template>
     <template #cell-linkedCount="{ value }"><span class="tag" :class="value ? 'tag-info' : 'tag-gray'">{{ value }} 个 SKU</span></template>
     <template #cell-version="{ row }"><button class="btn btn-text" @click="openHistory(row)">{{ row.version }}</button></template>
@@ -48,11 +50,24 @@
         <div class="form-item"><label class="form-label"><span class="required">*</span>商品分类</label><select v-model="form.category" class="form-control" :disabled="formMode === 'edit'"><option v-for="item in categories" :key="item.code" :value="item.code">{{ item.name }}</option></select><p class="form-tip">{{ formMode === 'edit' ? '分类创建后不可修改' : '商品规格只能关联同分类的规则' }}</p></div>
         <div class="form-item"><label class="form-label">状态</label><select v-model="form.status" class="form-control"><option value="启用">启用</option><option value="停用">停用</option></select></div>
       </div>
+      <div class="form-section-title">个人用户价</div>
       <div class="form-row">
         <div class="form-item"><label class="form-label">工费（元/克）</label><input v-model.number="form.craftFee" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">按商品实际克重计入售价</p></div>
         <div class="form-item"><label class="form-label">溢价方式</label><select v-model="form.premiumType" class="form-control"><option value="rate">按比例</option><option value="amount">按金额</option></select></div>
       </div>
       <div class="form-item"><label class="form-label">{{ form.premiumType === 'amount' ? '溢价金额（元/克）' : '溢价比例（%）' }}</label><input v-model.number="form.premiumValue" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">{{ form.premiumType === 'amount' ? '每克固定加价，按商品实际克重计入售价' : '例如 5 表示在基础金价上增加 5%' }}</p></div>
+      <div class="form-section-title price-title">
+        <span>企业用户价</span>
+        <label class="switch-line"><input v-model="form.sameAsIndividual" type="checkbox" />与个人用户同价</label>
+      </div>
+      <p v-if="form.sameAsIndividual" class="form-tip-block">企业用户按个人用户价成交；取消勾选后可单独设置企业溢价与工费。</p>
+      <template v-else>
+        <div class="form-row">
+          <div class="form-item"><label class="form-label">企业工费（元/克）</label><input v-model.number="form.enterpriseCraftFee" type="number" min="0" step="0.01" class="form-control" /></div>
+          <div class="form-item"><label class="form-label">企业溢价方式</label><select v-model="form.enterprisePremiumType" class="form-control"><option value="rate">按比例</option><option value="amount">按金额</option></select></div>
+        </div>
+        <div class="form-item"><label class="form-label">{{ form.enterprisePremiumType === 'amount' ? '企业溢价金额（元/克）' : '企业溢价比例（%）' }}</label><input v-model.number="form.enterprisePremiumValue" type="number" min="0" step="0.01" class="form-control" /></div>
+      </template>
       <div class="form-item"><label class="form-label">规则说明</label><textarea v-model="form.remark" class="form-control" placeholder="说明溢价方式与工费的业务依据"></textarea></div>
       <div v-if="formMode === 'edit'" class="callout">保存后生成新版本，并立即重算关联该规则的所有 SKU。</div>
       <p v-if="error" class="fs-12 text-red">{{ error }}</p>
@@ -62,7 +77,7 @@
   <ProModal v-model:visible="historyVisible" title="规则版本记录" width="820px" :show-footer="false">
     <div v-if="historyTarget" class="history-stack">
       <div class="history-head"><strong>{{ historyTarget.name }}</strong><span>{{ historyTarget.code }} · 历史版本只读</span></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>版本</th><th>溢价方式</th><th>溢价</th><th>工费</th><th>状态</th><th>操作人</th><th>生效 / 归档时间</th></tr></thead><tbody><tr v-for="item in historyRows" :key="item.id"><td><span class="tag tag-info">{{ item.version }}</span></td><td>{{ item.premiumType === 'amount' ? '按金额' : '按比例' }}</td><td>{{ premiumText(item) }}</td><td>¥{{ money(item.craftFee) }}/g</td><td><StatusTag :status="item.version === historyTarget.version ? '当前版本' : '历史版本'" :type="item.version === historyTarget.version ? 'success' : 'gray'" /></td><td>{{ item.operator }}</td><td>{{ formatDateTime(item.createdAt || item.effectiveAt) }}</td></tr></tbody></table></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>版本</th><th>溢价方式</th><th>个人溢价</th><th>企业溢价</th><th>工费</th><th>状态</th><th>操作人</th><th>生效 / 归档时间</th></tr></thead><tbody><tr v-for="item in historyRows" :key="item.id"><td><span class="tag tag-info">{{ item.version }}</span></td><td>{{ item.premiumType === 'amount' ? '按金额' : '按比例' }}</td><td>{{ premiumText(item) }}</td><td>{{ enterpriseText(item) }}</td><td>¥{{ money(item.craftFee) }}/g</td><td><StatusTag :status="item.version === historyTarget.version ? '当前版本' : '历史版本'" :type="item.version === historyTarget.version ? 'success' : 'gray'" /></td><td>{{ item.operator }}</td><td>{{ formatDateTime(item.createdAt || item.effectiveAt) }}</td></tr></tbody></table></div>
     </div>
   </ProModal>
 </template>
@@ -81,7 +96,7 @@ import { liveGold, startLiveGold, linkedPrice } from '../liveGold.js'
 const listRef = ref(null)
 const rules = ref([])
 const categories = ref([])
-const calculator = reactive({ ruleId: '', grams: 20 })
+const calculator = reactive({ ruleId: '', audience: 'individual', grams: 20 })
 const fields = computed(() => [
   { key: 'kwName', label: '规则名称', placeholder: '请输入规则名称' },
   { key: 'kwCode', label: '规则编码', placeholder: '请输入规则编码' },
@@ -93,7 +108,8 @@ const columns = [
   { key: 'category', label: '商品分类', width: 100 },
   { key: 'remark', label: '规则说明', minWidth: 220 },
   { key: 'code', label: '规则编码', width: 140 },
-  { key: 'premium', label: '溢价', width: 120, align: 'right' },
+  { key: 'premium', label: '个人溢价', width: 120, align: 'right' },
+  { key: 'enterprisePremium', label: '企业溢价', width: 120, align: 'right' },
   { key: 'craftFee', label: '工费', width: 110, align: 'right' },
   { key: 'linkedCount', label: '关联 SKU', width: 110 },
   { key: 'version', label: '当前版本', width: 100 },
@@ -106,6 +122,11 @@ const columns = [
 function percent(value) { return Number((Number(value || 0) * 100).toFixed(2)) }
 function premiumText(row) {
   return row?.premiumType === 'amount' ? `+¥${money(row.premiumAmount)}/g` : `+${percent(row?.premiumRate)}%`
+}
+function enterpriseText(row) {
+  const config = row?.enterprisePrice
+  if (!config) return '同个人价'
+  return config.premiumType === 'amount' ? `+¥${money(config.premiumAmount)}/g` : `+${percent(config.premiumRate)}%`
 }
 async function request(params) {
   const { page = 1, pageSize = 10, kwName = '', kwCode = '', kwDesc = '', ...filters } = params
@@ -120,20 +141,24 @@ async function request(params) {
   return { ...paged, list: paged.list.map((item) => ({ ...item, linkedCount: variants.list.filter((variant) => variant.ruleId === item.id).length })) }
 }
 const calcRule = computed(() => rules.value.find((item) => item.id === calculator.ruleId))
+const calcConfig = computed(() => {
+  if (!calcRule.value) return {}
+  return calculator.audience === 'enterprise' && calcRule.value.enterprisePrice ? calcRule.value.enterprisePrice : calcRule.value
+})
 const calcResult = computed(() => {
   const grams = Number(calculator.grams || 0)
   const baseAmount = roundMoney(liveGold.price * grams)
-  const byAmount = calcRule.value?.premiumType === 'amount'
+  const byAmount = calcConfig.value?.premiumType === 'amount'
   const premiumAmount = byAmount
-    ? roundMoney(Number(calcRule.value?.premiumAmount || 0) * grams)
-    : roundMoney(baseAmount * Number(calcRule.value?.premiumRate || 0))
-  const craftAmount = roundMoney(Number(calcRule.value?.craftFee || 0) * grams)
+    ? roundMoney(Number(calcConfig.value?.premiumAmount || 0) * grams)
+    : roundMoney(baseAmount * Number(calcConfig.value?.premiumRate || 0))
+  const craftAmount = roundMoney(Number(calcConfig.value?.craftFee || 0) * grams)
   return { baseAmount, premiumAmount, craftAmount, total: roundMoney(baseAmount + premiumAmount + craftAmount) }
 })
-const premiumHint = computed(() => calcRule.value?.premiumType === 'amount'
-  ? `溢价金额 ${money(calcRule.value?.premiumAmount)} 元/g`
-  : `溢价比例 ${percent(calcRule.value?.premiumRate)}%`)
-const formulaText = computed(() => calcRule.value?.premiumType === 'amount'
+const premiumHint = computed(() => calcConfig.value?.premiumType === 'amount'
+  ? `溢价金额 ${money(calcConfig.value?.premiumAmount)} 元/g`
+  : `溢价比例 ${percent(calcConfig.value?.premiumRate)}%`)
+const formulaText = computed(() => calcConfig.value?.premiumType === 'amount'
   ? '售价 =（基础金价 + 溢价金额 + 工费）× 克重'
   : '售价 =（基础金价 ×（1 + 溢价比例）+ 工费）× 克重')
 
@@ -151,17 +176,32 @@ const formVisible = ref(false)
 const formMode = ref('create')
 const saving = ref(false)
 const error = ref('')
-const form = reactive({ id: null, name: '', code: '', category: '', premiumType: 'rate', premiumValue: 5, craftFee: 0, status: '启用', remark: '' })
+const form = reactive({
+  id: null, name: '', code: '', category: '',
+  premiumType: 'rate', premiumValue: 5, craftFee: 0,
+  sameAsIndividual: true, enterprisePremiumType: 'rate', enterprisePremiumValue: 0, enterpriseCraftFee: 0,
+  status: '启用', remark: '',
+})
 function resetForm(row = null) {
   const premiumType = row?.premiumType === 'amount' ? 'amount' : 'rate'
+  const premiumValue = row ? (premiumType === 'amount' ? Number(row.premiumAmount || 0) : percent(row.premiumRate)) : 5
+  const craftFee = Number(row?.craftFee || 0)
+  const enterprise = row?.enterprisePrice
+  const enterprisePremiumType = enterprise?.premiumType === 'amount' ? 'amount' : 'rate'
   Object.assign(form, {
     id: row?.id || null,
     name: row?.name || '',
     code: row?.code || `SPR-${String(Date.now()).slice(-6)}`,
     category: row?.category || categories.value[0]?.code || '',
     premiumType,
-    premiumValue: row ? (premiumType === 'amount' ? Number(row.premiumAmount || 0) : percent(row.premiumRate)) : 5,
-    craftFee: row?.craftFee || 0,
+    premiumValue,
+    craftFee,
+    sameAsIndividual: !enterprise,
+    enterprisePremiumType,
+    enterprisePremiumValue: enterprise
+      ? (enterprisePremiumType === 'amount' ? Number(enterprise.premiumAmount || 0) : percent(enterprise.premiumRate))
+      : premiumValue,
+    enterpriseCraftFee: enterprise ? Number(enterprise.craftFee || 0) : craftFee,
     status: row?.status || '启用',
     remark: row?.remark || '',
   })
@@ -195,11 +235,18 @@ async function save() {
   error.value = ''
   if (!form.name.trim() || !form.code.trim() || !form.category) { error.value = '请完整填写规则名称、编码和商品分类'; return }
   if (!(form.premiumValue >= 0) || !(form.craftFee >= 0)) { error.value = '溢价与工费不能小于 0'; return }
+  if (!form.sameAsIndividual && (!(form.enterprisePremiumValue >= 0) || !(form.enterpriseCraftFee >= 0))) { error.value = '企业溢价与企业工费不能小于 0'; return }
   saving.value = true
   try {
     const now = new Date().toISOString()
     const old = formMode.value === 'edit' ? await mock.get('salePremiumRules', form.id) : null
-    const payload = { id: form.code, name: form.name.trim(), code: form.code.trim(), category: form.category, premiumType: form.premiumType, premiumRate: form.premiumType === 'rate' ? Number(form.premiumValue) / 100 : 0, premiumAmount: form.premiumType === 'amount' ? Number(form.premiumValue) : 0, craftFee: Number(form.craftFee), status: form.status, version: old ? nextVersion(old.version) : 'V1.0', effectiveAt: now, updatedAt: now, operator: '系统管理员', remark: form.remark.trim() }
+    const enterprisePrice = form.sameAsIndividual ? null : {
+      premiumType: form.enterprisePremiumType,
+      premiumRate: form.enterprisePremiumType === 'rate' ? Number(form.enterprisePremiumValue) / 100 : 0,
+      premiumAmount: form.enterprisePremiumType === 'amount' ? Number(form.enterprisePremiumValue) : 0,
+      craftFee: Number(form.enterpriseCraftFee),
+    }
+    const payload = { id: form.code, name: form.name.trim(), code: form.code.trim(), category: form.category, premiumType: form.premiumType, premiumRate: form.premiumType === 'rate' ? Number(form.premiumValue) / 100 : 0, premiumAmount: form.premiumType === 'amount' ? Number(form.premiumValue) : 0, craftFee: Number(form.craftFee), enterprisePrice, status: form.status, version: old ? nextVersion(old.version) : 'V1.0', effectiveAt: now, updatedAt: now, operator: '系统管理员', remark: form.remark.trim() }
     if (old) {
       await mock.create('salePremiumRuleVersions', { ...old, id: `${old.id}-${old.version}-${Date.now()}`, ruleId: old.id, changeReason: '规则修改后归档', createdAt: now })
       await mock.update('salePremiumRules', form.id, payload)
@@ -254,5 +301,9 @@ onMounted(() => { startLiveGold(); loadData() })
 .history-stack { display: flex; flex-direction: column; gap: var(--space-lg); }
 .history-head { display: flex; flex-direction: column; gap: var(--space-xs); }
 .history-head span { color: var(--text-muted); font-size: var(--fs-12); }
+.price-title { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.price-title .switch-line { display: inline-flex; align-items: center; gap: var(--space-sm); color: var(--text-secondary); font-size: var(--fs-13); font-weight: 400; cursor: pointer; }
+.price-title .switch-line input { accent-color: var(--color-primary); }
+.form-tip-block { color: var(--text-muted); font-size: var(--fs-12); }
 @media (max-width: 1100px) { .calculator-body { grid-template-columns: 1fr; } }
 </style>

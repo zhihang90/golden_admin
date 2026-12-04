@@ -38,7 +38,10 @@
         </div>
         <div v-for="item in sortedVariants(row)" :key="item.id" class="variant-grid">
           <span class="variant-grams">{{ item.grams }}g<small>{{ item.id }}</small></span>
-          <span class="v-right price-text">{{ priceText(item) }}</span>
+          <span class="v-right">
+            <span v-if="row.audience !== 'enterprise'" class="price-text price-line"><em>个人</em>{{ priceText(item, 'individual') }}</span>
+            <span v-if="row.audience !== 'individual'" class="price-text price-line"><em>企业</em>{{ priceText(item, 'enterprise') }}</span>
+          </span>
           <span class="v-right">
             <strong :class="{ 'text-red': Number(item.stock) === 0, 'text-orange': Number(item.stock) > 0 && Number(item.stock) <= Number(item.threshold) }">{{ item.stock }}</strong>
           </span>
@@ -66,10 +69,18 @@
       </div>
     </template>
     <template #cell-category="{ value }">{{ categoryName(value) }}</template>
+    <template #cell-audience="{ value }">
+      <span class="tag" :class="value === 'enterprise' ? 'tag-warning' : value === 'individual' ? 'tag-info' : 'tag-gray'">{{ audienceName(value) }}</span>
+    </template>
     <template #cell-variantCount="{ row }">
       <button class="btn btn-text" @click="openEdit(row)">{{ row.variantCount }} 个规格</button>
     </template>
-    <template #cell-firstPrice="{ row }"><span class="price-text">¥{{ money(displayPrice(row)) }}</span></template>
+    <template #cell-firstPrice="{ row }">
+      <div class="price-stack">
+        <span v-if="row.audience !== 'enterprise'" class="price-text"><em>个人</em>¥{{ money(variantPrice(firstVariant(row), 'individual')) }}</span>
+        <span v-if="row.audience !== 'individual'" class="price-text price-enterprise"><em>企业</em>¥{{ money(variantPrice(firstVariant(row), 'enterprise')) }}</span>
+      </div>
+    </template>
     <template #cell-totalStock="{ row }">
       <div class="stock-cell">
         <strong>{{ row.totalStock }}</strong>
@@ -114,6 +125,16 @@
             <option value="">请选择分类</option>
             <option v-for="item in categoryOptions" :key="item.id" :value="item.code">{{ item.name }}</option>
           </select>
+        </div>
+        <div class="form-item">
+          <label class="form-label"><span class="required">*</span>销售对象</label>
+          <div class="radio-group">
+            <label v-for="item in audienceOptions" :key="item.value" class="radio-chip" :class="{ active: form.audience === item.value }">
+              <input v-model="form.audience" type="radio" :value="item.value" />
+              <span class="radio-dot"></span>{{ item.label }}
+            </label>
+          </div>
+          <p class="form-tip">{{ audienceTip }}</p>
         </div>
       </div>
       <div class="form-section-title">图片与卖点</div>
@@ -174,7 +195,10 @@
             <option value="">请选择规则</option>
             <option v-for="rule in rulesFor(form.category)" :key="rule.id" :value="rule.id">{{ rule.name }}{{ rule.status === '停用' ? '（停用）' : '' }}</option>
           </select>
-          <input class="form-control" :value="variantPrice(item)" readonly placeholder="自动计算" />
+          <div class="variant-price">
+            <input class="form-control" :value="variantPrice(item, 'individual')" readonly placeholder="自动计算" />
+            <small v-if="form.audience !== 'individual'">企业 ¥{{ money(variantPrice(item, 'enterprise')) }}</small>
+          </div>
           <input v-model.number="item.stock" class="form-control" type="number" min="0" step="1" placeholder="库存" />
           <input v-model.number="item.threshold" class="form-control" type="number" min="0" step="1" placeholder="阈值" />
           <select v-model="item.status" class="form-control"><option value="启用">启用</option><option value="停用">停用</option></select>
@@ -230,7 +254,7 @@ import SummaryBar from '../../../framework/components/SummaryBar.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
-import { mock, summarizeProduct, PRODUCT_CATEGORY_NAMES } from '../mock.js'
+import { mock, summarizeProduct, PRODUCT_CATEGORY_NAMES, PRODUCT_AUDIENCE_NAMES } from '../mock.js'
 import { linkedPrice, liveGold } from '../liveGold.js'
 
 const listRef = ref(null)
@@ -251,6 +275,7 @@ const fields = computed(() => [
   { key: 'kwProductNo', label: '商品编号', placeholder: '请输入商品编号' },
   { key: 'kwSellingPoint', label: '卖点', placeholder: '请输入卖点关键词' },
   { key: 'category', label: '商品分类', type: 'select', options: categoryOptions.value.map((item) => ({ label: item.name, value: item.code })) },
+  { key: 'audience', label: '销售对象', type: 'select', options: [{ label: '个人与企业', value: 'all' }, { label: '仅个人', value: 'individual' }, { label: '仅企业', value: 'enterprise' }] },
   { key: 'status', label: '上下架', type: 'select', options: [{ label: '上架', value: '上架' }, { label: '下架', value: '下架' }] },
   { key: 'stockStatus', label: '库存状态', type: 'select', options: ['有库存', '低库存', '售罄'].map((value) => ({ label: value, value })) },
   { key: 'minPrice', label: '最低售价', type: 'number', placeholder: '不限' },
@@ -260,6 +285,7 @@ const fields = computed(() => [
 const columns = [
   { key: 'product', label: '商品信息', minWidth: 260 },
   { key: 'category', label: '分类', width: 100 },
+  { key: 'audience', label: '销售对象', width: 100 },
   { key: 'variantCount', label: '规格', width: 100 },
   { key: 'firstPrice', label: '首档售价', width: 120, align: 'right' },
   { key: 'totalStock', label: '总库存', width: 130 },
@@ -291,13 +317,17 @@ const formMode = ref('create')
 const saving = ref(false)
 const formError = ref('')
 const ruleMap = computed(() => Object.fromEntries(ruleOptions.value.map((item) => [item.id, item])))
-function variantPrice(item) {
-  const price = linkedPrice(ruleMap.value[item?.ruleId], item?.grams, liveGold.price)
+function variantPrice(item, audience = 'individual') {
+  const price = linkedPrice(ruleMap.value[item?.ruleId], item?.grams, liveGold.price, audience)
   return price === null ? '' : price
 }
+function firstVariant(row) {
+  return row.variants?.[0]
+}
 function displayPrice(row) {
-  const first = row.variants?.[0]
-  const price = first ? variantPrice(first) : ''
+  const first = firstVariant(row)
+  const audience = row.audience === 'enterprise' ? 'enterprise' : 'individual'
+  const price = first ? variantPrice(first, audience) : ''
   return price === '' ? row.firstPrice : price
 }
 function ruleLabel(row) {
@@ -326,10 +356,21 @@ async function loadRules() {
   listRef.value?.refresh()
 }
 
-const form = reactive({ id: '', name: '', category: '', caption: '', gallery: [], isNew: false, status: '下架', variants: [] })
+const form = reactive({ id: '', name: '', category: '', audience: 'all', caption: '', gallery: [], isNew: false, status: '下架', variants: [] })
 
 function categoryName(value) { return PRODUCT_CATEGORY_NAMES[value] || categoryOptions.value.find((item) => item.code === value)?.name || value || '-' }
+function audienceName(value) { return PRODUCT_AUDIENCE_NAMES[value] || value || '-' }
 function stockType(value) { return value === '有库存' ? 'success' : value === '低库存' ? 'warning' : 'danger' }
+const audienceOptions = [
+  { value: 'all', label: '个人与企业' },
+  { value: 'individual', label: '仅个人' },
+  { value: 'enterprise', label: '仅企业' },
+]
+const audienceTip = computed(() => {
+  if (form.audience === 'enterprise') return '仅企业用户可见与购买，按规则中的企业价成交'
+  if (form.audience === 'individual') return '仅个人用户可见与购买，按个人价成交'
+  return '个人与企业用户均可购买，各自按对应价格成交'
+})
 
 async function loadOptions() {
   const result = await mock.query('productCategories', { page: 1, pageSize: 100, sorter: { field: 'sort', order: 'asc' } })
@@ -353,6 +394,7 @@ function resetForm(row = null) {
     id: row?.id || `AU${String(Date.now()).slice(-8)}`,
     name: row?.name || '',
     category,
+    audience: row?.audience || 'all',
     caption: row?.caption || '',
     gallery: row?.gallery?.length ? [...row.gallery] : (row?.image ? [row.image] : []),
     isNew: row?.isNew || false,
@@ -413,7 +455,7 @@ async function onPickImages(event) {
 }
 
 function validate() {
-  if (!form.name.trim() || !form.id.trim() || !form.category || !form.gallery.length) { formError.value = '请完整填写商品名称、ID、分类并上传商品图片'; return false }
+  if (!form.name.trim() || !form.id.trim() || !form.category || !form.audience || !form.gallery.length) { formError.value = '请完整填写商品名称、ID、分类、销售对象并上传商品图片'; return false }
   if (!form.variants.length) { formError.value = '请至少保留一个商品规格'; return false }
   const weights = new Set()
   for (const item of form.variants) {
@@ -447,7 +489,7 @@ async function save() {
       ruleId: item.ruleId,
     }))
     const payload = summarizeProduct({
-      id: form.id.trim(), name: form.name.trim(), category: form.category, caption: form.caption.trim(),
+      id: form.id.trim(), name: form.name.trim(), category: form.category, audience: form.audience, caption: form.caption.trim(),
       image: form.gallery[0], gallery: [...form.gallery], isNew: form.isNew,
       status: form.status, stockLowThreshold: Math.min(...variants.map((item) => item.threshold)), sold: oldProduct?.sold || 0,
       createdAt: oldProduct?.createdAt || now, updatedAt: now,
@@ -597,6 +639,13 @@ onMounted(() => { loadOptions(); loadSummary(); loadRules() })
 .product-name { display: flex; align-items: center; gap: var(--space-sm); font-weight: 500; }
 .product-code { display: block; margin-top: var(--space-xs); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-12); }
 .price-text { color: var(--color-danger); font-weight: 600; font-variant-numeric: tabular-nums; }
+.price-stack { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
+.price-stack .price-text { display: inline-flex; align-items: baseline; gap: 4px; font-size: var(--fs-13); }
+.price-text em { font-style: normal; color: var(--text-muted); font-size: var(--fs-12); font-weight: 400; }
+.price-enterprise { color: var(--color-primary); }
+.price-line { display: block; line-height: 1.5; }
+.variant-price { display: flex; flex-direction: column; gap: 2px; }
+.variant-price small { color: var(--text-muted); font-size: var(--fs-12); }
 .stock-cell { display: flex; align-items: center; gap: var(--space-sm); }
 .uploader { display: flex; flex-wrap: wrap; gap: var(--space-md); }
 .uploader-item { position: relative; flex: 0 0 96px; width: 96px; height: 96px; border: 1px solid var(--border-light); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-muted); }
@@ -610,7 +659,7 @@ onMounted(() => { loadOptions(); loadSummary(); loadRules() })
 .uploader-add:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .uploader-add input { display: none; }
 .uploader-plus { font-size: 22px; line-height: 1; }
-.radio-group { display: flex; gap: var(--space-md); }
+.radio-group { display: flex; flex-wrap: wrap; gap: var(--space-md); }
 .radio-chip { display: inline-flex; align-items: center; gap: var(--space-xs); height: 32px; padding: 0 var(--space-md); border: 1px solid var(--border-color); border-radius: var(--radius-md); color: var(--text-secondary); font-size: var(--fs-13); cursor: pointer; }
 .radio-chip input { display: none; }
 .radio-dot { width: 14px; height: 14px; border: 1px solid var(--border-color); border-radius: 50%; }

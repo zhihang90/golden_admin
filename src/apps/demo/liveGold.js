@@ -44,11 +44,12 @@ export const liveGold = readonly({
   },
 })
 
-/** 规格售价：按所选销售定价规则计算。按比例（金价 ×（1 + 比例）+ 工费）× 克重；按金额（金价 + 溢价金额 + 工费）× 克重 */
-export function linkedPrice(rule, grams, goldPrice = price.value) {
+/** 规格售价：按所选销售定价规则计算。按比例（金价 ×（1 + 比例）+ 工费）× 克重；按金额（金价 + 溢价金额 + 工费）× 克重。企业用户取规则的企业价，未单独配置时与个人同价 */
+export function linkedPrice(rule, grams, goldPrice = price.value, audience = 'individual') {
   if (!rule) return null
-  const unit = rule.premiumType === 'amount'
-    ? goldPrice + Number(rule.premiumAmount || 0)
-    : goldPrice * (1 + Number(rule.premiumRate || 0))
-  return round2((unit + Number(rule.craftFee || 0)) * Number(grams || 0))
+  const config = audience === 'enterprise' && rule.enterprisePrice ? rule.enterprisePrice : rule
+  const unit = config.premiumType === 'amount'
+    ? goldPrice + Number(config.premiumAmount || 0)
+    : goldPrice * (1 + Number(config.premiumRate || 0))
+  return round2((unit + Number(config.craftFee || 0)) * Number(grams || 0))
 }
