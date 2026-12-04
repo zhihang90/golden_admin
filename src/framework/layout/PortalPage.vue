@@ -3,17 +3,29 @@
     <main class="portal-main">
       <header class="portal-header">
         <div class="header-text">
-          <h1>工作台</h1>
+          <h1>首页</h1>
           <span class="today-chip">今天 · {{ todayText }}</span>
         </div>
         <div class="header-side">
           <span class="update-time">{{ updatedText }}</span>
-          <button class="refresh-btn" type="button" :disabled="loading" @click="loadCounts(true)">
+          <button class="refresh-btn" type="button" :disabled="loading" @click="refreshAll">
             <span class="refresh-icon" :class="{ spinning: loading }">↻</span>
             {{ loading ? '统计中' : '刷新' }}
           </button>
         </div>
       </header>
+
+      <section class="metric-row">
+        <MetricCard
+          v-for="item in metrics"
+          :key="item.label"
+          :label="item.label"
+          :value="item.value"
+          :unit="item.unit"
+          :trend="item.trend"
+          hint="较上一周期"
+        />
+      </section>
 
       <section class="summary-band">
         <div class="summary-main">
@@ -45,41 +57,23 @@
           <span>当前账号没有可见的待办项，或所有业务数据为空。</span>
         </div>
       </div>
-
-      <section v-if="quickLinks.length" class="quick-section">
-        <h2 class="group-title">快捷入口</h2>
-        <div class="quick-grid">
-          <button
-            v-for="link in quickLinks"
-            :key="link.page"
-            class="quick-item"
-            type="button"
-            @click="goPage(link.page)"
-          >
-            <span class="quick-icon">
-              <component :is="menuIcons[link.icon]" v-if="menuIcons[link.icon]" :size="15" />
-            </span>
-            <span>{{ link.label }}</span>
-          </button>
-        </div>
-      </section>
     </main>
   </div>
 </template>
 
 <script setup>
 /**
- * 工作台：只回答「今天有多少待办、分别在哪里」。
- * 结构固定为四块：页头 → 待办总览 → 待办卡片（单层四列网格）→ 快捷入口，每块只承担一件事。
+ * 首页：先回答「今天做了什么、有多少待办、分别在哪里」。
+ * 结构固定为三块：页头 → 经营指标 → 待办总览与待办卡片（单行横向滚动）。
  * 待办卡片不设分组标题，业务域靠「顶部色带 + 数值同色」与排列顺序区分。
- * 经营趋势、热销商品、支付渠道等周期分析统一在「运营报表 / 经营看板」，
- * 订单状态分布属于销售订单列表的能力，本站不再重复统计。
+ * 销售趋势、热销商品、支付渠道等周期分析仍在「运营报表 / 经营看板」；
+ * 销售金额、订单总量、毛利额三张指标卡只在本页展示。
  */
 import { computed, onActivated, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../permission/auth.js'
 import { showToast } from '../utils/toast.js'
-import { menuIcons } from '../icons/menu-icons.js'
+import MetricCard from '../components/MetricCard.vue'
 import { mock } from '../../apps/demo/mock.js'
 
 const props = defineProps({
@@ -116,14 +110,14 @@ const TODO_GROUPS = [
   },
 ]
 
-const QUICK_PAGES = ['product-list', 'price-realtime', 'member-list', 'data-sale-report']
-
 const router = useRouter()
 const { hasPermission } = useAuth()
 
 const counts = reactive({})
 const loading = ref(true)
 const updatedAt = ref('')
+const daily = ref([])
+const RANGE_DAYS = 30
 
 const todayText = computed(() => {
   const now = new Date()
@@ -146,29 +140,34 @@ const visibleItems = computed(() =>
   visibleGroups.value.flatMap((group) => group.items.map((item) => ({ ...item, domain: group.key })))
 )
 
-function flattenNavItems() {
-  const map = new Map()
-  for (const menu of Object.values(props.nav?.menus || {})) {
-    for (const group of menu.groups || []) {
-      for (const item of group.items || []) map.set(item.page, item)
-    }
-  }
-  return map
-}
-
-const quickLinks = computed(() => {
-  const map = flattenNavItems()
-  return QUICK_PAGES
-    .map((page) => map.get(page))
-    .filter((item) => item && hasPermission(item.permission))
-})
-
 function formatClock() {
   const now = new Date()
   const pad = (value) => String(value).padStart(2, '0')
   return `更新于 ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
 }
 const updatedText = computed(() => updatedAt.value || '正在统计数据')
+
+function sumRows(rows, key) {
+  return rows.reduce((total, row) => total + Number(row[key] || 0), 0)
+}
+
+function calcTrend(current, previous) {
+  if (!previous) return null
+  return Number((((current - previous) / previous) * 100).toFixed(1))
+}
+
+const metrics = computed(() => {
+  const rows = daily.value.slice(-RANGE_DAYS)
+  const previous = daily.value.slice(-RANGE_DAYS * 2, -RANGE_DAYS)
+  const sale = sumRows(rows, 'saleAmount')
+  const orders = sumRows(rows, 'saleOrders')
+  const profit = sumRows(rows, 'grossProfit')
+  return [
+    { label: '销售金额', value: (sale / 10000).toFixed(1), unit: '万元', trend: calcTrend(sale, sumRows(previous, 'saleAmount')) },
+    { label: '订单总量', value: orders.toLocaleString('zh-CN'), unit: '笔', trend: calcTrend(orders, sumRows(previous, 'saleOrders')) },
+    { label: '毛利额', value: (profit / 10000).toFixed(1), unit: '万元', trend: calcTrend(profit, sumRows(previous, 'grossProfit')) },
+  ]
+})
 
 function countText(value) {
   if (loading.value) return '—'
@@ -188,6 +187,15 @@ const totalText = computed(() => {
   }
   return String(sum)
 })
+
+async function loadMetrics() {
+  try {
+    const result = await mock.query('dashboardDaily', { page: 1, pageSize: 10000 })
+    daily.value = [...result.list].sort((a, b) => a.date.localeCompare(b.date))
+  } catch (error) {
+    console.error('[Home] 经营指标加载失败', error)
+  }
+}
 
 async function loadCounts(manual = false) {
   const items = visibleGroups.value.flatMap((group) => group.items)
@@ -226,17 +234,22 @@ function openItem(item) {
   })
 }
 
-function goPage(page) {
-  router.push(`${props.basePath}/${page}`)
+function refreshAll() {
+  loadMetrics()
+  loadCounts(true)
 }
 
 let firstActivation = true
-onMounted(() => loadCounts())
+onMounted(() => {
+  loadMetrics()
+  loadCounts()
+})
 onActivated(() => {
   if (firstActivation) {
     firstActivation = false
     return
   }
+  loadMetrics()
   loadCounts()
 })
 </script>
@@ -325,6 +338,13 @@ onActivated(() => {
   to { transform: rotate(360deg); }
 }
 
+.metric-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+}
+
 .summary-band {
   display: flex;
   align-items: center;
@@ -369,13 +389,16 @@ onActivated(() => {
   color: var(--text-main);
 }
 .card-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
   gap: var(--space-md);
+  overflow-x: auto;
+  padding-bottom: var(--space-xs);
 }
 .todo-card {
   position: relative;
   overflow: hidden;
+  flex: 1 0 132px;
+  min-width: 132px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -441,53 +464,8 @@ onActivated(() => {
   font-size: var(--fs-13);
 }
 
-.quick-section {
-  margin-top: var(--space-2xl);
-}
-.quick-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: var(--space-md);
-}
-.quick-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-md) var(--space-lg);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
-}
-.quick-item:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-.quick-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-sm);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  flex: none;
-}
-
-@media (max-width: 900px) {
-  .card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 @media (max-width: 720px) {
   .portal-main { padding: var(--space-lg) var(--space-md) 32px; }
   .summary-band { padding: var(--space-md) var(--space-lg); }
-  .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 460px) {
-  .card-grid { grid-template-columns: 1fr; }
 }
 </style>

@@ -101,7 +101,7 @@
 /**
  * 应用外壳：品牌区 + 顶部 tab 导航 + 侧边分组菜单 + 面包屑 + 内容区。
  *
- * 工作台 tab：由 nav.workspace 配置隐式注入为 tabs 第一项，
+ * 首页 tab：由 nav.workspace 配置隐式注入为 tabs 第一项，
  *   路由固定为 `{basePath}/workspace`，组件为 PortalPage，
  *   激活时隐藏侧边栏与面包屑。
  */
@@ -142,7 +142,7 @@ const auth = useAuth()
 const collapsed = ref(false)
 
 const workspaceTab = computed(() =>
-  props.nav.workspace ? { key: WORKSPACE_KEY, label: props.nav.workspace.label || '工作台' } : null
+  props.nav.workspace ? { key: WORKSPACE_KEY, label: props.nav.workspace.label || '首页' } : null
 )
 const effectiveTabs = computed(() => {
   const filtered = filterNav(props.nav, auth.canAccess).tabs
@@ -210,7 +210,7 @@ watch(
   () => route.path,
   (path) => {
     if (!props.syncTabWithRoute) return
-    // 工作台路由
+    // 首页路由
     if (props.nav.workspace && path === `${props.basePath}/${props.nav.workspace.page || 'workspace'}`) {
       activeTab.value = WORKSPACE_KEY
       return

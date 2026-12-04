@@ -18,7 +18,7 @@ export const demoNav = {
   },
   defaultTab: 'workspace',
   workspace: {
-    label: '工作台',
+    label: '首页',
     page: 'workspace',
     icon: 'home',
   },

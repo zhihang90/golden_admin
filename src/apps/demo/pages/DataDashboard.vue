@@ -9,18 +9,6 @@
       <button class="btn btn-sm" type="button" :disabled="loading" @click="loadData">{{ loading ? '刷新中…' : '刷新数据' }}</button>
     </template>
 
-    <template #metrics>
-      <MetricCard
-        v-for="item in metrics"
-        :key="item.label"
-        :label="item.label"
-        :value="item.value"
-        :unit="item.unit"
-        :trend="item.trend"
-        :hint="item.hint"
-      />
-    </template>
-
     <div v-if="loading && !daily.length" class="card state-card"><span class="spinner"></span>正在汇总经营数据</div>
     <template v-else>
       <div class="dashboard-grid">
@@ -98,7 +86,6 @@
 <script setup>
 import { computed, onActivated, onMounted, ref } from 'vue'
 import DashboardPage from '../../../framework/page-templates/DashboardPage.vue'
-import MetricCard from '../../../framework/components/MetricCard.vue'
 import { mock } from '../mock.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 
@@ -113,31 +100,6 @@ const saleDaily = ref([])
 const saleOrders = ref([])
 
 const rangeRows = computed(() => daily.value.slice(-range.value))
-const prevRows = computed(() => daily.value.slice(-range.value * 2, -range.value))
-
-function sum(rows, key) {
-  return rows.reduce((total, row) => total + Number(row[key] || 0), 0)
-}
-function trend(current, previous) {
-  if (!previous) return null
-  return Number((((current - previous) / previous) * 100).toFixed(1))
-}
-
-const metrics = computed(() => {
-  const current = rangeRows.value
-  const previous = prevRows.value
-  const sale = sum(current, 'saleAmount')
-  const prevSale = sum(previous, 'saleAmount')
-  const orders = sum(current, 'saleOrders')
-  const prevOrders = sum(previous, 'saleOrders')
-  const profit = sum(current, 'grossProfit')
-  const prevProfit = sum(previous, 'grossProfit')
-  return [
-    { label: '销售金额', value: (sale / 10000).toFixed(1), unit: '万元', trend: trend(sale, prevSale), hint: '较上一周期' },
-    { label: '订单总量', value: orders.toLocaleString('zh-CN'), unit: '笔', trend: trend(orders, prevOrders), hint: '较上一周期' },
-    { label: '毛利额', value: (profit / 10000).toFixed(1), unit: '万元', trend: trend(profit, prevProfit), hint: '较上一周期' },
-  ]
-})
 
 const chart = computed(() => {
   const rows = rangeRows.value

@@ -32,8 +32,8 @@ function resolveComponent(pages, name) {
 /**
  * 根据导航配置自动生成路由，避免菜单与 router/index.js 双份维护。
  *
- * 工作台约定：
- *   nav.workspace = { label: '工作台', page: 'workspace' }
+ * 首页约定：
+ *   nav.workspace = { label: '首页', page: 'workspace' }
  *   自动作为 basePath 的第一个子路由（组件为 PortalPage），
  *   同时会在 tabs 最前面隐式插入 key='workspace' 的 tab（由 AppShell 识别并渲染）。
  *
@@ -69,12 +69,12 @@ export function createAppRouter({ basePath, nav, pages = {}, layout, extraRoutes
     })
   }
 
-  // 工作台作为 basePath 下的第一个子路由
+  // 首页作为 basePath 下的第一个子路由
   if (nav.workspace) {
     addRoute({
       path: nav.workspace.page || 'workspace',
       component: PortalPage,
-      title: nav.workspace.label || '工作台',
+      title: nav.workspace.label || '首页',
       props: { nav, basePath, embedded: true },
       name: 'workspace',
     })
