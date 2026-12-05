@@ -194,8 +194,6 @@ const permissionGroups = [
       { code: 'menu:create', label: '菜单新增' },
       { code: 'menu:edit', label: '菜单编辑' },
       { code: 'menu:delete', label: '菜单删除' },
-      { code: 'components:view', label: '组件示例' },
-      { code: 'features:view', label: '功能列表' },
     ],
   },
   {

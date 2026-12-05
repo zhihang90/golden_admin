@@ -9,13 +9,13 @@ function daysAgo(days) {
 /* ---------- 系统管理：组织 / 用户 / 角色 / 菜单 ---------- */
 
 const organizations = [
-  { id: 1, name: '安盛华钟表公司', code: 'ASH-WATCH', parentId: 0, parentName: '-', level: 1, type: '公司', leader: '系统管理员', memberCount: 28, sort: 1, status: '启用', createdAt: daysAgo(420) },
-  { id: 2, name: '平台运营部', code: 'ASH-OPS', parentId: 1, parentName: '安盛华钟表公司', level: 2, type: '部门', leader: '林晓', memberCount: 6, sort: 1, status: '启用', createdAt: daysAgo(398) },
-  { id: 3, name: '财务结算部', code: 'ASH-FIN', parentId: 1, parentName: '安盛华钟表公司', level: 2, type: '部门', leader: '李静', memberCount: 4, sort: 2, status: '启用', createdAt: daysAgo(390) },
-  { id: 4, name: '客服服务部', code: 'ASH-CS', parentId: 1, parentName: '安盛华钟表公司', level: 2, type: '部门', leader: '何峰', memberCount: 5, sort: 3, status: '启用', createdAt: daysAgo(385) },
-  { id: 5, name: '风控合规部', code: 'ASH-RISK', parentId: 1, parentName: '安盛华钟表公司', level: 2, type: '部门', leader: '赵磊', memberCount: 3, sort: 4, status: '启用', createdAt: daysAgo(380) },
-  { id: 6, name: '技术保障部', code: 'ASH-TECH', parentId: 1, parentName: '安盛华钟表公司', level: 2, type: '部门', leader: '蒋婷', memberCount: 5, sort: 5, status: '启用', createdAt: daysAgo(360) },
-  { id: 7, name: '档案管理部', code: 'ASH-ARCHIVE', parentId: 1, parentName: '安盛华钟表公司', level: 2, type: '部门', leader: '周敏', memberCount: 2, sort: 6, status: '停用', createdAt: daysAgo(300) },
+  { id: 1, name: '安盛华集团公司', code: 'ASH-WATCH', parentId: 0, parentName: '-', level: 1, type: '公司', leader: '系统管理员', memberCount: 28, sort: 1, status: '启用', createdAt: daysAgo(420) },
+  { id: 2, name: '平台运营部', code: 'ASH-OPS', parentId: 1, parentName: '安盛华集团公司', level: 2, type: '部门', leader: '林晓', memberCount: 6, sort: 1, status: '启用', createdAt: daysAgo(398) },
+  { id: 3, name: '财务结算部', code: 'ASH-FIN', parentId: 1, parentName: '安盛华集团公司', level: 2, type: '部门', leader: '李静', memberCount: 4, sort: 2, status: '启用', createdAt: daysAgo(390) },
+  { id: 4, name: '客服服务部', code: 'ASH-CS', parentId: 1, parentName: '安盛华集团公司', level: 2, type: '部门', leader: '何峰', memberCount: 5, sort: 3, status: '启用', createdAt: daysAgo(385) },
+  { id: 5, name: '风控合规部', code: 'ASH-RISK', parentId: 1, parentName: '安盛华集团公司', level: 2, type: '部门', leader: '赵磊', memberCount: 3, sort: 4, status: '启用', createdAt: daysAgo(380) },
+  { id: 6, name: '技术保障部', code: 'ASH-TECH', parentId: 1, parentName: '安盛华集团公司', level: 2, type: '部门', leader: '蒋婷', memberCount: 5, sort: 5, status: '启用', createdAt: daysAgo(360) },
+  { id: 7, name: '档案管理部', code: 'ASH-ARCHIVE', parentId: 1, parentName: '安盛华集团公司', level: 2, type: '部门', leader: '周敏', memberCount: 2, sort: 6, status: '停用', createdAt: daysAgo(300) },
 ]
 mock.seed('organizations', organizations)
 

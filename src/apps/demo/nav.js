@@ -192,13 +192,6 @@ export const demoNav = {
             { page: 'audit-log', label: '操作日志', icon: 'scroll-text', permission: 'audit:view' },
           ],
         },
-        {
-          label: '开发辅助',
-          items: [
-            { page: 'components', label: '组件示例', icon: 'layout-grid', permission: 'components:view' },
-            { page: 'system-feature-list', label: '功能列表', icon: 'list', permission: 'features:view' },
-          ],
-        },
       ],
     },
   },
