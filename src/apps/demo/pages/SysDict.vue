@@ -76,10 +76,7 @@
 
       <div class="form-item">
         <label class="form-label">状态</label>
-        <select v-model="form.status" class="form-control">
-          <option value="启用">启用</option>
-          <option value="停用">停用</option>
-        </select>
+        <RadioGroup v-model="form.status" :options="['启用', '停用']" />
       </div>
       <p class="form-tip">停用后的字典不再支持业务选择，已有数据不受影响。</p>
     </div>
@@ -121,10 +118,7 @@
           <input v-model="item.label" class="form-control" :disabled="!canEdit" placeholder="如 足金 999.9" />
           <input v-model="item.value" class="form-control" :disabled="!canEdit" placeholder="如 999.9" />
           <input v-model.number="item.sort" type="number" min="1" class="form-control" :disabled="!canEdit" />
-          <select v-model="item.status" class="form-control" :disabled="!canEdit">
-            <option value="启用">启用</option>
-            <option value="停用">停用</option>
-          </select>
+          <RadioGroup v-model="item.status" :options="['启用', '停用']" :disabled="!canEdit" />
           <input v-model="item.remark" class="form-control" :disabled="!canEdit" placeholder="选填" />
           <button v-if="canEdit" class="btn btn-text danger" type="button" @click="removeItem(index)">删除</button>
         </div>
@@ -152,6 +146,7 @@
 import { computed, onDeactivated, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
+import RadioGroup from '../../../framework/components/RadioGroup.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'

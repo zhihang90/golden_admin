@@ -22,7 +22,7 @@ const ALLOWED_ATTRS = {
 
 const HTML_PATTERN = /<\/?[a-z][^>]*>/i
 
-export function escapeHtml(value) {
+function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -31,12 +31,12 @@ export function escapeHtml(value) {
 }
 
 /** 判断一段内容是否已经带 HTML 标签 */
-export function isHtml(value) {
+function isHtml(value) {
   return HTML_PATTERN.test(String(value ?? ''))
 }
 
 /** 纯文本转 HTML：空行分段，段内单个换行转 <br>，保持原有版式 */
-export function plainTextToHtml(value) {
+function plainTextToHtml(value) {
   const text = String(value ?? '').replace(/\r\n?/g, '\n')
   if (!text.trim()) return ''
   return text
@@ -112,15 +112,6 @@ export function isEmptyHtml(value) {
   const doc = new DOMParser().parseFromString(`<body>${source}</body>`, 'text/html')
   const text = (doc.body.textContent || '').replace(/\u00a0/g, ' ').trim()
   return !text && !doc.body.querySelector('img')
-}
-
-/** 取纯文本，用于校验与摘要 */
-export function htmlToPlainText(value) {
-  const source = String(value ?? '')
-  if (!source.trim()) return ''
-  if (!isHtml(source)) return source
-  const doc = new DOMParser().parseFromString(`<body>${source}</body>`, 'text/html')
-  return (doc.body.textContent || '').replace(/\u00a0/g, ' ')
 }
 
 /**

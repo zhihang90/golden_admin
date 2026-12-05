@@ -90,10 +90,7 @@
           </div>
           <div class="form-item">
             <label class="form-label">状态</label>
-            <select v-model="form.status" class="form-control">
-              <option value="启用">启用</option>
-              <option value="停用">停用</option>
-            </select>
+            <RadioGroup v-model="form.status" :options="['启用', '停用']" />
           </div>
         </div>
         <p class="form-tip">当前销售基础金价 {{ money(liveGold.price) }} 元/克；涨破要求目标价高于当前金价，跌破要求低于当前金价。</p>
@@ -107,6 +104,7 @@
 import { reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
+import RadioGroup from '../../../framework/components/RadioGroup.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'

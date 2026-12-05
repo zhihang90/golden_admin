@@ -80,10 +80,7 @@
         </div>
         <div class="form-item">
           <label class="form-label">账号状态</label>
-          <select v-model="form.status" class="form-control">
-            <option value="启用">启用</option>
-            <option value="停用">停用</option>
-          </select>
+          <RadioGroup v-model="form.status" :options="['启用', '停用']" />
         </div>
       </div>
 
@@ -117,6 +114,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
+import RadioGroup from '../../../framework/components/RadioGroup.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { mock, paginateRows } from '../mock.js'
 import { formatDateTime } from '../../../framework/utils/datetime.js'

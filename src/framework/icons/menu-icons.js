@@ -10,14 +10,11 @@ import {
   UserCog,
   Menu as MenuIcon,
   Home,
-  LayoutGrid,
-  List,
   // 商品中心
   Package,
   Tags,
   Box,
   FileText,
-  Coins,
   Percent,
   // 交易中心
   ShoppingCart,
@@ -38,8 +35,6 @@ import {
   Banknote,
   // 行情中心
   Bell,
-  // 数据中心
-  BarChart3,
   // 风控中心
   ShieldCheck,
   ScrollText,
@@ -56,14 +51,11 @@ export const menuIcons = {
   building: Building2,
   'user-cog': UserCog,
   menu: MenuIcon,
-  'layout-grid': LayoutGrid,
-  list: List,
   // 商品中心
   package: Package,
   tags: Tags,
   box: Box,
   'file-text': FileText,
-  coins: Coins,
   percent: Percent,
   // 交易中心
   'shopping-cart': ShoppingCart,
@@ -84,8 +76,6 @@ export const menuIcons = {
   banknote: Banknote,
   // 行情中心
   bell: Bell,
-  // 数据中心
-  'bar-chart-3': BarChart3,
   // 风控中心
   'shield-check': ShieldCheck,
   'scroll-text': ScrollText,

@@ -134,7 +134,6 @@ const props = defineProps({
   basePath: { type: String, required: true },
   nav: { type: Object, required: true },
   variant: { type: String, default: 'light' },
-  collapsible: { type: Boolean, default: true },
   defaultTab: { type: String, default: '' },
   syncTabWithRoute: { type: Boolean, default: true },
   groupLink: { type: String, default: '' },

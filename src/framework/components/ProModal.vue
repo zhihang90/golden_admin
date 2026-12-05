@@ -37,7 +37,7 @@ const props = defineProps({
   confirmLoading: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['update:visible', 'confirm', 'cancel', 'closed'])
+const emit = defineEmits(['update:visible', 'confirm', 'cancel'])
 
 const widthValue = computed(() =>
   typeof props.width === 'number' ? `${props.width}px` : props.width

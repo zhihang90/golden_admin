@@ -84,11 +84,8 @@
             <input id="level-monthly-limit" v-model="editForm.monthlyLimit" type="number" min="0.01" step="0.01" class="form-control" :disabled="saving" />
           </div>
           <div class="form-item">
-            <label class="form-label" for="level-status">状态</label>
-            <select id="level-status" v-model="editForm.status" class="form-control" :disabled="saving">
-              <option value="启用">启用</option>
-              <option value="停用">停用</option>
-            </select>
+            <label class="form-label">状态</label>
+            <RadioGroup v-model="editForm.status" :options="['启用', '停用']" :disabled="saving" />
           </div>
         </div>
         <div class="form-item">
@@ -110,6 +107,7 @@ import { computed, onActivated, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
+import RadioGroup from '../../../framework/components/RadioGroup.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney } from '../../../framework/utils/money.js'

@@ -62,7 +62,7 @@
       </div>
       <div class="form-row">
         <div class="form-item"><label class="form-label"><span class="required">*</span>商品分类</label><select v-model="form.category" class="form-control" :disabled="formMode === 'edit'"><option v-for="item in categories" :key="item.code" :value="item.code">{{ item.name }}</option></select><p class="form-tip">{{ formMode === 'edit' ? '分类创建后不可修改' : '商品规格只能关联同分类的规则' }}</p></div>
-        <div class="form-item"><label class="form-label">状态</label><select v-model="form.status" class="form-control"><option value="启用">启用</option><option value="停用">停用</option></select></div>
+        <div class="form-item"><label class="form-label">状态</label><RadioGroup v-model="form.status" :options="['启用', '停用']" /></div>
       </div>
       <div class="form-section-title">个人用户价</div>
       <div class="form-row">
@@ -100,6 +100,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
+import RadioGroup from '../../../framework/components/RadioGroup.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
@@ -139,13 +140,12 @@ function enterpriseText(row) {
   return config.premiumType === 'amount' ? `+¥${money(config.premiumAmount)}/g` : `+${percent(config.premiumRate)}%`
 }
 async function request(params) {
-  const { page = 1, pageSize = 10, kwName = '', kwCode = '', kwDesc = '', ...filters } = params
+  const { page = 1, pageSize = 10, kwName = '', kwCode = '', ...filters } = params
   const [result, variants] = await Promise.all([mock.query('salePremiumRules', { page: 1, pageSize: 10000, ...filters }), mock.query('productVariants', { page: 1, pageSize: 10000 })])
   const lower = (value) => String(value ?? '').toLowerCase()
   const rows = result.list.filter((item) =>
     (!kwName || lower(item.name).includes(lower(kwName))) &&
-    (!kwCode || lower(item.code).includes(lower(kwCode))) &&
-    (!kwDesc || lower(item.remark).includes(lower(kwDesc)))
+    (!kwCode || lower(item.code).includes(lower(kwCode)))
   )
   const paged = paginateRows(rows, page, pageSize)
   return { ...paged, list: paged.list.map((item) => ({ ...item, linkedCount: variants.list.filter((variant) => variant.ruleId === item.id).length })) }

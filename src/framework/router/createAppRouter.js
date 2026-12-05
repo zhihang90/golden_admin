@@ -75,7 +75,7 @@ export function createAppRouter({ basePath, nav, pages = {}, layout, extraRoutes
       path: nav.workspace.page || 'workspace',
       component: PortalPage,
       title: nav.workspace.label || '首页',
-      props: { nav, basePath, embedded: true },
+      props: { basePath, embedded: true },
       name: 'workspace',
     })
   }

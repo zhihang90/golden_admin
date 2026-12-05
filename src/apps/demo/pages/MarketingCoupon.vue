@@ -96,9 +96,7 @@
           </div>
           <div class="form-item">
             <label class="form-label">状态</label>
-            <select v-model="form.status" class="form-control">
-              <option v-for="status in statuses" :key="status" :value="status">{{ status }}</option>
-            </select>
+            <RadioGroup v-model="form.status" :options="statuses" />
           </div>
         </div>
         <div class="form-row">
@@ -124,6 +122,7 @@
 import { onActivated, onDeactivated, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
+import RadioGroup from '../../../framework/components/RadioGroup.vue'
 import { showToast } from '../../../framework/utils/toast.js'
 import { formatMoney } from '../../../framework/utils/money.js'
 import { mock, paginateRows } from '../mock.js'

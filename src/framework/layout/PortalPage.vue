@@ -152,7 +152,6 @@ import { formatMoney as money } from '../utils/money.js'
 import { mock } from '../../apps/demo/mock.js'
 
 const props = defineProps({
-  nav: { type: Object, required: true },
   basePath: { type: String, required: true },
   embedded: { type: Boolean, default: true },
 })

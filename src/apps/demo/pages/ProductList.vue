@@ -128,12 +128,7 @@
         </div>
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>销售对象</label>
-          <div class="radio-group">
-            <label v-for="item in audienceOptions" :key="item.value" class="radio-chip" :class="{ active: form.audience === item.value }">
-              <input v-model="form.audience" type="radio" :value="item.value" />
-              <span class="radio-dot"></span>{{ item.label }}
-            </label>
-          </div>
+          <RadioGroup v-model="form.audience" :options="audienceOptions" />
           <p class="form-tip">{{ audienceTip }}</p>
         </div>
       </div>
@@ -165,12 +160,7 @@
       <div class="form-row">
         <div class="form-item">
           <label class="form-label">商品状态</label>
-          <div class="radio-group">
-            <label v-for="option in ['上架', '下架']" :key="option" class="radio-chip" :class="{ active: form.status === option }">
-              <input v-model="form.status" type="radio" :value="option" />
-              <span class="radio-dot"></span>{{ option }}
-            </label>
-          </div>
+          <RadioGroup v-model="form.status" :options="['上架', '下架']" />
         </div>
         <div class="form-item">
           <label class="form-label">运营标记</label>
@@ -201,7 +191,7 @@
           </div>
           <input v-model.number="item.stock" class="form-control" type="number" min="0" step="1" placeholder="库存" />
           <input v-model.number="item.threshold" class="form-control" type="number" min="0" step="1" placeholder="阈值" />
-          <select v-model="item.status" class="form-control"><option value="启用">启用</option><option value="停用">停用</option></select>
+          <RadioGroup v-model="item.status" :options="['启用', '停用']" />
           <button class="btn btn-text danger" type="button" :disabled="form.variants.length === 1" @click="form.variants.splice(index, 1)">移除</button>
         </div>
       </div>
@@ -249,6 +239,7 @@
 import { computed, onActivated, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
+import RadioGroup from '../../../framework/components/RadioGroup.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import SummaryBar from '../../../framework/components/SummaryBar.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
@@ -658,12 +649,6 @@ onMounted(() => { loadOptions(); loadSummary(); loadRules() })
 .uploader-add:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .uploader-add input { display: none; }
 .uploader-plus { font-size: 22px; line-height: 1; }
-.radio-group { display: flex; flex-wrap: wrap; gap: var(--space-md); }
-.radio-chip { display: inline-flex; align-items: center; gap: var(--space-xs); height: 32px; padding: 0 var(--space-md); border: 1px solid var(--border-color); border-radius: var(--radius-md); color: var(--text-secondary); font-size: var(--fs-13); cursor: pointer; }
-.radio-chip input { display: none; }
-.radio-dot { width: 14px; height: 14px; border: 1px solid var(--border-color); border-radius: 50%; }
-.radio-chip.active { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-primary-soft); }
-.radio-chip.active .radio-dot { border: 4px solid var(--color-primary); }
 .switch-line { display: flex; align-items: center; gap: var(--space-sm); height: 32px; color: var(--text-secondary); font-size: var(--fs-13); }
 .switch-line input { accent-color: var(--color-primary); }
 .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); }

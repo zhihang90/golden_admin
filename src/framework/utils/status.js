@@ -2,7 +2,7 @@
  * 状态词 → 标签语义类型
  * 新增状态只改这张表；页面统一使用 <StatusTag :status="value" />
  */
-export const STATUS_TYPE = {
+const STATUS_TYPE = {
   启用: 'success',
   停用: 'gray',
   已发布: 'success',

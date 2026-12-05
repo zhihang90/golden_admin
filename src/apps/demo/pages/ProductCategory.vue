@@ -37,7 +37,7 @@
       <div class="form-item"><label class="form-label">分类说明</label><textarea v-model="form.description" class="form-control" placeholder="说明该分类包含的商品范围"></textarea></div>
       <div class="form-row">
         <div class="form-item"><label class="form-label">展示排序</label><input v-model.number="form.sort" type="number" min="1" step="1" class="form-control" /></div>
-        <div class="form-item"><label class="form-label">分类状态</label><select v-model="form.status" class="form-control"><option value="启用">启用</option><option value="停用">停用</option></select></div>
+        <div class="form-item"><label class="form-label">分类状态</label><RadioGroup v-model="form.status" :options="['启用', '停用']" /></div>
       </div>
       <p v-if="error" class="fs-12 text-red">{{ error }}</p>
     </div>
@@ -48,6 +48,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
+import RadioGroup from '../../../framework/components/RadioGroup.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'

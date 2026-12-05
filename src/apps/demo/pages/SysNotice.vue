@@ -146,10 +146,7 @@
         </div>
         <div class="form-item">
           <label class="form-label">发送状态</label>
-          <select v-model="form.status" class="form-control">
-            <option value="草稿">草稿</option>
-            <option value="定时发送">定时发送</option>
-          </select>
+          <RadioGroup v-model="form.status" :options="['草稿', '定时发送']" />
         </div>
       </div>
 
@@ -205,6 +202,7 @@
 import { onDeactivated, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
+import RadioGroup from '../../../framework/components/RadioGroup.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'

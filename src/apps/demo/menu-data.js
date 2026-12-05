@@ -19,8 +19,6 @@ const DISABLED_PAGES = [
   'finance-refund',
   'data-sale-report',
 ]
-/** 本期不整目录停用：报表与风控同属「风控中心」，目录需保持启用 */
-const DISABLED_TABS = []
 
 /** 页面内的按钮权限，仅登记常用写操作，便于在菜单管理中查看与停用 */
 const MENU_BUTTONS = {
@@ -69,7 +67,7 @@ function bySort(a, b) {
 }
 
 /** 按 nav.js 结构生成菜单树（目录 → 菜单 → 按钮） */
-export function buildMenuRecords(nav = demoNav) {
+function buildMenuRecords(nav = demoNav) {
   const rows = []
   const now = new Date().toISOString()
 
@@ -87,7 +85,7 @@ export function buildMenuRecords(nav = demoNav) {
       permission: '',
       icon: '',
       sort: tabIndex + 1,
-      status: DISABLED_TABS.includes(tab.key) ? '停用' : '启用',
+      status: '启用',
       createdAt: now,
     })
 
@@ -155,7 +153,7 @@ export function buildMenuRecords(nav = demoNav) {
 }
 
 /** 按菜单记录重建导航；停用的目录或菜单不进入导航 */
-export function buildNavFromMenus(records = [], baseNav = demoNav) {
+function buildNavFromMenus(records = [], baseNav = demoNav) {
   const enabled = records.filter((row) => row.status === '启用')
   const tabs = []
   const menus = {}
@@ -206,7 +204,7 @@ function persist() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(menuRecords.value))
 }
 
-export const menuRecords = ref([])
+const menuRecords = ref([])
 
 /** 启动时调用：首次按 nav.js 生成，后续读取已保存的菜单状态 */
 export function initMenus(nav = demoNav) {
