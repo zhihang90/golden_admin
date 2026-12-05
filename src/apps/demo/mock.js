@@ -1774,6 +1774,160 @@ const fundFlows = Array.from({ length: 14 }, (_, index) => {
 })
 mock.seed('fundFlows', fundFlows)
 
+/* ---------- 资金管理：钱包账户 / 个人开通申请 ---------- */
+
+const WALLET_OPEN_STATUS_LABEL = {
+  unopened: '未开通',
+  identity: '身份确认中',
+  'bank-binding': '银行卡绑定中',
+  signing: '签约中',
+  'face-verifying': '人脸核验中',
+  failed: '开通失败',
+  opened: '开通成功',
+  processing: '开通中',
+}
+const WALLET_OPEN_SUMMARY_LABEL = {
+  unopened: '未开通',
+  processing: '开通中',
+  failed: '开通失败',
+  opened: '开通成功',
+}
+const WALLET_OPEN_STEP_LABEL = {
+  unopened: '开通引导',
+  identity: '身份确认',
+  'bank-binding': '绑定银行卡',
+  signing: '签约处理',
+  'face-verifying': '人脸核验',
+  failed: '开通结果',
+  opened: '开通结果',
+  processing: '企业认证',
+}
+
+function getWalletOpeningView(status) {
+  const openingSummary = ['identity', 'bank-binding', 'signing', 'face-verifying'].includes(status) ? 'processing' : status
+  return {
+    openingStatus: status,
+    openingStatusText: WALLET_OPEN_STATUS_LABEL[status],
+    openingSummary,
+    openingSummaryText: WALLET_OPEN_SUMMARY_LABEL[openingSummary],
+    currentStep: WALLET_OPEN_STEP_LABEL[status],
+  }
+}
+
+const ENTERPRISE_WALLET_STATUS = {
+  未开始: 'unopened',
+  草稿: 'processing',
+  待初审: 'processing',
+  初审中: 'processing',
+  待打款验证: 'processing',
+  已驳回: 'failed',
+  已通过: 'opened',
+}
+
+/** 企业钱包只映射原企业认证状态，认证与打款资料仍由企业认证单提供。 */
+function mapEnterpriseWalletAccount(account, verification) {
+  const openingSummary = ENTERPRISE_WALLET_STATUS[verification.status] || 'unopened'
+  const opened = openingSummary === 'opened'
+  return {
+    ...account,
+    ...getWalletOpeningView(openingSummary),
+    subjectName: verification.enterpriseName,
+    phone: maskMemberPhone(verification.phone),
+    certificationStatus: verification.status,
+    openingStatusText: verification.status,
+    balance: opened ? Number(account.balance || 0) : 0,
+    institutionCustomerNo: opened ? account.institutionCustomerNo || `IEC${verification.id}` : '',
+    openedAt: opened ? verification.approvedAt || account.openedAt : '',
+    usageStatus: opened ? account.usageStatus || 'normal' : '',
+    frozenReason: opened ? account.frozenReason || '' : '',
+    updatedAt: verification.reviewedAt || verification.submittedAt || account.updatedAt,
+  }
+}
+
+const PERSONAL_WALLET_APPLICATION_STATUS = ['identity', 'bank-binding', 'signing', 'face-verifying', 'failed', 'opened', 'opened']
+const walletOpenApplications = PERSONAL_WALLET_APPLICATION_STATUS.map((status, index) => {
+  const member = individualMembers[index]
+  const appliedAt = hoursAgo(index * 18 + 6)
+  const openedAt = status === 'opened' ? hoursAgo(index * 18 + 1) : ''
+  const hasBank = !['identity', 'unopened'].includes(status)
+  const failReason = status === 'failed' ? '机构最终人脸核验未通过，请重新发起人脸核验' : ''
+  return {
+    id: `WO202612${String(5001 + index).padStart(5, '0')}`,
+    accountId: `WA202612${String(5002 + index).padStart(5, '0')}`,
+    memberId: member.id,
+    memberName: maskMemberName(member.name),
+    phone: maskMemberPhone(member.phone),
+    idNo: maskMemberIdNo(member.realNameAuth?.idNo),
+    bankName: hasBank ? ['招商银行', '工商银行', '建设银行'][index % 3] : '',
+    bankCardNo: hasBank ? `**** **** **** ${String(5200 + index)}` : '',
+    ...getWalletOpeningView(status),
+    institutionApplicationNo: status === 'identity' ? '' : `IA202612${String(88001 + index)}`,
+    institutionStatus: status === 'face-verifying' ? 'opened' : status === 'signing' ? 'face-verifying' : status,
+    institutionFailReason: failReason,
+    institutionCustomerNo: status === 'opened' ? `IPC202612${String(66001 + index)}` : '',
+    institutionResultCustomerNo: status === 'face-verifying' ? `IPC202612${String(66001 + index)}` : '',
+    balance: status === 'opened' ? (index === 5 ? 26800.5 : 13200) : 0,
+    failReason,
+    appliedAt,
+    updatedAt: hoursAgo(index * 18 + 2),
+    openedAt,
+    lastSyncedAt: openedAt,
+    lastSyncResult: status === 'opened' ? '机构返回开通成功' : '',
+    syncCount: status === 'opened' ? 1 : 0,
+  }
+})
+mock.seed('walletOpenApplications', walletOpenApplications)
+
+const unopenedWalletMember = individualMembers[7]
+const unopenedWalletAccount = {
+  id: 'WA20261205001',
+  customerType: 'personal',
+  customerTypeText: '个人',
+  subjectId: unopenedWalletMember.id,
+  subjectName: maskMemberName(unopenedWalletMember.name),
+  phone: maskMemberPhone(unopenedWalletMember.phone),
+  ...getWalletOpeningView('unopened'),
+  applicationId: '',
+  idNo: '',
+  balance: 0,
+  institutionCustomerNo: '',
+  usageStatus: '',
+  openedAt: '',
+  frozenReason: '',
+  updatedAt: daysAgo(1),
+}
+const personalWalletAccounts = walletOpenApplications.map((application, index) => ({
+  id: application.accountId,
+  customerType: 'personal',
+  customerTypeText: '个人',
+  subjectId: application.memberId,
+  subjectName: application.memberName,
+  phone: application.phone,
+  ...getWalletOpeningView(application.openingStatus),
+  applicationId: application.id,
+  idNo: application.idNo,
+  balance: application.balance,
+  institutionCustomerNo: application.institutionCustomerNo,
+  usageStatus: application.openingStatus === 'opened' ? (index === 6 ? 'frozen' : 'normal') : '',
+  openedAt: application.openedAt,
+  frozenReason: index === 6 ? '检测到异常资金操作，暂停主动资金业务' : '',
+  updatedAt: application.updatedAt,
+}))
+const enterpriseWalletAccounts = enterpriseVerifyRecords.map((verification, index) => mapEnterpriseWalletAccount({
+  id: `WA202612${String(5009 + index).padStart(5, '0')}`,
+  customerType: 'enterprise',
+  customerTypeText: '企业',
+  subjectId: verification.id,
+  enterpriseVerifyId: verification.id,
+  balance: verification.status === '已通过' ? 85600.8 : 0,
+  institutionCustomerNo: verification.status === '已通过' ? `IEC202612${String(77001 + index)}` : '',
+  usageStatus: verification.status === '已通过' ? 'normal' : '',
+  openedAt: '',
+  frozenReason: '',
+  updatedAt: verification.submittedAt || daysAgo(30),
+}, verification))
+mock.seed('walletAccounts', [unopenedWalletAccount, ...personalWalletAccounts, ...enterpriseWalletAccounts])
+
 /* ---------- 行情中心：金价提醒策略 / 命中记录 ---------- */
 
 const PRICE_ALERT_SEED = [
@@ -1858,6 +2012,8 @@ export {
   roundMoney,
   paginateRows,
   addTradeLog,
+  getWalletOpeningView,
+  mapEnterpriseWalletAccount,
   PRODUCT_CATEGORY_NAMES,
   PRODUCT_AUDIENCE_NAMES,
   MEMBER_REAL_NAME_STATUSES,

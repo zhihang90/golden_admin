@@ -107,6 +107,8 @@ export const demoNav = {
         {
           label: '钱包资金',
           items: [
+            { page: 'wallet-account-list', label: '钱包账户', icon: 'wallet', permission: 'wallet:view' },
+            { page: 'wallet-open-application-list', label: '开通申请', icon: 'badge-check', permission: 'wallet:view' },
             { page: 'recharge-order-list', label: '充值单', icon: 'banknote', permission: 'wallet:view' },
             { page: 'withdraw-order-list', label: '提现单', icon: 'wallet', permission: 'wallet:view' },
             { page: 'fund-flow-list', label: '资金流水', icon: 'receipt', permission: 'wallet:view' },
