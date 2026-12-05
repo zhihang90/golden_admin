@@ -296,8 +296,8 @@ onMounted(() => { startLiveGold(); loadData() })
 .head-tip-text { position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 10; width: max-content; max-width: 260px; padding: 5px 8px; border-radius: var(--radius-sm); background: var(--text-main); color: var(--bg-card); font-size: var(--fs-12); line-height: 1.5; transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity .15s; }
 .head-tip:hover .head-tip-text, .head-tip:focus .head-tip-text { opacity: 1; visibility: visible; }
 .head-formula { margin-left: var(--space-sm); color: var(--color-primary); font-size: var(--fs-12); font-weight: 600; }
-.calculator-body { display: grid; grid-template-columns: 190px 1fr; gap: var(--space-xl); }
-.calculator-inputs { display: flex; flex-direction: column; gap: var(--space-lg); }
+.calculator-body { display: flex; flex-direction: column; gap: var(--space-lg); }
+.calculator-inputs { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: var(--space-md); align-items: start; }
 .calculation { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); }
 .calculation > div { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md); border-radius: var(--radius-md); background: var(--bg-muted); }
 .calculation span { color: var(--text-secondary); font-size: var(--fs-12); }
@@ -321,5 +321,6 @@ onMounted(() => { startLiveGold(); loadData() })
 .price-title .switch-line { display: inline-flex; align-items: center; gap: var(--space-sm); color: var(--text-secondary); font-size: var(--fs-13); font-weight: 400; cursor: pointer; }
 .price-title .switch-line input { accent-color: var(--color-primary); }
 .form-tip-block { color: var(--text-muted); font-size: var(--fs-12); }
-@media (max-width: 1100px) { .calculator-body { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .calculator-inputs { grid-template-columns: 1fr; } .calculation { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .calculation { grid-template-columns: 1fr; } }
 </style>
