@@ -8,7 +8,7 @@ import { demoNav } from './nav.js'
  * 之后导航以菜单的启用 / 停用状态为准，停用的目录连同子项整体不展示。
  */
 
-const STORAGE_KEY = 'anshenghua-gold-admin:menus:v10'
+const STORAGE_KEY = 'anshenghua-gold-admin:menus:v12'
 
 /** 本期停用的页面菜单：营销工具的优惠券、积分、活动，以及「风控中心」报表分组的 4 个页面 */
 const DISABLED_PAGES = [
@@ -55,6 +55,14 @@ const MENU_BUTTONS = {
   'price-alert-strategy': [
     { name: '新增策略', permission: 'market:edit' },
     { name: '启用停用', permission: 'market:edit' },
+    { name: '智能提醒设置', permission: 'market:edit' },
+  ],
+  'price-alert-subscription': [
+    { name: '强制取消订阅', permission: 'market:edit' },
+  ],
+  'price-alert-delivery': [
+    { name: '重发失败', permission: 'market:edit' },
+    { name: '导出记录', permission: 'market:view' },
   ],
   'menu-list': [
     { name: '新增菜单', permission: 'menu:create' },

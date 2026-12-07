@@ -1928,7 +1928,7 @@ const enterpriseWalletAccounts = enterpriseVerifyRecords.map((verification, inde
 }, verification))
 mock.seed('walletAccounts', [unopenedWalletAccount, ...personalWalletAccounts, ...enterpriseWalletAccounts])
 
-/* ---------- 行情中心：金价提醒策略 / 命中记录 ---------- */
+/* ---------- 行情中心：金价提醒策略 / 用户订阅 / 触达记录 ---------- */
 
 const PRICE_ALERT_SEED = [
   { direction: '涨破', targetPrice: 625.0, pushTarget: '已订阅提醒会员', effectiveTime: '交易日 09:00-18:00', status: '启用' },
@@ -1954,25 +1954,97 @@ const priceAlertStrategies = PRICE_ALERT_SEED.map((item, index) => ({
 }))
 mock.seed('priceAlertStrategies', priceAlertStrategies)
 
-const priceAlertHits = Array.from({ length: 9 }, (_, index) => {
-  const strategy = priceAlertStrategies[index % 3]
-  const pushCount = [1280, 960, 420][index % 3]
-  const failCount = index % 4 === 0 ? 12 : index % 5 === 0 ? 3 : 0
+const priceAlertSmartConfig = {
+  id: 'PASMART202612',
+  enabled: true,
+  thresholdPct: 1.2,
+  dailyLimit: 3,
+  cooldownMinutes: 30,
+  effectiveTime: '交易日 09:00-18:00',
+  updatedBy: '运营专员',
+  updatedAt: daysAgo(2),
+}
+mock.seed('priceAlertSmartConfig', [priceAlertSmartConfig])
+
+const PRICE_ALERT_SUBSCRIPTION_SEED = [
+  { memberName: '张*', phone: '138****6601', customerType: '个人', memberLevel: 'L3', direction: '跌破', targetPrice: 650.0, status: '待触发', subscribedDaysAgo: 2, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '李*', phone: '139****2208', customerType: '个人', memberLevel: 'L2', direction: '涨破', targetPrice: 680.0, status: '待触发', subscribedDaysAgo: 3, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '王*', phone: '136****7732', customerType: '个人', memberLevel: 'L1', direction: '跌破', targetPrice: 640.0, status: '已触发', subscribedDaysAgo: 5, triggeredHoursAgo: 3, lastPushResult: '成功' },
+  { memberName: '赵*', phone: '137****1180', customerType: '个人', memberLevel: 'L3', direction: '涨破', targetPrice: 672.0, status: '已触发', subscribedDaysAgo: 6, triggeredHoursAgo: 8, lastPushResult: '成功' },
+  { memberName: '陈*', phone: '135****9044', customerType: '个人', memberLevel: 'L2', direction: '跌破', targetPrice: 655.0, status: '待触发', subscribedDaysAgo: 1, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '刘*', phone: '133****5521', customerType: '个人', memberLevel: 'L1', direction: '涨破', targetPrice: 690.0, status: '待触发', subscribedDaysAgo: 4, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '周*', phone: '150****3367', customerType: '个人', memberLevel: 'L2', direction: '跌破', targetPrice: 645.0, status: '已取消', subscribedDaysAgo: 8, triggeredHoursAgo: null, lastPushResult: '-', cancelReason: '用户主动取消', cancelBy: '用户' },
+  { memberName: '吴*', phone: '151****8819', customerType: '个人', memberLevel: 'L3', direction: '涨破', targetPrice: 700.0, status: '待触发', subscribedDaysAgo: 2, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '郑*', phone: '152****4470', customerType: '个人', memberLevel: 'L1', direction: '跌破', targetPrice: 635.0, status: '已触发', subscribedDaysAgo: 7, triggeredHoursAgo: 26, lastPushResult: '未授权' },
+  { memberName: '孙*', phone: '153****6628', customerType: '个人', memberLevel: 'L2', direction: '涨破', targetPrice: 675.0, status: '待触发', subscribedDaysAgo: 3, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '马*', phone: '155****1103', customerType: '企业', memberLevel: '企业会员', direction: '跌破', targetPrice: 660.0, status: '待触发', subscribedDaysAgo: 1, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '朱*', phone: '156****7735', customerType: '个人', memberLevel: 'L2', direction: '涨破', targetPrice: 685.0, status: '已触发', subscribedDaysAgo: 9, triggeredHoursAgo: 50, lastPushResult: '失败' },
+  { memberName: '胡*', phone: '157****2286', customerType: '个人', memberLevel: 'L1', direction: '跌破', targetPrice: 630.0, status: '已取消', subscribedDaysAgo: 10, triggeredHoursAgo: null, lastPushResult: '-', cancelReason: '风控处置', cancelBy: '运营' },
+  { memberName: '林*', phone: '158****9954', customerType: '个人', memberLevel: 'L3', direction: '涨破', targetPrice: 695.0, status: '待触发', subscribedDaysAgo: 2, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '何*', phone: '159****3312', customerType: '个人', memberLevel: 'L2', direction: '跌破', targetPrice: 648.0, status: '待触发', subscribedDaysAgo: 4, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '高*', phone: '130****7781', customerType: '企业', memberLevel: '企业会员', direction: '涨破', targetPrice: 682.0, status: '已触发', subscribedDaysAgo: 11, triggeredHoursAgo: 72, lastPushResult: '成功' },
+  { memberName: '罗*', phone: '131****4436', customerType: '个人', memberLevel: 'L1', direction: '跌破', targetPrice: 638.0, status: '待触发', subscribedDaysAgo: 5, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '梁*', phone: '132****8802', customerType: '个人', memberLevel: 'L2', direction: '涨破', targetPrice: 668.0, status: '待触发', subscribedDaysAgo: 1, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '宋*', phone: '186****5510', customerType: '个人', memberLevel: 'L3', direction: '跌破', targetPrice: 652.0, status: '已取消', subscribedDaysAgo: 12, triggeredHoursAgo: null, lastPushResult: '-', cancelReason: '重复订阅合并', cancelBy: '运营' },
+  { memberName: '唐*', phone: '187****2274', customerType: '个人', memberLevel: 'L1', direction: '涨破', targetPrice: 688.0, status: '待触发', subscribedDaysAgo: 3, triggeredHoursAgo: null, lastPushResult: '-' },
+]
+const priceAlertSubscriptions = PRICE_ALERT_SUBSCRIPTION_SEED.map((item, index) => ({
+  id: `PS202612${String(33001 + index)}`,
+  memberId: `M2026${String(88001 + index)}`,
+  memberName: item.memberName,
+  phone: item.phone,
+  customerType: item.customerType,
+  memberLevel: item.memberLevel,
+  subscribeType: '目标价提醒',
+  productName: 'Au99.99',
+  direction: item.direction,
+  targetPrice: item.targetPrice,
+  status: item.status,
+  subscribedAt: daysAgo(item.subscribedDaysAgo),
+  triggeredAt: item.triggeredHoursAgo === null ? '' : hoursAgo(item.triggeredHoursAgo),
+  lastPushResult: item.lastPushResult,
+  cancelReason: item.cancelReason || '',
+  cancelBy: item.cancelBy || '',
+  cancelledAt: item.status === '已取消' ? daysAgo(Math.max(1, item.subscribedDaysAgo - 2)) : '',
+  updatedAt: item.triggeredHoursAgo === null ? daysAgo(item.subscribedDaysAgo) : hoursAgo(item.triggeredHoursAgo),
+}))
+mock.seed('priceAlertSubscriptions', priceAlertSubscriptions)
+
+const priceAlertDeliveries = Array.from({ length: 24 }, (_, index) => {
+  const subscription = priceAlertSubscriptions[index % 10]
+  const source = index % 3 === 0 ? '智能涨跌提醒' : '目标价提醒'
+  const status = index % 7 === 0 ? '未授权' : index % 6 === 0 ? '失败' : '成功'
+  const isSmart = source === '智能涨跌提醒'
   return {
-    id: `PH202611${String(22001 + index)}`,
-    strategyId: strategy.id,
-    strategyName: strategy.name,
-    triggerPrice: roundMoney(strategy.targetPrice + (index % 2 === 0 ? 0.12 : -0.08)),
-    hitAt: hoursAgo(index * 9 + 2),
-    pushCount,
-    successCount: pushCount - failCount,
+    id: `PD202612${String(33001 + index)}`,
+    source,
+    subscriptionId: isSmart ? '' : subscription.id,
+    strategyId: isSmart ? priceAlertStrategies[index % 5].id : '',
+    memberId: subscription.memberId,
+    memberName: subscription.memberName,
+    phone: subscription.phone,
+    triggerPrice: roundMoney(isSmart ? 668.5 + index * 0.12 : subscription.targetPrice + (index % 2 === 0 ? 0.18 : -0.22)),
+    template: isSmart ? '金价波动提醒' : '金价到价提醒',
+    channel: '服务通知',
+    status,
+    failReason: status === '未授权' ? '用户未授权服务通知' : status === '失败' ? '服务通知发送超时' : '',
+    triggeredAt: hoursAgo(index * 7 + 1),
+    retryCount: 0,
+    retriedAt: '',
     resent: false,
-    failCount,
-    result: failCount === 0 ? '推送成功' : failCount < pushCount ? '部分失败' : '推送失败',
-    failReason: failCount ? '部分用户未授权订阅消息' : '',
   }
 })
-mock.seed('priceAlertHits', priceAlertHits)
+mock.seed('priceAlertDeliveries', priceAlertDeliveries)
+
+const priceAlertDailyStats = Array.from({ length: 7 }, (_, index) => ({
+  id: `PAD202612${String(33001 + index)}`,
+  date: daysAgo(6 - index).slice(0, 10),
+  subscribed: [28, 35, 31, 42, 38, 46, 33][index],
+  triggered: [12, 16, 14, 21, 18, 24, 17][index],
+  success: [11, 15, 13, 19, 17, 22, 16][index],
+  failed: [1, 1, 1, 2, 1, 2, 1][index],
+}))
+mock.seed('priceAlertDailyStats', priceAlertDailyStats)
 
 /* ---------- 交易中心：异常单（独立记录，不是订单状态） ---------- */
 

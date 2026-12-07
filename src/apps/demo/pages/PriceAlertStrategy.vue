@@ -1,15 +1,23 @@
 <template>
   <div class="alert-page">
-    <div class="tabs-bar">
-      <button v-for="tab in tabs" :key="tab.key" class="tabs-item" :class="{ active: activeTab === tab.key }" type="button" @click="activeTab = tab.key">
-        {{ tab.label }}
-      </button>
-    </div>
+    <section class="smart-card">
+      <div class="smart-main">
+        <span class="tag" :class="smart.enabled ? 'tag-success' : 'tag-gray'">{{ smart.enabled ? '已启用' : '已停用' }}</span>
+        <div class="smart-text">
+          <strong>智能涨跌提醒</strong>
+          <p>
+            波动 ≥ {{ smart.thresholdPct }}% 触发 · 每日最多 {{ smart.dailyLimit }} 次 · 冷却
+            {{ smart.cooldownMinutes }} 分钟 · {{ smart.effectiveTime }}
+          </p>
+          <p class="smart-tip">基于平台策略智能触发，与用户目标价提醒相互独立；最近更新 {{ formatDateTime(smart.updatedAt) }}。</p>
+        </div>
+      </div>
+      <button v-permission="'market:edit'" class="btn" type="button" @click="openSmart">智能提醒设置</button>
+    </section>
 
     <ListPage
-      v-if="activeTab === 'strategy'"
       ref="listRef"
-      title="金价提醒策略"
+      title="提醒策略"
       description="按方向与目标价配置用户端到价提醒，不接算法模型"
       :fields="fields"
       :columns="columns"
@@ -30,27 +38,6 @@
           <button v-permission="'market:edit'" class="btn btn-text" type="button" @click="toggle(row)">{{ row.status === '启用' ? '停用' : '启用' }}</button>
           <button v-permission="'market:edit'" class="btn btn-text" type="button" @click="openEdit(row)">编辑</button>
         </div>
-      </template>
-    </ListPage>
-
-    <ListPage
-      v-else
-      ref="hitListRef"
-      title="命中记录"
-      description="策略命中流水，展示触发金价、推送人数与结果"
-      :fields="hitFields"
-      :columns="hitColumns"
-      :request="hitRequest"
-      :page-size="10"
-      empty-text="暂无命中记录"
-    >
-      <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
-      <template #cell-triggerPrice="{ value }"><strong>{{ money(value) }}</strong> 元/克</template>
-      <template #cell-result="{ value }"><StatusTag :status="value" /></template>
-      <template #cell-hitAt="{ value }">{{ formatDateTime(value) }}</template>
-      <template #cell-actions="{ row }">
-        <button v-if="row.failCount > 0 && !row.resent" class="btn btn-text" type="button" @click="resendHit(row)">重发失败</button>
-        <span v-else class="text-muted fs-12">{{ row.resent ? '已重发' : '-' }}</span>
       </template>
     </ListPage>
 
@@ -97,11 +84,42 @@
         <p v-if="error" class="fs-12 text-red">{{ error }}</p>
       </div>
     </ProModal>
+
+    <ProModal v-model:visible="smartVisible" title="智能涨跌提醒设置" width="560px" :confirm-loading="smartSaving" @confirm="saveSmart">
+      <div class="form-stack">
+        <div class="form-item">
+          <label class="form-label">提醒状态</label>
+          <RadioGroup v-model="smartForm.enabled" :options="[{ label: '启用', value: true }, { label: '停用', value: false }]" />
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>触发幅度（%）</label>
+            <input v-model.number="smartForm.thresholdPct" type="number" step="0.1" min="0.1" class="form-control" />
+          </div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>每日最多触发（次）</label>
+            <input v-model.number="smartForm.dailyLimit" type="number" step="1" min="1" class="form-control" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>冷却时间（分钟）</label>
+            <input v-model.number="smartForm.cooldownMinutes" type="number" step="5" min="0" class="form-control" />
+          </div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>生效时段</label>
+            <input v-model="smartForm.effectiveTime" class="form-control" placeholder="如 交易日 09:00-18:00" />
+          </div>
+        </div>
+        <p class="form-tip">智能提醒按平台策略触发，每个交易日最多推送 {{ smartForm.dailyLimit }} 次；停用后不再触发，用户已有目标价订阅不受影响。</p>
+        <p v-if="smartError" class="fs-12 text-red">{{ smartError }}</p>
+      </div>
+    </ProModal>
   </div>
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import RadioGroup from '../../../framework/components/RadioGroup.vue'
@@ -112,14 +130,7 @@ import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
 import { liveGold } from '../liveGold.js'
 
-const tabs = [
-  { key: 'strategy', label: '策略配置' },
-  { key: 'hits', label: '命中记录' },
-]
-const activeTab = ref('strategy')
 const listRef = ref(null)
-const hitListRef = ref(null)
-
 const fields = [
   { key: 'kwStrategyNo', label: '策略编号', placeholder: '请输入策略编号' },
   { key: 'kwStrategyName', label: '策略名称', placeholder: '请输入策略名称' },
@@ -139,22 +150,6 @@ const columns = [
   { key: 'actions', label: '操作', width: 150, align: 'right' },
 ]
 
-const hitFields = [
-  { key: 'kwRecordStrategy', label: '策略名称', placeholder: '请输入策略名称' },
-  { key: 'result', label: '推送结果', type: 'select', options: ['推送成功', '部分失败', '推送失败'].map((value) => ({ label: value, value })) },
-]
-const hitColumns = [
-  { key: 'id', label: '记录编号', width: 160 },
-  { key: 'strategyName', label: '策略', minWidth: 200 },
-  { key: 'triggerPrice', label: '触发金价', width: 120 },
-  { key: 'hitAt', label: '触发时间', width: 150 },
-  { key: 'pushCount', label: '推送人数', width: 100, align: 'right' },
-  { key: 'successCount', label: '成功', width: 80, align: 'right' },
-  { key: 'failCount', label: '失败', width: 80, align: 'right' },
-  { key: 'result', label: '结果', width: 100 },
-  { key: 'actions', label: '操作', width: 100, align: 'right' },
-]
-
 async function request(params) {
   const { page = 1, pageSize = 10, kwStrategyNo = '', kwStrategyName = '', ...filters } = params
   const result = await mock.query('priceAlertStrategies', { page: 1, pageSize: 10000 })
@@ -164,18 +159,6 @@ async function request(params) {
     if (filters.status && row.status !== filters.status) return false
     if (kwStrategyNo && !lower(row.id).includes(lower(kwStrategyNo))) return false
     if (kwStrategyName && !lower(row.name).includes(lower(kwStrategyName))) return false
-    return true
-  })
-  return paginateRows(rows, page, pageSize)
-}
-
-async function hitRequest(params) {
-  const { page = 1, pageSize = 10, kwRecordStrategy = '', ...filters } = params
-  const result = await mock.query('priceAlertHits', { page: 1, pageSize: 10000, sorter: { field: 'hitAt', order: 'desc' } })
-  const lower = (value) => String(value ?? '').toLowerCase()
-  const rows = result.list.filter((row) => {
-    if (filters.result && row.result !== filters.result) return false
-    if (kwRecordStrategy && !lower(row.strategyName).includes(lower(kwRecordStrategy))) return false
     return true
   })
   return paginateRows(rows, page, pageSize)
@@ -261,26 +244,107 @@ async function toggle(row) {
   listRef.value?.refresh()
 }
 
-async function resendHit(row) {
+const smart = reactive({
+  id: '',
+  enabled: true,
+  thresholdPct: 1.2,
+  dailyLimit: 3,
+  cooldownMinutes: 30,
+  effectiveTime: '',
+  updatedBy: '',
+  updatedAt: '',
+})
+const smartVisible = ref(false)
+const smartSaving = ref(false)
+const smartError = ref('')
+const smartForm = reactive({
+  enabled: true,
+  thresholdPct: 1.2,
+  dailyLimit: 3,
+  cooldownMinutes: 30,
+  effectiveTime: '',
+})
+
+async function loadSmart() {
+  const result = await mock.query('priceAlertSmartConfig', { page: 1, pageSize: 1 })
+  const config = result.list[0]
+  if (!config) return
+  Object.assign(smart, config)
+}
+
+function openSmart() {
+  Object.assign(smartForm, {
+    enabled: smart.enabled,
+    thresholdPct: smart.thresholdPct,
+    dailyLimit: smart.dailyLimit,
+    cooldownMinutes: smart.cooldownMinutes,
+    effectiveTime: smart.effectiveTime,
+  })
+  smartError.value = ''
+  smartVisible.value = true
+}
+
+async function saveSmart() {
+  if (!smart.id) {
+    smartError.value = '配置加载中，请稍后重试'
+    return
+  }
+  if (!smartForm.thresholdPct || Number(smartForm.thresholdPct) <= 0) {
+    smartError.value = '触发幅度需大于 0'
+    return
+  }
+  if (!smartForm.dailyLimit || Number(smartForm.dailyLimit) < 1) {
+    smartError.value = '每日最多触发次数至少为 1'
+    return
+  }
+  if (smartForm.cooldownMinutes === '' || Number(smartForm.cooldownMinutes) < 0) {
+    smartError.value = '冷却时间不能小于 0'
+    return
+  }
+  if (!smartForm.effectiveTime.trim()) {
+    smartError.value = '请填写生效时段'
+    return
+  }
+  smartSaving.value = true
   try {
-    await mock.update('priceAlertHits', row.id, {
-      successCount: Number(row.pushCount || 0),
-      failCount: 0,
-      result: '推送成功',
-      failReason: '',
-      resent: true,
-    })
-    showToast('失败用户已重发')
-    hitListRef.value?.refresh()
-  } catch (error) {
-    console.error('[PriceAlertStrategy] 重发失败', error)
-    showToast('重发失败，请重试')
+    const payload = {
+      enabled: smartForm.enabled,
+      thresholdPct: Number(smartForm.thresholdPct),
+      dailyLimit: Number(smartForm.dailyLimit),
+      cooldownMinutes: Number(smartForm.cooldownMinutes),
+      effectiveTime: smartForm.effectiveTime.trim(),
+      updatedBy: '运营专员',
+      updatedAt: new Date().toISOString(),
+    }
+    await mock.update('priceAlertSmartConfig', smart.id, payload)
+    Object.assign(smart, payload)
+    smartVisible.value = false
+    showToast('智能提醒设置已保存')
+  } finally {
+    smartSaving.value = false
   }
 }
+
+onMounted(loadSmart)
 </script>
 
 <style scoped>
 .alert-page { display: flex; flex-direction: column; gap: var(--space-md); }
-.tabs-bar { overflow-x: auto; }
 .mono { font-family: var(--font-mono); font-size: var(--fs-12); }
+.smart-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  padding: var(--space-md) var(--content-gutter);
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.smart-main { display: flex; align-items: flex-start; gap: var(--space-md); min-width: 0; }
+.smart-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.smart-text strong { font-size: var(--fs-14); color: var(--text-main); }
+.smart-text p { margin: 0; color: var(--text-secondary); font-size: var(--fs-12); }
+.smart-text .smart-tip { color: var(--text-muted); }
 </style>

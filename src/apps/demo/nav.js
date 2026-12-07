@@ -44,10 +44,9 @@ export const demoNav = {
           ],
         },
         {
-          label: '价格与提醒',
+          label: '价格',
           items: [
             { page: 'price-sale-premium', label: '销售定价规则', icon: 'percent', permission: 'product:view' },
-            { page: 'price-alert-strategy', label: '金价提醒策略', icon: 'bell', permission: 'market:view' },
           ],
         },
       ],
@@ -132,6 +131,15 @@ export const demoNav = {
           items: [
             { page: 'marketing-content', label: '内容管理', icon: 'megaphone', permission: 'marketing:view' },
             { page: 'sys-notice', label: '消息通知', icon: 'message-square', permission: 'notice:view' },
+          ],
+        },
+        {
+          label: '金价提醒',
+          items: [
+            { page: 'price-alert-overview', label: '金价提醒概览', icon: 'bell', permission: 'market:view' },
+            { page: 'price-alert-subscription', label: '用户订阅', icon: 'users', permission: 'market:view' },
+            { page: 'price-alert-strategy', label: '提醒策略', icon: 'bell', permission: 'market:view' },
+            { page: 'price-alert-delivery', label: '触达记录', icon: 'message-square', permission: 'market:view' },
           ],
         },
         {
