@@ -1,314 +1,357 @@
 <template>
-  <ListPage
-    ref="listRef"
-    title="角色管理"
-    description="定义平台角色、数据范围与功能权限"
-    :fields="fields"
-    :columns="columns"
-    :request="request"
-  >
-    <template #actions>
-      <button v-permission="'role:create'" class="btn btn-primary" @click="openCreate">新增角色</button>
-    </template>
+  <div class="employee-role-page">
+    <section class="employee-tip">
+      <Info :size="18" />
+      <p>根据员工的职能选择角色，然后新增账号。可以自定义角色，进行权限配置。</p>
+      <button v-permission="'user:view'" class="btn btn-primary employee-list-btn" type="button" @click="openEmployeeList()">员工列表</button>
+    </section>
 
-    <template #cell-status="{ value }">
-      <StatusTag :status="value" />
-    </template>
+    <div v-if="loading" class="role-loading">正在加载角色与账号数据…</div>
 
-    <template #cell-actions="{ row }">
-      <div class="cell-actions">
-        <button v-permission="'role:edit'" class="btn btn-text" @click="openPermissions(row)">权限配置</button>
-        <button v-permission="'role:edit'" class="btn btn-text" @click="openEdit(row)">编辑</button>
+    <div v-else class="role-card-grid">
+      <article v-for="row in roleRows" :key="row.id" class="role-card">
+        <button v-permission="'role:edit'" class="config-link" type="button" @click="openPermissions(row)">
+          配置权限<Settings :size="14" />
+        </button>
+
+        <div class="role-icon" :class="`icon-${row.code}`">
+          <component :is="roleIcon(row.code)" :size="38" :stroke-width="1.6" />
+        </div>
+
+        <div class="role-title">
+          <h2>{{ row.name }}</h2>
+          <span v-if="row.status === '停用'" class="disabled-tag">已停用</span>
+        </div>
+        <p class="role-description">{{ row.description || '暂未填写角色说明。' }}</p>
+        <p class="account-count">该角色目前已配置 <strong>{{ accountCount(row) }}</strong> 个账号。</p>
+
+        <div class="permission-links">
+          <button type="button" @click="openViewPermissions(row)">查看权限</button>
+          <button v-if="!row.builtin" v-permission="'role:delete'" class="danger-link" type="button" @click="openDelete(row)">删除</button>
+        </div>
+
+        <div class="role-actions">
+          <button v-permission="'user:create'" type="button" @click="goCreateAccount(row)">新增账号</button>
+          <button v-permission="'user:view'" type="button" @click="openEmployeeList(row.name)">管理账号</button>
+        </div>
+      </article>
+
+      <article class="role-card custom-role-card">
+        <div class="role-icon custom-icon"><Plus :size="42" :stroke-width="1.5" /></div>
+        <div class="role-title"><h2>自定义</h2></div>
+        <p class="role-description">配置自定义角色，并在该角色下配置员工账号，灵活管理平台权限。</p>
+        <button v-permission="'role:create'" class="btn btn-primary create-role-btn" type="button" @click="openCreate">新增角色</button>
+      </article>
+    </div>
+
+    <ProModal
+      v-model:visible="formVisible"
+      title="新增角色"
+      width="900px"
+      confirm-text="确定"
+      :confirm-loading="saving"
+      @confirm="save"
+    >
+      <div class="role-form">
+        <div class="role-form-row">
+          <label class="role-form-label"><span class="required">*</span>角色名称</label>
+          <div class="role-name-field">
+            <input v-model="form.name" class="form-control" placeholder="请输入角色名称" @input="errors.name = ''" />
+            <p v-if="errors.name" class="fs-12 text-red">{{ errors.name }}</p>
+          </div>
+        </div>
+        <div class="role-form-row">
+          <label class="role-form-label">角色说明</label>
+          <div class="role-name-field">
+            <textarea v-model="form.description" class="form-control" rows="3" maxlength="120" placeholder="请输入角色说明" />
+          </div>
+        </div>
+        <div class="role-form-row">
+          <label class="role-form-label">选择权限</label>
+          <PermissionTree v-model="permSelection" :groups="permissionGroups" />
+        </div>
+      </div>
+    </ProModal>
+
+    <ProModal
+      v-model:visible="permVisible"
+      :title="permMode === 'view' ? '查看角色权限' : '角色权限配置'"
+      width="900px"
+      confirm-text="确定"
+      :confirm-loading="permSaving"
+      :show-footer="permMode === 'edit'"
+      @confirm="savePermissions"
+    >
+      <div class="perm-head">
+        <span class="perm-label">角色名称</span>
+        <strong>{{ permTarget?.name }}</strong>
         <button
-          v-if="!row.builtin"
-          v-permission="'role:delete'"
-          class="btn btn-text danger"
-          @click="openDelete(row)"
-        >删除</button>
+          v-if="permMode === 'edit' && permTarget && !permTarget.builtin"
+          class="delete-role-link"
+          type="button"
+          @click="deleteFromPermissions"
+        >删除该角色</button>
       </div>
-    </template>
-  </ListPage>
-
-  <ProModal
-    v-model:visible="formVisible"
-    :title="formMode === 'create' ? '新增角色' : '编辑角色'"
-    :confirm-loading="saving"
-    @confirm="save"
-  >
-    <div class="form-stack">
-      <div class="form-row">
-        <div class="form-item">
-          <label class="form-label"><span class="required">*</span>角色名称</label>
-          <input v-model="form.name" class="form-control" placeholder="如 平台运营" />
-          <p v-if="errors.name" class="fs-12 text-red">{{ errors.name }}</p>
-        </div>
-        <div class="form-item">
-          <label class="form-label"><span class="required">*</span>角色编码</label>
-          <input v-model="form.code" class="form-control" placeholder="如 operator" />
-          <p v-if="errors.code" class="fs-12 text-red">{{ errors.code }}</p>
-        </div>
+      <div class="perm-desc-row">
+        <label class="perm-label">角色说明</label>
+        <textarea v-model="permDescription" class="form-control" rows="2" maxlength="120" :disabled="permMode === 'view'" placeholder="请输入角色说明" />
       </div>
+      <PermissionTree v-model="permSelection" :groups="permissionGroups" :disabled="permMode === 'view'" />
+    </ProModal>
 
-      <div class="form-row">
-        <div class="form-item">
-          <label class="form-label">数据范围</label>
-          <select v-model="form.dataScope" class="form-control">
-            <option v-for="item in dataScopes" :key="item" :value="item">{{ item }}</option>
-          </select>
+    <ProModal
+      v-model:visible="employeeVisible"
+      title="员工列表"
+      width="1000px"
+      :show-footer="false"
+    >
+      <div class="employee-panel">
+        <div class="employee-toolbar">
+          <input v-model="employeeKeyword" class="form-control employee-search" placeholder="请输入登录帐号或员工姓名" />
+          <button class="btn btn-primary" type="button" @click="goCreateEmployee">
+            <Plus :size="15" /> 新增员工账号
+          </button>
         </div>
-        <div class="form-item">
-          <label class="form-label">状态</label>
-          <RadioGroup v-model="form.status" :options="['启用', '停用']" />
+
+        <div class="employee-table-wrap">
+          <table class="employee-table">
+            <thead>
+              <tr>
+                <th class="col-check"><input type="checkbox" :checked="allSelected" :indeterminate.prop="someSelected" @change="toggleAllEmployees($event.target.checked)" /></th>
+                <th>员工姓名</th>
+                <th>登录帐号</th>
+                <th>绑定微信号</th>
+                <th>角色权限</th>
+                <th>新增时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in employeeRows" :key="row.id">
+                <td class="col-check"><input type="checkbox" :checked="selectedEmployees.includes(row.id)" @change="toggleEmployee(row.id, $event.target.checked)" /></td>
+                <td>
+                  <span class="employee-name">{{ row.name }}</span>
+                  <button class="eye-btn" type="button" title="查看员工信息" @click="viewEmployee(row)"><Eye :size="14" /></button>
+                </td>
+                <td class="mono">{{ row.account }}</td>
+                <td>
+                  <template v-if="row.wechat">
+                    {{ row.wechat }}
+                    <button class="link-action" type="button" @click="unbindWechat(row)">解绑</button>
+                  </template>
+                  <span v-else class="text-muted">未绑定</span>
+                </td>
+                <td>
+                  <div class="role-tags">
+                    <span v-for="role in row.roles" :key="role" class="tag tag-info">{{ role }}</span>
+                  </div>
+                </td>
+                <td>{{ formatDateTime(row.createdAt) }}</td>
+                <td>
+                  <div class="employee-actions">
+                    <button class="link-action" type="button" @click="resetPassword(row)">修改密码</button>
+                    <button class="link-action" type="button" @click="editEmployee(row)">修改信息</button>
+                    <button class="link-action" type="button" @click="openRoleEdit(row)">修改角色</button>
+                    <button class="link-action danger" type="button" @click="removeEmployee(row)">删除帐号</button>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="!employeeRows.length">
+                <td colspan="7" class="employee-empty">暂无员工账号</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-      </div>
 
-      <div class="form-item">
-        <label class="form-label">角色说明</label>
-        <textarea v-model="form.description" class="form-control" placeholder="简要描述该角色的职责范围"></textarea>
-      </div>
-    </div>
-  </ProModal>
-
-  <ProModal
-    v-model:visible="permVisible"
-    title="权限配置"
-    width="720"
-    confirm-text="保存权限"
-    :confirm-loading="permSaving"
-    @confirm="savePermissions"
-  >
-    <div class="perm-head">
-      <span class="fs-13 text-secondary">正在配置角色：</span>
-      <strong class="fs-13">{{ permTarget?.name }}</strong>
-      <span class="fs-12 text-muted">（{{ permTarget?.code }}）</span>
-    </div>
-
-    <div class="perm-all">
-      <label class="form-check">
-        <input
-          type="checkbox"
-          :checked="isAllSelected"
-          :indeterminate.prop="permSelection.length > 0 && !isAllSelected"
-          @change="toggleAll($event.target.checked)"
-        />
-        <span class="text-bold">全部权限</span>
-      </label>
-      <span class="fs-12 text-muted">已选 {{ permSelection.length }} / {{ allCodes.length }} 项</span>
-    </div>
-
-    <div class="perm-groups">
-      <section v-for="group in permissionGroups" :key="group.label" class="perm-group">
-        <div class="perm-group-head">
+        <div class="employee-footer">
           <label class="form-check">
-            <input
-              type="checkbox"
-              :checked="isGroupChecked(group)"
-              :indeterminate.prop="isGroupPartial(group)"
-              @change="toggleGroup(group, $event.target.checked)"
-            />
-            <span class="perm-group-title">{{ group.label }}</span>
+            <input type="checkbox" :checked="allSelected" @change="toggleAllEmployees($event.target.checked)" />
+            <span>全选</span>
           </label>
+          <button class="btn" type="button" :disabled="!selectedEmployees.length" @click="removeEmployee()">批量删除帐号</button>
+          <button class="btn" type="button" :disabled="!selectedEmployees.length" @click="openRoleEdit()">批量修改角色</button>
         </div>
-        <div class="form-check-group">
-          <label v-for="item in group.items" :key="item.code" class="form-check">
-            <input v-model="permSelection" type="checkbox" :value="item.code" />
-            <span>{{ item.label }}</span>
-          </label>
-        </div>
-      </section>
-    </div>
-  </ProModal>
+      </div>
+    </ProModal>
 
-  <ProModal
-    v-model:visible="deleteVisible"
-    title="删除角色"
-    :confirm-loading="deleting"
-    @confirm="confirmDelete"
-  >
-    <p class="delete-text">
-      确定删除角色 <strong>{{ deleteTarget?.name }}</strong> 吗？已绑定该角色的用户将失去对应权限。
-    </p>
-  </ProModal>
+    <ProModal
+      v-model:visible="roleEditVisible"
+      title="修改角色"
+      :confirm-loading="roleSaving"
+      @confirm="saveRoleEdit"
+    >
+      <p class="role-edit-tip">为 <strong>{{ roleEditTargets.length }}</strong> 个员工账号分配角色</p>
+      <div class="form-check-group role-edit-group">
+        <label v-for="role in roleRows" :key="role.id" class="form-check">
+          <input v-model="roleEditSelection" type="checkbox" :value="role.name" />
+          <span>{{ role.name }}</span>
+        </label>
+      </div>
+    </ProModal>
+
+    <ProModal
+      v-model:visible="employeeDeleteVisible"
+      title="删除员工帐号"
+      :confirm-loading="employeeDeleting"
+      @confirm="confirmEmployeeDelete"
+    >
+      <p class="delete-text">
+        确定删除选中的 <strong>{{ employeeDeleteTargets.length }}</strong> 个员工帐号吗？删除后这些账号将无法登录。
+      </p>
+    </ProModal>
+
+    <ProModal
+      v-model:visible="deleteVisible"
+      title="删除角色"
+      :confirm-loading="deleting"
+      @confirm="confirmDelete"
+    >
+      <p class="delete-text">
+        确定删除角色 <strong>{{ deleteTarget?.name }}</strong> 吗？已绑定该角色的用户将失去对应权限。
+      </p>
+    </ProModal>
+  </div>
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
-import ListPage from '../../../framework/page-templates/ListPage.vue'
+import { computed, onActivated, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { Briefcase, Eye, Headphones, Info, Plus, Settings, ShieldCheck, Store, UserRound, Users, WalletCards, Warehouse } from 'lucide-vue-next'
 import ProModal from '../../../framework/components/ProModal.vue'
-import RadioGroup from '../../../framework/components/RadioGroup.vue'
-import StatusTag from '../../../framework/components/StatusTag.vue'
-import { mock, paginateRows } from '../mock.js'
-import { formatDateTime } from '../../../framework/utils/datetime.js'
+import PermissionTree from '../../../framework/components/PermissionTree.vue'
+import { mock } from '../mock.js'
 import { showToast } from '../../../framework/utils/toast.js'
+import { formatDateTime } from '../../../framework/utils/datetime.js'
 
-const permissionGroups = [
-  {
-    label: '业务模块',
-    items: [
-      { code: 'product:view', label: '商品与金价查看' },
-      { code: 'trade:view', label: '订单查看' },
-      { code: 'trade:edit', label: '订单操作' },
-      { code: 'trade:audit', label: '售后审核' },
-      { code: 'logistics:view', label: '物流查看' },
-      { code: 'logistics:ship', label: '订单发货' },
-      { code: 'member:view', label: '会员查看' },
-      { code: 'member:freeze', label: '会员冻结' },
-      { code: 'enterprise:view', label: '企业订单查看' },
-      { code: 'enterprise:verify', label: '企业认证审核' },
-      { code: 'enterprise:misverify', label: '误核销登记' },
-      { code: 'wallet:view', label: '充值提现查看' },
-      { code: 'wallet:audit', label: '资金核对' },
-      { code: 'invoice:view', label: '发票查看' },
-      { code: 'invoice:upload', label: '上传发票' },
-      { code: 'invoice:update', label: '更新开票状态' },
-      { code: 'invoice:redflush', label: '红冲登记' },
-      { code: 'marketing:view', label: '营销内容查看' },
-      { code: 'market:view', label: '行情与提醒查看' },
-      { code: 'market:edit', label: '金价提醒配置' },
-      { code: 'risk:view', label: '风控查看' },
-    ],
-  },
-  {
-    label: '组织与用户',
-    items: [
-      { code: 'org:view', label: '组织查看' },
-      { code: 'org:create', label: '组织新增' },
-      { code: 'org:edit', label: '组织编辑' },
-      { code: 'org:delete', label: '组织删除' },
-      { code: 'user:view', label: '用户查看' },
-      { code: 'user:create', label: '用户新增' },
-      { code: 'user:edit', label: '用户编辑' },
-      { code: 'user:delete', label: '用户删除' },
-    ],
-  },
-  {
-    label: '角色与平台',
-    items: [
-      { code: 'role:view', label: '角色查看' },
-      { code: 'role:create', label: '角色新增' },
-      { code: 'role:edit', label: '角色编辑' },
-      { code: 'role:delete', label: '角色删除' },
-      { code: 'menu:view', label: '菜单查看' },
-      { code: 'menu:create', label: '菜单新增' },
-      { code: 'menu:edit', label: '菜单编辑' },
-      { code: 'menu:delete', label: '菜单删除' },
-    ],
-  },
-  {
-    label: '平台配置',
-    items: [
-      { code: 'agreement:view', label: '协议查看' },
-      { code: 'agreement:edit', label: '协议编辑' },
-      { code: 'agreement:publish', label: '协议发布/下线' },
-      { code: 'dict:view', label: '字典查看' },
-      { code: 'dict:edit', label: '字典与字典项编辑' },
-      { code: 'notice:view', label: '通知查看' },
-      { code: 'notice:create', label: '通知新建' },
-      { code: 'notice:edit', label: '通知编辑' },
-      { code: 'notice:send', label: '通知发送/撤回' },
-    ],
-  },
-]
+const router = useRouter()
+const loading = ref(true)
+const roleRows = ref([])
+const accountRows = ref([])
 
-const dataScopes = ['全部数据', '本部门及下级', '本部门', '仅本人']
+const menuRows = ref([])
 
-const listRef = ref(null)
-const allCodes = permissionGroups.flatMap((group) => group.items.map((item) => item.code))
-
-const fields = [
-  { key: 'kwName', label: '角色名称', placeholder: '请输入角色名称' },
-  { key: 'kwCode', label: '编码', placeholder: '请输入角色编码' },
-  {
-    key: 'status',
-    label: '状态',
-    type: 'select',
-    options: [
-      { label: '启用', value: '启用' },
-      { label: '停用', value: '停用' },
-    ],
-  },
-]
-
-const columns = [
-  { key: 'name', label: '角色名称', width: 140 },
-  { key: 'code', label: '角色编码', width: 160 },
-  { key: 'dataScope', label: '数据范围', width: 140 },
-  {
-    key: 'permissions',
-    label: '权限数',
-    width: 100,
-    align: 'right',
-    formatter: (value) => (value?.includes('*') ? '全部' : `${value?.length || 0} 项`),
-  },
-  { key: 'memberCount', label: '成员数', width: 80, align: 'right' },
-  { key: 'status', label: '状态', width: 90 },
-  { key: 'createdAt', label: '创建时间', width: 150, formatter: (value) => formatDateTime(value) },
-  { key: 'actions', label: '操作', width: 220, align: 'right' },
-]
-
-async function request(params) {
-  const { page = 1, pageSize = 10, kwName = '', kwCode = '', ...rest } = params
-  const result = await mock.query('roles', { page: 1, pageSize: 10000, ...rest })
-  const lower = (v) => String(v ?? '').toLowerCase()
-  const rows = result.list.filter((row) =>
-    (!kwName || lower(row.name).includes(lower(kwName))) &&
-    (!kwCode || lower(row.code).includes(lower(kwCode)))
-  )
-  return paginateRows(rows, page, pageSize)
+/** 权限树直接取自菜单管理：一级目录 → 二级分组 → 菜单/按钮权限 */
+function buildPermissionGroups(rows) {
+  const enabled = rows.filter((row) => row.status === '启用')
+  const tabs = enabled.filter((row) => row.type === '目录' && Number(row.level) === 1)
+  return tabs.flatMap((tab) => {
+    const dirs = enabled.filter(
+      (row) => row.type === '目录' && Number(row.level) === 2 && String(row.parentId) === String(tab.id),
+    )
+    return dirs
+      .map((dir) => {
+        const menus = enabled.filter((row) => row.type === '菜单' && String(row.parentId) === String(dir.id))
+        const menuIds = new Set(menus.map((menu) => String(menu.id)))
+        const buttons = enabled.filter((row) => row.type === '按钮' && menuIds.has(String(row.parentId)))
+        const seen = new Map()
+        ;[...menus, ...buttons].forEach((node) => {
+          if (!node.permission || seen.has(node.permission)) return
+          const label = node.type === '按钮' ? `${node.parentName}·${node.name}` : node.name
+          seen.set(node.permission, label)
+        })
+        return {
+          label: `${tab.name} / ${dir.name}`,
+          items: [...seen].map(([code, label]) => ({ code, label })),
+        }
+      })
+      .filter((group) => group.items.length)
+  })
 }
 
+const permissionGroups = computed(() => buildPermissionGroups(menuRows.value))
+const allCodes = computed(() => permissionGroups.value.flatMap((group) => group.items.map((item) => item.code)))
+
 const formVisible = ref(false)
-const formMode = ref('create')
 const saving = ref(false)
 const errors = reactive({})
-const form = reactive({
-  id: null,
-  name: '',
-  code: '',
-  dataScope: '仅本人',
-  description: '',
-  status: '启用',
-})
+const form = reactive({ name: '', description: '' })
 
 const permVisible = ref(false)
 const permSaving = ref(false)
 const permTarget = ref(null)
 const permSelection = ref([])
+const permDescription = ref('')
+const permMode = ref('edit')
 
 const deleteVisible = ref(false)
 const deleting = ref(false)
 const deleteTarget = ref(null)
 
-const isAllSelected = computed(
-  () => allCodes.length > 0 && allCodes.every((code) => permSelection.value.includes(code))
-)
+const employeeVisible = ref(false)
+const employeeKeyword = ref('')
+const employeeList = ref([])
+const selectedEmployees = ref([])
+const roleEditVisible = ref(false)
+const roleSaving = ref(false)
+const roleEditTargets = ref([])
+const roleEditSelection = ref([])
+const employeeDeleteVisible = ref(false)
+const employeeDeleting = ref(false)
+const employeeDeleteTargets = ref([])
 
-function resetForm(row = null) {
-  form.id = row?.id || null
-  form.name = row?.name || ''
-  form.code = row?.code || ''
-  form.dataScope = row?.dataScope || '仅本人'
-  form.description = row?.description || ''
-  form.status = row?.status || '启用'
-  Object.keys(errors).forEach((key) => delete errors[key])
+const employeeRows = computed(() => {
+  const keyword = employeeKeyword.value.trim().toLowerCase()
+  if (!keyword) return employeeList.value
+  return employeeList.value.filter(
+    (row) =>
+      String(row.name || '').toLowerCase().includes(keyword) ||
+      String(row.account || '').toLowerCase().includes(keyword) ||
+      (row.roles || []).some((role) => String(role).toLowerCase().includes(keyword)),
+  )
+})
+const allSelected = computed(() => employeeRows.value.length > 0 && employeeRows.value.every((row) => selectedEmployees.value.includes(row.id)))
+const someSelected = computed(() => selectedEmployees.value.length > 0 && !allSelected.value)
+
+function roleIcon(code) {
+  return {
+    super_admin: ShieldCheck,
+    operations: UserRound,
+    service: Headphones,
+    finance: WalletCards,
+    risk: ShieldCheck,
+    store: Store,
+    warehouse: Warehouse,
+    management: Briefcase,
+  }[code] || Users
+}
+
+function accountCount(role) {
+  return accountRows.value.filter((row) => row.roles?.includes(role.name)).length
+}
+
+async function loadRoles() {
+  loading.value = true
+  try {
+    const [roleResult, userResult, menuResult] = await Promise.all([
+      mock.query('roles', { page: 1, pageSize: 10000 }),
+      mock.query('users', { page: 1, pageSize: 10000 }),
+      mock.query('menus', { page: 1, pageSize: 10000 }),
+    ])
+    roleRows.value = [...roleResult.list].sort((a, b) => Number(a.id) - Number(b.id))
+    accountRows.value = userResult.list
+    menuRows.value = menuResult.list
+  } finally {
+    loading.value = false
+  }
+}
+
+function goCreateAccount(row) {
+  router.push({ path: '/admin/user-list', query: { action: 'create', role: row.name } })
 }
 
 function openCreate() {
-  formMode.value = 'create'
-  resetForm()
-  formVisible.value = true
-}
-
-function openEdit(row) {
-  formMode.value = 'edit'
-  resetForm(row)
+  form.name = ''
+  form.description = ''
+  permSelection.value = []
+  Object.keys(errors).forEach((key) => delete errors[key])
   formVisible.value = true
 }
 
 function validate() {
   Object.keys(errors).forEach((key) => delete errors[key])
-  if (!form.name.trim()) errors.name = '请输入角色名称'
-  if (!form.code.trim()) errors.code = '请输入角色编码'
+  const name = form.name.trim()
+  if (!name) errors.name = '请输入角色名称'
+  else if (roleRows.value.some((row) => row.name === name)) errors.name = '角色名已存在'
   return !Object.keys(errors).length
 }
 
@@ -316,69 +359,151 @@ async function save() {
   if (!validate()) return
   saving.value = true
   try {
-    const payload = {
+    await mock.create('roles', {
       name: form.name.trim(),
-      code: form.code.trim(),
-      dataScope: form.dataScope,
+      code: `role_${Date.now().toString(36)}`,
+      dataScope: '全部数据',
       description: form.description.trim(),
-      status: form.status,
-    }
-    if (formMode.value === 'edit') {
-      await mock.update('roles', form.id, payload)
-    } else {
-      await mock.create('roles', {
-        ...payload,
-        permissions: [],
-        memberCount: 0,
-        createdAt: new Date().toISOString(),
-      })
-    }
+      status: '启用',
+      permissions: [...permSelection.value],
+      memberCount: 0,
+      createdAt: new Date().toISOString(),
+    })
     formVisible.value = false
-    listRef.value?.refresh()
+    await loadRoles()
   } finally {
     saving.value = false
   }
 }
 
-function openPermissions(row) {
+function setPermissionTarget(row, mode) {
   permTarget.value = row
-  permSelection.value = row.permissions?.includes('*') ? [...allCodes] : [...(row.permissions || [])]
+  permMode.value = mode
+  permSelection.value = row.permissions?.includes('*') ? [...allCodes.value] : [...(row.permissions || [])]
+  permDescription.value = row.description || ''
   permVisible.value = true
 }
 
-function isGroupChecked(group) {
-  return group.items.every((item) => permSelection.value.includes(item.code))
+function openPermissions(row) {
+  setPermissionTarget(row, 'edit')
 }
 
-function isGroupPartial(group) {
-  const count = group.items.filter((item) => permSelection.value.includes(item.code)).length
-  return count > 0 && count < group.items.length
-}
-
-function toggleGroup(group, checked) {
-  const codes = group.items.map((item) => item.code)
-  if (checked) {
-    permSelection.value = [...new Set([...permSelection.value, ...codes])]
-  } else {
-    permSelection.value = permSelection.value.filter((code) => !codes.includes(code))
-  }
-}
-
-function toggleAll(checked) {
-  permSelection.value = checked ? [...allCodes] : []
+function openViewPermissions(row) {
+  setPermissionTarget(row, 'view')
 }
 
 async function savePermissions() {
-  if (!permTarget.value) return
+  if (!permTarget.value || permMode.value !== 'edit') return
   permSaving.value = true
   try {
     await mock.update('roles', permTarget.value.id, {
-      permissions: isAllSelected.value ? ['*'] : [...permSelection.value],
+      permissions: [...permSelection.value],
+      description: permDescription.value.trim(),
     })
     permVisible.value = false
-    listRef.value?.refresh()
+    await loadRoles()
   } finally {
     permSaving.value = false
+  }
+}
+
+function deleteFromPermissions() {
+  const row = permTarget.value
+  permVisible.value = false
+  if (row) openDelete(row)
+}
+
+async function loadEmployees() {
+  const result = await mock.query('users', { page: 1, pageSize: 10000 })
+  employeeList.value = result.list
+}
+
+async function openEmployeeList(roleName = '') {
+  employeeKeyword.value = roleName
+  selectedEmployees.value = []
+  await loadEmployees()
+  employeeVisible.value = true
+}
+
+function toggleEmployee(id, checked) {
+  selectedEmployees.value = checked
+    ? [...new Set([...selectedEmployees.value, id])]
+    : selectedEmployees.value.filter((item) => item !== id)
+}
+
+function toggleAllEmployees(checked) {
+  selectedEmployees.value = checked ? employeeRows.value.map((row) => row.id) : []
+}
+
+function goCreateEmployee() {
+  employeeVisible.value = false
+  router.push({ path: '/admin/user-list', query: { action: 'create' } })
+}
+
+function viewEmployee(row) {
+  showToast(`${row.name} · ${row.deptName || '未分配部门'} · ${(row.roles || []).join('、') || '未分配角色'}`)
+}
+
+async function unbindWechat(row) {
+  await mock.update('users', row.id, { wechat: '' })
+  await loadEmployees()
+  showToast('已解除微信绑定')
+}
+
+function resetPassword(row) {
+  showToast(`已向 ${row.name} 发送密码重置通知`)
+}
+
+function editEmployee(row) {
+  employeeVisible.value = false
+  router.push({ path: '/admin/user-list', query: { role: row.roles?.[0] || '' } })
+}
+
+function openRoleEdit(row) {
+  const targets = row ? [row] : employeeList.value.filter((item) => selectedEmployees.value.includes(item.id))
+  if (!targets.length) return
+  roleEditTargets.value = targets
+  roleEditSelection.value = [...new Set(targets.flatMap((item) => item.roles || []))]
+  roleEditVisible.value = true
+}
+
+async function saveRoleEdit() {
+  if (!roleEditSelection.value.length) {
+    showToast('请至少选择一个角色')
+    return
+  }
+  roleSaving.value = true
+  try {
+    await Promise.all(roleEditTargets.value.map((row) =>
+      mock.update('users', row.id, { roles: [...roleEditSelection.value] }),
+    ))
+    roleEditVisible.value = false
+    await loadEmployees()
+    await loadRoles()
+    showToast('角色已更新')
+  } finally {
+    roleSaving.value = false
+  }
+}
+
+function removeEmployee(row) {
+  const targets = row ? [row] : employeeList.value.filter((item) => selectedEmployees.value.includes(item.id))
+  if (!targets.length) return
+  employeeDeleteTargets.value = targets
+  employeeDeleteVisible.value = true
+}
+
+async function confirmEmployeeDelete() {
+  employeeDeleting.value = true
+  try {
+    await Promise.all(employeeDeleteTargets.value.map((row) => mock.remove('users', row.id)))
+    employeeDeleteVisible.value = false
+    selectedEmployees.value = []
+    await loadEmployees()
+    await loadRoles()
+    showToast('员工帐号已删除')
+  } finally {
+    employeeDeleting.value = false
   }
 }
 
@@ -394,8 +519,7 @@ async function confirmDelete() {
     showToast('内置角色不可删除')
     return
   }
-  const users = await mock.query('users', { page: 1, pageSize: 10000 })
-  if (users.list.some((item) => item.roles?.includes(deleteTarget.value.name))) {
+  if (accountRows.value.some((item) => item.roles?.includes(deleteTarget.value.name))) {
     deleteVisible.value = false
     showToast('该角色存在关联账号，请先调整账号角色后再删除')
     return
@@ -404,52 +528,138 @@ async function confirmDelete() {
   try {
     await mock.remove('roles', deleteTarget.value.id)
     deleteVisible.value = false
-    listRef.value?.refresh()
+    await loadRoles()
   } finally {
     deleting.value = false
   }
 }
+
+let firstActivation = true
+onMounted(loadRoles)
+onActivated(() => {
+  if (firstActivation) {
+    firstActivation = false
+    return
+  }
+  loadRoles()
+})
 </script>
 
 <style scoped>
-.perm-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-xs);
-  margin-bottom: var(--space-md);
-}
-.perm-all {
+.employee-role-page { padding-bottom: var(--space-xl); }
+.page-header h1 { margin: 0; color: var(--text-main); font-size: 22px; font-weight: 600; }
+.header-rule { height: 1px; margin-top: var(--space-lg); background: var(--border-light); }
+.employee-tip {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
-  padding: var(--space-sm) var(--space-md);
-  background: var(--bg-muted);
-  border-radius: var(--radius-md);
+  gap: var(--space-sm);
+  margin: var(--space-xl) 0;
+  color: var(--color-info);
 }
-.perm-groups {
+.employee-tip p { flex: 1; margin: 0; color: var(--text-secondary); font-size: var(--fs-13); }
+.employee-list-btn { min-width: 132px; }
+.role-loading { padding: 72px 0; color: var(--text-muted); text-align: center; }
+.role-card-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-lg); }
+.role-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  margin-top: var(--space-md);
-}
-.perm-group {
-  padding: var(--space-md);
+  align-items: center;
+  min-height: 360px;
+  padding: var(--space-xl);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
 }
-.perm-group-head {
-  margin-bottom: var(--space-sm);
-  padding-bottom: var(--space-sm);
-  border-bottom: 1px dashed var(--border-light);
+.config-link {
+  position: absolute;
+  top: var(--space-md);
+  right: var(--space-md);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  cursor: pointer;
 }
-.perm-group-title {
-  font-weight: 600;
+.config-link:hover { color: var(--color-primary); }
+.role-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 82px;
+  height: 82px;
+  margin-top: var(--space-lg);
+  border-radius: var(--radius-full);
+  background: var(--bg-muted);
+  color: var(--text-muted);
+}
+.role-title { display: flex; align-items: center; justify-content: center; gap: var(--space-sm); margin-top: var(--space-md); }
+.role-title h2 { margin: 0; color: var(--text-main); font-size: 17px; }
+.disabled-tag { padding: 2px 6px; border-radius: var(--radius-sm); background: var(--bg-muted); color: var(--text-muted); font-size: 11px; }
+.role-description { max-width: 260px; margin: var(--space-md) 0 var(--space-sm); color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.65; }
+.account-count { margin: 0; color: var(--text-secondary); font-size: var(--fs-12); }
+.account-count strong { color: var(--color-danger); }
+.permission-links { display: flex; align-items: center; gap: var(--space-md); margin-top: var(--space-sm); }
+.permission-links button { padding: 0; border: 0; background: transparent; color: var(--color-primary); font-size: var(--fs-12); cursor: pointer; }
+.permission-links .danger-link { color: var(--color-danger); }
+.role-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-md); width: 100%; margin-top: auto; padding-top: var(--space-xl); }
+.role-actions button {
+  min-width: 112px;
+  padding: 10px var(--space-lg);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted);
   color: var(--text-main);
-}
-.delete-text {
   font-size: var(--fs-13);
-  line-height: 1.7;
-  color: var(--text-secondary);
+  cursor: pointer;
+}
+.role-actions button:hover { background: var(--color-primary-soft); color: var(--color-primary); }
+.custom-role-card { border-style: dashed; }
+.custom-icon { color: var(--text-muted); }
+.create-role-btn { margin-top: auto; min-width: 124px; }
+.role-form { display: flex; flex-direction: column; gap: var(--space-lg); }
+.role-form-row { display: flex; align-items: flex-start; gap: var(--space-lg); }
+.role-form-label { flex-shrink: 0; width: 84px; padding-top: 8px; color: var(--text-main); font-size: var(--fs-13); }
+.role-name-field { flex: 1; max-width: 420px; }
+.perm-head { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); }
+.perm-desc-row { display: flex; align-items: flex-start; gap: var(--space-sm); margin-bottom: var(--space-md); }
+.perm-desc-row .perm-label { flex-shrink: 0; padding-top: 8px; width: 84px; }
+.perm-label { color: var(--text-main); font-size: var(--fs-13); }
+.perm-head strong { color: var(--text-main); font-size: var(--fs-13); }
+.delete-role-link { margin-left: auto; padding: 0; border: 0; background: transparent; color: var(--color-danger); font-size: var(--fs-12); cursor: pointer; }
+.delete-text { color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.7; }
+.employee-panel { display: flex; flex-direction: column; gap: var(--space-md); }
+.employee-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.employee-search { max-width: 320px; }
+.employee-table-wrap { max-height: 420px; overflow: auto; border: 1px solid var(--border-light); border-radius: var(--radius-md); }
+.employee-table { width: 100%; border-collapse: collapse; font-size: var(--fs-13); }
+.employee-table th { padding: 10px 12px; background: var(--bg-muted); color: var(--text-secondary); font-weight: 500; text-align: left; white-space: nowrap; }
+.employee-table td { padding: 12px; border-top: 1px solid var(--border-light); color: var(--text-secondary); vertical-align: top; }
+.employee-table .col-check { width: 44px; }
+.employee-name { color: var(--text-main); }
+.eye-btn { margin-left: 4px; padding: 0; border: 0; background: transparent; color: var(--text-muted); vertical-align: middle; cursor: pointer; }
+.employee-actions { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 10px; }
+.link-action { padding: 0; border: 0; background: transparent; color: var(--color-primary); font-size: var(--fs-12); cursor: pointer; }
+.link-action.danger { color: var(--color-danger); }
+.employee-footer { display: flex; align-items: center; gap: var(--space-md); padding-top: var(--space-xs); }
+.employee-footer .form-check:first-child { margin-right: auto; }
+.employee-footer .btn { height: 34px; padding: 0 14px; font-size: var(--fs-12); }
+.employee-footer .btn:disabled { color: var(--text-disabled); cursor: not-allowed; }
+.employee-empty { padding: 48px 0; color: var(--text-muted); text-align: center; }
+.role-edit-tip { margin: 0 0 var(--space-md); color: var(--text-secondary); font-size: var(--fs-13); }
+.role-edit-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm) var(--space-md); }
+.role-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.mono { font-family: var(--font-mono); font-size: var(--fs-12); }
+@media (max-width: 1100px) { .role-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) {
+  .employee-tip { align-items: flex-start; flex-wrap: wrap; }
+  .employee-tip p { flex-basis: calc(100% - 30px); }
+  .employee-list-btn { margin-left: 26px; }
+  .role-card-grid { grid-template-columns: 1fr; }
 }
 </style>

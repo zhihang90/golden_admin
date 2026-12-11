@@ -10,6 +10,7 @@ import {
   UserCog,
   Menu as MenuIcon,
   Home,
+  LayoutDashboard,
   // 商品中心
   Package,
   Tags,
@@ -39,6 +40,9 @@ import {
   ShieldCheck,
   ScrollText,
   Lock,
+  Settings,
+  SlidersHorizontal,
+  Activity,
   // 系统管理 - 平台配置
   Database,
   MessageSquare,
@@ -47,6 +51,7 @@ import {
 export const menuIcons = {
   // 已有
   home: Home,
+  'layout-dashboard': LayoutDashboard,
   users: Users,
   building: Building2,
   'user-cog': UserCog,
@@ -80,6 +85,9 @@ export const menuIcons = {
   'shield-check': ShieldCheck,
   'scroll-text': ScrollText,
   lock: Lock,
+  settings: Settings,
+  sliders: SlidersHorizontal,
+  activity: Activity,
   // 系统管理 - 平台配置
   database: Database,
   'message-square': MessageSquare,

@@ -26,16 +26,42 @@ const ROLE_PRESETS = {
       'invoice:view', 'invoice:redflush',
       'notice:view', 'notice:create', 'notice:edit', 'notice:send',
       'agreement:view', 'dict:view', 'risk:view', 'risk:edit',
+      'config:view', 'config:edit',
     ],
   },
   service: {
-    label: '客服',
+    label: '客服专员',
     user: { name: '客服专员', department: '客服服务部' },
     permissions: [
-      'trade:view', 'trade:edit', 'logistics:view',
+      'trade:view', 'trade:edit', 'logistics:view', 'service:view',
       'member:view', 'enterprise:view', 'wallet:view',
       'marketing:view', 'market:view', 'invoice:view', 'notice:view',
       'agreement:view',
+    ],
+  },
+  store: {
+    label: '门店业务员',
+    user: { name: '门店业务员', department: '门店运营部' },
+    permissions: [
+      'enterprise:view', 'enterprise:misverify', 'trade:view', 'logistics:view',
+      'finance:view', 'member:view', 'wallet:view',
+    ],
+  },
+  warehouse: {
+    label: '仓库专员',
+    user: { name: '仓库专员', department: '仓储物流部' },
+    permissions: [
+      'logistics:view', 'logistics:ship', 'trade:view', 'product:view', 'enterprise:view',
+    ],
+  },
+  management: {
+    label: '管理层',
+    user: { name: '管理层', department: '总经办' },
+    permissions: [
+      'data:view', 'trade:view', 'enterprise:view', 'finance:view', 'risk:view',
+      'role:view', 'role:create', 'role:edit', 'role:delete', 'user:view',
+      'service:view', 'member:view', 'logistics:view', 'product:view',
+      'wallet:view', 'invoice:view',
     ],
   },
   finance: {
@@ -44,7 +70,16 @@ const ROLE_PRESETS = {
     permissions: [
       'finance:view', 'wallet:view', 'wallet:audit', 'wallet:export',
       'invoice:view', 'invoice:upload', 'invoice:update', 'invoice:redflush',
-      'trade:view', 'enterprise:view', 'data:view', 'notice:view',
+      'trade:view', 'enterprise:view', 'product:view', 'data:view', 'notice:view',
+    ],
+  },
+  risk: {
+    label: '风控',
+    user: { name: '风控专员', department: '风控合规部' },
+    permissions: [
+      'risk:view', 'risk:edit', 'trade:view', 'member:view', 'member:freeze',
+      'enterprise:view', 'enterprise:verify', 'enterprise:misverify',
+      'finance:view', 'wallet:view', 'invoice:view', 'notice:view',
     ],
   },
 }
@@ -52,8 +87,12 @@ const ROLE_PRESETS = {
 export const ROLE_OPTIONS = [
   { value: 'super_admin', label: '超级管理员' },
   { value: 'operations', label: '运营' },
-  { value: 'service', label: '客服' },
+  { value: 'service', label: '客服专员' },
   { value: 'finance', label: '财务' },
+  { value: 'risk', label: '风控' },
+  { value: 'store', label: '门店业务员' },
+  { value: 'warehouse', label: '仓库专员' },
+  { value: 'management', label: '管理层' },
 ]
 
 /**
@@ -62,18 +101,24 @@ export const ROLE_OPTIONS = [
  */
 const LOGIN_ACCOUNTS = [
   { account: 'admin', passwordMd5: '0192023a7bbd73250516f069df18b500', role: 'super_admin', name: '系统管理员', department: '平台运营部' },
+  { account: 'management', passwordMd5: 'e10adc3949ba59abbe56e057f20f883e', role: 'management', name: '管理层', department: '总经办' },
   { account: 'operations', passwordMd5: 'e10adc3949ba59abbe56e057f20f883e', role: 'operations', name: '运营专员', department: '平台运营部' },
   { account: 'service', passwordMd5: 'e10adc3949ba59abbe56e057f20f883e', role: 'service', name: '客服专员', department: '客服服务部' },
   { account: 'finance', passwordMd5: 'e10adc3949ba59abbe56e057f20f883e', role: 'finance', name: '财务专员', department: '财务结算部' },
+  { account: 'risk', passwordMd5: 'e10adc3949ba59abbe56e057f20f883e', role: 'risk', name: '风控专员', department: '风控合规部' },
+  { account: 'store', passwordMd5: 'e10adc3949ba59abbe56e057f20f883e', role: 'store', name: '门店业务员', department: '门店运营部' },
+  { account: 'warehouse', passwordMd5: 'e10adc3949ba59abbe56e057f20f883e', role: 'warehouse', name: '仓库专员', department: '仓储物流部' },
 ]
+
+const DEFAULT_DEMO_ACCOUNT = LOGIN_ACCOUNTS.find((item) => item.role === 'operations') || LOGIN_ACCOUNTS[0]
 
 const SESSION_KEY = 'anshenghua-gold-admin:session'
 
 const state = reactive({
   loggedIn: false,
-  role: 'super_admin',
-  user: { name: '系统管理员', department: '平台运营部' },
-  permissions: [...(ROLE_PRESETS.super_admin.permissions || [])],
+  role: 'operations',
+  user: { name: '运营专员', department: '平台运营部' },
+  permissions: [...(ROLE_PRESETS.operations.permissions || [])],
 })
 
 function hasPermission(code) {
@@ -157,16 +202,16 @@ function loginByOtp({ phone, code, remember = true } = {}) {
   if (String(code || '').trim() !== DEMO_SMS_CODE) {
     return { ok: false, message: '验证码错误，请重新输入' }
   }
-  const hit = LOGIN_ACCOUNTS[0]
+  const hit = DEFAULT_DEMO_ACCOUNT
   return establishSession(
     { account: value, role: hit.role, name: hit.name, department: hit.department },
     remember,
   )
 }
 
-/** 微信扫码登录：真实环境由扫码回调换取会话，演示环境直接复用管理员会话 */
+/** 微信扫码登录：真实环境由扫码回调换取会话，演示环境直接复用默认演示账号 */
 function loginByQr({ remember = true } = {}) {
-  const hit = LOGIN_ACCOUNTS[0]
+  const hit = DEFAULT_DEMO_ACCOUNT
   return establishSession(
     { account: hit.account, role: hit.role, name: hit.name, department: hit.department },
     remember,

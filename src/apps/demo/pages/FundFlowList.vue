@@ -1,7 +1,7 @@
 <template>
   <ListPage
     ref="listRef"
-    title="资金流水"
+    title="客户资金流水"
     description="钱包余额变动明细，收入为正、支出为负"
     :fields="fields"
     :columns="columns"

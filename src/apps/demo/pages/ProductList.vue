@@ -87,7 +87,6 @@
         <StatusTag :status="row.stockStatus" :type="stockType(row.stockStatus)" />
       </div>
     </template>
-    <template #cell-ruleInfo="{ row }"><span class="tag tag-info">{{ ruleLabel(row) }}</span></template>
     <template #cell-status="{ value }"><StatusTag :status="value" :type="value === '上架' ? 'success' : 'gray'" /></template>
     <template #cell-updatedAt="{ value }">{{ formatDateTime(value) }}</template>
     <template #cell-actions="{ row }">
@@ -279,7 +278,6 @@ const columns = [
   { key: 'variantCount', label: '规格', width: 100 },
   { key: 'firstPrice', label: '首档售价', align: 'right' },
   { key: 'totalStock', label: '总库存', width: 130 },
-  { key: 'ruleInfo', label: '定价规则', minWidth: 160 },
   { key: 'status', label: '状态', width: 80 },
   { key: 'updatedAt', label: '更新时间', width: 150 },
   { key: 'actions', label: '操作', width: 130, align: 'right' },
@@ -318,12 +316,6 @@ function displayPrice(row) {
   const audience = row.audience === 'enterprise' ? 'enterprise' : 'individual'
   const price = first ? variantPrice(first, audience) : ''
   return price === '' ? row.firstPrice : price
-}
-function ruleLabel(row) {
-  const names = [...new Set((row.variants || []).map((item) => ruleMap.value[item.ruleId]?.name).filter(Boolean))]
-  if (!names.length) return '未关联规则'
-  if (names.length === 1) return names[0]
-  return `${names[0]} 等 ${names.length} 条`
 }
 function sortedVariants(row) {
   return [...(row.variants || [])].sort((a, b) => Number(a.grams) - Number(b.grams))

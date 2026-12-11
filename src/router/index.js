@@ -22,6 +22,14 @@ export default createAppRouter({
   layout: DemoLayout,
   extraRoutes: [
     {
+      path: 'price-alert-delivery',
+      component: 'PriceAlertDelivery',
+      title: '推送记录',
+      group: '金价提醒',
+      listPath: 'price-alert-subscription',
+      permission: 'market:view',
+    },
+    {
       path: 'enterprise-order-detail/:id',
       component: 'EnterpriseOrderDetail',
       title: '企业订单详情',

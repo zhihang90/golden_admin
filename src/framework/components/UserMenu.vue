@@ -2,11 +2,8 @@
   <div class="user-menu" ref="rootRef">
     <button class="user-entry" type="button" :class="{ open }" @click.stop="toggle">
       <span class="avatar" :style="{ background: userAvatarBg }">{{ state.user.name.slice(0, 1) }}</span>
-      <span class="user-meta">
-        <span class="user-name">{{ state.user.name }}</span>
-        <span class="user-dept">{{ state.user.department }}</span>
-      </span>
-      <span class="caret"></span>
+      <span class="user-name">{{ state.user.name }}</span>
+      <span class="role-badge">{{ roleLabel }}</span>
     </button>
 
     <Teleport to="body">
@@ -15,6 +12,7 @@
         ref="panelRef"
         class="user-menu-panel"
         :style="{ top: `${panelTop}px`, left: `${panelLeft}px` }"
+        @scroll.passive="roleOpen = false"
       >
         <div class="panel-head">
           <span class="panel-avatar" :style="{ background: userAvatarBg }">{{ state.user.name.slice(0, 1) }}</span>
@@ -27,32 +25,54 @@
 
         <div class="panel-section">
           <div class="panel-row">
-            <span class="panel-label">主题外观</span>
-            <div class="panel-theme">
-              <ThemeSwitcher :show-brand="false" />
-            </div>
-          </div>
-
-          <div class="panel-row">
             <span class="panel-label">主题颜色</span>
             <div class="panel-theme">
               <ThemeSwitcher :show-mode="false" />
             </div>
           </div>
 
-          <div class="panel-row">
+          <button
+            ref="roleRowRef"
+            class="panel-row panel-row-link"
+            :class="{ 'is-open': roleOpen }"
+            type="button"
+            @click.stop="toggleRole"
+          >
             <span class="panel-label">角色视图</span>
-            <select class="role-select" :value="state.role" @change="onRoleChange">
-              <option v-for="item in roleOptions" :key="item.value" :value="item.value">{{ item.label }}</option>
-            </select>
-          </div>
+            <span class="panel-value">
+              {{ roleLabel }}
+              <ChevronRight :size="14" class="panel-value-arrow" />
+            </span>
+          </button>
         </div>
 
         <div class="panel-actions">
-          <button class="panel-action danger" type="button" @click="onLogout">
+          <button class="panel-logout" type="button" @click="onLogout">
+            <LogOut :size="17" />
             <span>退出登录</span>
           </button>
         </div>
+      </div>
+    </Teleport>
+
+    <Teleport to="body">
+      <div
+        v-if="open && roleOpen"
+        ref="rolePopupRef"
+        class="role-popup"
+        :style="{ top: `${rolePopupTop}px`, left: `${rolePopupLeft}px` }"
+      >
+        <button
+          v-for="item in roleOptions"
+          :key="item.value"
+          class="role-option"
+          :class="{ active: state.role === item.value }"
+          type="button"
+          @click.stop="chooseRole(item)"
+        >
+          <span>{{ item.label }}</span>
+          <Check v-if="state.role === item.value" :size="16" class="role-check" />
+        </button>
       </div>
     </Teleport>
   </div>
@@ -60,13 +80,14 @@
 
 <script setup>
 /**
- * 用户菜单组件：点击头像/姓名展开下拉面板，集成主题外观、主题颜色、退出登录。
+ * 用户菜单组件：点击头像/姓名展开下拉面板，集成主题颜色、角色视图、退出登录。
  * - 参考 Trae 客户端用户菜单的展开式交互
  * - 使用 Teleport 渲染到 body，避免被顶栏 overflow 截断
  * - 点击外部或 Esc 自动收起
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ChevronRight, Check, LogOut } from 'lucide-vue-next'
 import ThemeSwitcher from './ThemeSwitcher.vue'
 import { ROLE_OPTIONS, useAuth } from '../permission/auth.js'
 
@@ -80,6 +101,12 @@ const open = ref(false)
 const panelTop = ref(0)
 const panelLeft = ref(0)
 
+const roleRowRef = ref(null)
+const rolePopupRef = ref(null)
+const roleOpen = ref(false)
+const rolePopupTop = ref(0)
+const rolePopupLeft = ref(0)
+
 const userAvatarBg = computed(() => 'var(--color-primary)')
 
 function toggle() {
@@ -91,6 +118,11 @@ async function openPanel() {
   // 先让面板挂载，这样能正确测量 viewport
   open.value = true
   await nextTick()
+  positionPanel()
+}
+
+function positionPanel() {
+  if (!rootRef.value) return
   const rect = rootRef.value.getBoundingClientRect()
   const panelWidth = 300
   const panelHeight = panelRef.value?.offsetHeight || 340
@@ -106,11 +138,34 @@ async function openPanel() {
 
 function close() {
   open.value = false
+  roleOpen.value = false
 }
 
-function onRoleChange(event) {
-  setRole(event.target.value)
-  close()
+async function toggleRole() {
+  roleOpen.value = !roleOpen.value
+  if (!roleOpen.value) return
+  await nextTick()
+  positionRolePopup()
+}
+
+function positionRolePopup() {
+  const rect = roleRowRef.value?.getBoundingClientRect()
+  if (!rect) return
+  const width = 200
+  const height = rolePopupRef.value?.offsetHeight || 180
+  let left = rect.right + 8
+  if (left + width > window.innerWidth - 12) left = rect.left - width - 8
+  left = Math.max(12, left)
+  let top = rect.top - 6
+  if (top + height > window.innerHeight - 12) top = window.innerHeight - height - 12
+  top = Math.max(12, top)
+  rolePopupLeft.value = left
+  rolePopupTop.value = top
+}
+
+function chooseRole(option) {
+  setRole(option.value)
+  roleOpen.value = false
 }
 
 function onLogout() {
@@ -124,12 +179,16 @@ function onKeydown(event) {
 }
 
 function onDocumentClick(event) {
-  if (!open.value) return
   const target = event.target
   if (!target || !(target instanceof Element)) return
+  const inRoleRow = roleRowRef.value?.contains(target)
+  const inRolePopup = rolePopupRef.value?.contains(target)
+  if (roleOpen.value && !inRoleRow && !inRolePopup) roleOpen.value = false
+  if (!open.value) return
   // 点击入口按钮或下拉面板内部都不关闭
   if (rootRef.value?.contains(target)) return
   if (panelRef.value?.contains(target)) return
+  if (inRolePopup) return
   close()
 }
 
@@ -152,68 +211,67 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  height: 32px;
-  padding: 0 6px 0 10px;
+  height: 40px;
+  padding: 0 8px;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: transparent;
   cursor: pointer;
   color: inherit;
+  text-align: left;
   transition: background 0.15s;
 }
-.user-entry:hover,
+.user-entry:hover {
+  background: var(--bg-hover);
+}
 .user-entry.open {
-  background: var(--bg-muted);
+  background: var(--bg-hover-strong);
 }
 .avatar {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   color: var(--text-inverse);
-  font-size: var(--fs-13);
+  font-size: var(--fs-12);
   font-weight: 600;
   flex-shrink: 0;
 }
-.user-meta {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-  white-space: nowrap;
-  text-align: left;
-}
 .user-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--fs-13);
   font-weight: 500;
   color: var(--text-main);
 }
-.user-dept {
-  font-size: var(--fs-11);
-  color: var(--text-muted);
-}
-.caret {
-  width: 0;
-  height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 5px solid var(--text-muted);
-  transition: transform 0.15s;
-}
-.user-entry.open .caret {
-  transform: rotate(180deg);
+.role-badge {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
 }
 
 /* ---------- 下拉面板 ---------- */
 .user-menu-panel {
   position: fixed;
-  z-index: 60;
+  z-index: 900;
   width: 300px;
-  padding: var(--space-md);
+  max-height: calc(100vh - 24px);
+  padding: 8px;
+  overflow-y: auto;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
+  border-radius: 16px;
   box-shadow: var(--shadow-lg);
   animation: panel-rise 0.18s ease-out;
 }
@@ -277,18 +335,20 @@ onBeforeUnmount(() => {
 .panel-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--space-md) 0;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-light);
 }
 .panel-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
+  height: 38px;
+  padding: 0 8px;
 }
 .panel-label {
-  font-size: var(--fs-13);
-  color: var(--text-secondary);
+  font-size: 14px;
+  color: var(--text-main);
   white-space: nowrap;
 }
 .panel-theme {
@@ -300,50 +360,108 @@ onBeforeUnmount(() => {
   gap: var(--space-xs);
 }
 .panel-theme :deep(.mode-select) {
-  height: 26px;
+  height: 28px;
   font-size: var(--fs-12);
 }
-.role-select {
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+.panel-row-link {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.panel-row-link:hover {
+  background: var(--bg-hover);
+}
+.panel-row-link.is-open {
+  background: var(--bg-hover-strong);
+}
+.panel-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: var(--fs-13);
+  white-space: nowrap;
+}
+.panel-value-arrow {
+  color: var(--text-muted);
+}
+
+.role-popup {
+  position: fixed;
+  z-index: 910;
+  width: 200px;
+  padding: 6px;
   background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  animation: role-pop 0.15s ease-out;
+}
+@keyframes role-pop {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.role-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
   color: var(--text-main);
-  font-size: var(--fs-12);
-  outline: none;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.role-option:hover {
+  background: var(--bg-muted);
+}
+.role-option.active {
+  font-weight: 500;
+}
+.role-check {
+  flex-shrink: 0;
+  color: var(--text-main);
 }
 
 .panel-actions {
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--border-light);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
+  padding-top: 8px;
 }
-.panel-action {
+.panel-logout {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-xs);
+  gap: 8px;
   width: 100%;
-  height: 36px;
+  height: 40px;
   padding: 0 var(--space-md);
   border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-main);
-  font-size: var(--fs-13);
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-.panel-action:hover {
+  border-radius: 10px;
   background: var(--bg-muted);
+  color: var(--text-main);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
 }
-.panel-action.danger {
-  color: var(--color-danger);
+.panel-logout:hover {
+  background: var(--bg-sidebar-hover);
 }
-.panel-action.danger:hover {
-  background: var(--color-danger-soft);
-}
+
 </style>

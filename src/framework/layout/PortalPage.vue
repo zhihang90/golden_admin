@@ -1,25 +1,6 @@
 <template>
   <div class="portal" :class="{ 'is-embedded': embedded }">
     <main class="portal-main">
-      <header class="portal-header">
-        <div class="header-text">
-          <h1>首页</h1>
-          <span class="today-chip">今天 · {{ todayText }}</span>
-        </div>
-        <div class="header-side">
-          <div class="range-tabs">
-            <button v-for="item in rangeOptions" :key="item.value" :class="{ active: range === item.value }" type="button" @click="changeRange(item.value)">
-              {{ item.label }}
-            </button>
-          </div>
-          <span class="update-time">{{ updatedText }}</span>
-          <button class="refresh-btn" type="button" :disabled="loading" @click="refreshAll">
-            <span class="refresh-icon" :class="{ spinning: loading }">↻</span>
-            {{ loading ? '统计中' : '刷新' }}
-          </button>
-        </div>
-      </header>
-
       <section class="summary-band">
         <div class="summary-main">
           <span class="summary-label">待办总数</span>
@@ -146,7 +127,6 @@
 import { computed, onActivated, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../permission/auth.js'
-import { showToast } from '../utils/toast.js'
 import MetricCard from '../components/MetricCard.vue'
 import { formatMoney as money } from '../utils/money.js'
 import { mock } from '../../apps/demo/mock.js'
@@ -169,8 +149,8 @@ const TODO_GROUPS = [
     key: 'finance',
     label: '财务结算',
     items: [
-      { key: 'saleReconcilePending', label: '待对账销售单', dataset: 'saleReconciles', status: '待对账', page: 'finance-sale-reconcile', permission: 'finance:view' },
-      { key: 'saleReconcileDiff', label: '销售对账差异', dataset: 'saleReconciles', status: '有差异', page: 'finance-sale-reconcile', permission: 'finance:view' },
+      { key: 'saleReconcilePending', label: '待对账销售单', dataset: 'saleReconciles', status: '待对账', page: 'reconcile-pending', permission: 'finance:view' },
+      { key: 'saleReconcileDiff', label: '销售对账差异', dataset: 'saleReconciles', status: '有差异', page: 'reconcile-diff', permission: 'finance:view' },
       { key: 'refund', label: '待处理退款', dataset: 'refundFlows', status: '待处理', page: 'finance-refund', permission: 'finance:view' },
     ],
   },
@@ -189,21 +169,10 @@ const { hasPermission } = useAuth()
 
 const counts = reactive({})
 const loading = ref(true)
-const updatedAt = ref('')
-const rangeOptions = [
-  { label: '近 7 天', value: 7 },
-  { label: '近 30 天', value: 30 },
-]
 const range = ref(30)
 const daily = ref([])
 const saleDaily = ref([])
 const saleOrders = ref([])
-
-const todayText = computed(() => {
-  const now = new Date()
-  const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()]
-  return `${now.getMonth() + 1}月${now.getDate()}日 ${weekday}`
-})
 
 const visibleGroups = computed(() =>
   TODO_GROUPS
@@ -219,13 +188,6 @@ const visibleGroups = computed(() =>
 const visibleItems = computed(() =>
   visibleGroups.value.flatMap((group) => group.items.map((item) => ({ ...item, domain: group.key })))
 )
-
-function formatClock() {
-  const now = new Date()
-  const pad = (value) => String(value).padStart(2, '0')
-  return `更新于 ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
-}
-const updatedText = computed(() => updatedAt.value || '正在统计数据')
 
 function sumRows(rows, key) {
   return rows.reduce((total, row) => total + Number(row[key] || 0), 0)
@@ -315,11 +277,6 @@ const topProducts = computed(() => {
   return Array.from(map.values()).sort((a, b) => b.amount - a.amount).slice(0, 5)
 })
 
-function changeRange(value) {
-  if (range.value === value) return
-  range.value = value
-}
-
 function countText(value) {
   if (loading.value) return '—'
   if (value === null || value === undefined) return '—'
@@ -354,11 +311,10 @@ async function loadData() {
   }
 }
 
-async function loadCounts(manual = false) {
+async function loadCounts() {
   const items = visibleGroups.value.flatMap((group) => group.items)
   if (!items.length) {
     loading.value = false
-    updatedAt.value = formatClock()
     return
   }
   loading.value = true
@@ -380,8 +336,6 @@ async function loadCounts(manual = false) {
       : null
   }
   loading.value = false
-  updatedAt.value = formatClock()
-  if (manual) showToast('待办数量已刷新')
 }
 
 function openItem(item) {
@@ -389,11 +343,6 @@ function openItem(item) {
     path: `${props.basePath}/${item.page}`,
     query: item.status ? { status: item.status } : {},
   })
-}
-
-function refreshAll() {
-  loadData()
-  loadCounts(true)
 }
 
 let firstActivation = true
@@ -413,7 +362,7 @@ onActivated(() => {
 
 <style scoped>
 .portal {
-  background: var(--bg-page);
+  background: var(--bg-card);
   min-height: 100%;
 }
 .portal.is-embedded {
@@ -424,75 +373,6 @@ onActivated(() => {
   max-width: 1080px;
   margin: 0 auto;
   padding: var(--space-xl) var(--space-xl) 48px;
-}
-.portal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-lg);
-  flex-wrap: wrap;
-}
-.header-text {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  flex-wrap: wrap;
-}
-.header-text h1 {
-  margin: 0;
-  font-size: var(--fs-24);
-  font-weight: 600;
-  color: var(--text-main);
-}
-.today-chip {
-  padding: 3px var(--space-sm);
-  border-radius: var(--radius-full);
-  background: var(--bg-muted);
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
-  font-variant-numeric: tabular-nums;
-}
-.header-side {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-}
-.update-time {
-  color: var(--text-muted);
-  font-size: var(--fs-12);
-}
-.refresh-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  height: 30px;
-  padding: 0 var(--space-md);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
-  cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
-}
-.refresh-btn:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-.refresh-btn:disabled {
-  cursor: progress;
-  color: var(--text-muted);
-}
-.refresh-icon {
-  display: inline-block;
-  font-size: var(--fs-14);
-  line-height: 1;
-}
-.refresh-icon.spinning {
-  animation: spin 0.9s linear infinite;
-}
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }
 
 .metric-row {
@@ -508,7 +388,6 @@ onActivated(() => {
   justify-content: space-between;
   gap: var(--space-xl);
   flex-wrap: wrap;
-  margin-top: var(--space-lg);
   padding: var(--space-lg) var(--space-xl);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-lg);

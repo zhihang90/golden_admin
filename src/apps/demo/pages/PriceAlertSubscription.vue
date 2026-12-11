@@ -12,6 +12,9 @@
       :page-size="10"
       empty-text="暂无订阅记录"
     >
+      <template #actions>
+        <button class="btn" type="button" @click="goDelivery">推送记录</button>
+      </template>
       <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
       <template #cell-memberName="{ row }">
         <div class="goods-cell"><span>{{ row.memberName }}</span><span class="sub">{{ row.phone }}</span></div>
@@ -97,6 +100,7 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
@@ -107,7 +111,12 @@ import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
 
 const listRef = ref(null)
+const router = useRouter()
 const summary = reactive({ active: 0, pending: 0, triggered: 0, cancelled: 0 })
+
+function goDelivery() {
+  router.push('/admin/price-alert-delivery')
+}
 
 const summaryItems = computed(() => [
   { label: '有效订阅', value: summary.active },

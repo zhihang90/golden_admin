@@ -73,7 +73,7 @@ export function createAppRouter({ basePath, nav, pages = {}, layout, extraRoutes
   if (nav.workspace) {
     addRoute({
       path: nav.workspace.page || 'workspace',
-      component: PortalPage,
+      component: pages?.Workspace || PortalPage,
       title: nav.workspace.label || '首页',
       props: { basePath, embedded: true },
       name: 'workspace',
@@ -169,7 +169,7 @@ export function createAppRouter({ basePath, nav, pages = {}, layout, extraRoutes
   })
 
   router.afterEach((to) => {
-    const brand = nav.brand?.name || '安盛华黄金买卖运管平台'
+    const brand = nav.brand?.name || '安盛华·黄金业务经营管理系统'
     document.title = to.meta?.title ? `${to.meta.title} · ${brand}` : brand
   })
 

@@ -57,7 +57,7 @@ const THEME_MODES = [
 ]
 
 const state = reactive({
-  mode: 'system', // light | dark | system
+  mode: 'light', // 管理端固定浅色
   resolved: 'light', // 实际生效的主题
   brand: 'blue',
 })
@@ -101,10 +101,6 @@ export function initTheme() {
   if (initialized || typeof window === 'undefined') return
   initialized = true
 
-  const savedMode = localStorage.getItem(MODE_KEY)
-  if (savedMode && THEME_MODES.some((item) => item.key === savedMode)) {
-    state.mode = savedMode
-  }
   const savedBrand = localStorage.getItem(BRAND_KEY)
   if (savedBrand && BRAND_PRESETS.some((item) => item.key === savedBrand)) {
     state.brand = savedBrand

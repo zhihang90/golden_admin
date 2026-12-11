@@ -55,7 +55,7 @@ const roles = [
   },
   {
     id: 3,
-    name: '客服',
+    name: '客服专员',
     code: 'service',
     description: '订单、售后、物流、会员与企业认证的查看与客服跟进',
     dataScope: '全部数据',
@@ -81,9 +81,69 @@ const roles = [
     permissions: [
       'finance:view', 'wallet:view', 'wallet:audit', 'wallet:export',
       'invoice:view', 'invoice:upload', 'invoice:update', 'invoice:redflush',
-      'trade:view', 'enterprise:view', 'data:view', 'notice:view',
+      'trade:view', 'enterprise:view', 'product:view', 'data:view', 'notice:view',
     ],
     createdAt: daysAgo(400),
+  },
+  {
+    id: 5,
+    name: '风控',
+    code: 'risk',
+    description: '企业认证、风险订单、异常售后、误核销与敏感操作复核',
+    dataScope: '全部数据',
+    memberCount: 1,
+    status: '启用',
+    builtin: true,
+    permissions: [
+      'risk:view', 'risk:edit', 'trade:view', 'member:view', 'member:freeze',
+      'enterprise:view', 'enterprise:verify', 'enterprise:misverify',
+      'finance:view', 'wallet:view', 'invoice:view', 'notice:view',
+    ],
+    createdAt: daysAgo(395),
+  },
+  {
+    id: 6,
+    name: '门店业务员',
+    code: 'store',
+    description: '企业订单扫码核对、提货核销、误核销登记与核销依据提供',
+    dataScope: '本部门',
+    memberCount: 1,
+    status: '启用',
+    builtin: true,
+    permissions: [
+      'enterprise:view', 'enterprise:misverify', 'trade:view', 'logistics:view',
+      'finance:view', 'member:view', 'wallet:view',
+    ],
+    createdAt: daysAgo(120),
+  },
+  {
+    id: 7,
+    name: '仓库专员',
+    code: 'warehouse',
+    description: '个人订单备货、寄件、物流异常处理、取消拦截与退货验收',
+    dataScope: '本部门',
+    memberCount: 1,
+    status: '启用',
+    builtin: true,
+    permissions: ['logistics:view', 'logistics:ship', 'trade:view', 'product:view', 'enterprise:view'],
+    createdAt: daysAgo(118),
+  },
+  {
+    id: 8,
+    name: '管理层',
+    code: 'management',
+    description: '经营监控、重大异常协调、组织权限与优化决策查看',
+    dataScope: '全部数据',
+    memberCount: 1,
+    status: '启用',
+    builtin: true,
+    permissions: [
+      'data:view', 'trade:view', 'enterprise:view', 'finance:view', 'risk:view',
+      'role:view', 'role:create', 'role:edit', 'role:delete', 'user:view',
+      'service:view', 'member:view', 'logistics:view', 'product:view',
+      'wallet:view', 'invoice:view',
+    ],
+    createdAt: daysAgo(115),
   },
 ]
 mock.seed('roles', roles)
@@ -91,8 +151,9 @@ mock.seed('roles', roles)
 const users = [
   { id: 1, name: '系统管理员', account: 'admin', phone: '138****0001', email: 'admin@anshenghua.cn', deptName: '平台运营部', roles: ['超级管理员'], status: '启用', lastLoginAt: daysAgo(0), createdAt: daysAgo(420) },
   { id: 2, name: '运营专员', account: 'operations', phone: '136****2210', email: 'operations@anshenghua.cn', deptName: '平台运营部', roles: ['运营'], status: '启用', lastLoginAt: daysAgo(0), createdAt: daysAgo(412) },
-  { id: 3, name: '客服专员', account: 'service', phone: '135****6638', email: 'service@anshenghua.cn', deptName: '客服服务部', roles: ['客服'], status: '启用', lastLoginAt: daysAgo(1), createdAt: daysAgo(405) },
+  { id: 3, name: '客服专员', account: 'service', phone: '135****6638', email: 'service@anshenghua.cn', deptName: '客服服务部', roles: ['客服专员'], status: '启用', lastLoginAt: daysAgo(1), createdAt: daysAgo(405) },
   { id: 4, name: '财务专员', account: 'finance', phone: '137****9042', email: 'finance@anshenghua.cn', deptName: '财务结算部', roles: ['财务'], status: '启用', lastLoginAt: daysAgo(1), createdAt: daysAgo(400) },
+  { id: 5, name: '风控专员', account: 'risk', phone: '138****5521', email: 'risk@anshenghua.cn', deptName: '风控合规部', roles: ['风控'], status: '启用', lastLoginAt: daysAgo(1), createdAt: daysAgo(395) },
 ]
 mock.seed('users', users)
 
@@ -419,6 +480,43 @@ const deliveries = salesOrders
     }
   })
 mock.seed('deliveries', deliveries)
+
+/* ---------- 客服工单：咨询 / 投诉 / 取消申请 ---------- */
+
+const TICKET_SEED = [
+  { type: '咨询', category: '价格', status: '待回复', content: '今天的金价什么时候更新？下单后价格还会变吗？' },
+  { type: '咨询', category: '物流', status: '待回复', content: '订单显示已发货，但物流两天没有更新，麻烦帮忙查一下。' },
+  { type: '咨询', category: '支付', status: '处理中', content: '支付时提示失败，但银行卡已经扣款，需要确认是否到账。' },
+  { type: '咨询', category: '提货', status: '处理中', content: '企业订单提货码在哪里查看，可以委托同事到场提货吗？' },
+  { type: '投诉', category: '售后服务', status: '待升级', priority: '紧急', content: '售后申请提交三天仍未处理，要求给出明确处理时间。' },
+  { type: '投诉', category: '商品', status: '待回复', priority: '紧急', content: '收到的金条包装破损，要求更换或退款。' },
+  { type: '投诉', category: '物流', status: '处理中', content: '快递未经联系直接放门口，未完成本人签收。' },
+  { type: '取消申请', category: '订单', status: '待回复', priority: '紧急', content: '订单还未发货，临时出差无法收货，申请取消订单。' },
+  { type: '取消申请', category: '订单', status: '处理中', content: '重复下单，希望取消第二笔订单并原路退回。' },
+  { type: '取消申请', category: '订单', status: '已完成', content: '下单地址填写错误，申请取消后重新下单。' },
+  { type: '咨询', category: '价格', status: '已完成', content: '企业客户购买是否有额外优惠，结算价如何确定？' },
+  { type: '投诉', category: '售后服务', status: '已完成', content: '退款到账时间超过承诺周期，要求核实进度。' },
+]
+const supportTickets = TICKET_SEED.map((item, index) => {
+  const order = salesOrders[index % salesOrders.length]
+  return {
+    id: `CS202611${String(22001 + index)}`,
+    type: item.type,
+    category: item.category,
+    source: ['在线客服', '电话', '微信'][index % 3],
+    customer: order.userName,
+    phone: order.phone,
+    orderId: index % 5 === 0 ? 'EO20261122001' : order.id,
+    content: item.content,
+    status: item.status,
+    priority: item.priority || '普通',
+    assignee: '客服服务 何峰',
+    replyCount: item.status === '待回复' ? 0 : 2,
+    createdAt: hoursAgo(index * 7 + 1),
+    updatedAt: hoursAgo(index * 6 + 1),
+  }
+})
+mock.seed('supportTickets', supportTickets)
 
 const trackingEvents = []
 
@@ -1134,18 +1232,18 @@ const marketingContents = marketingContentSeed.map(([title, type, position, stat
 mock.seed('marketingContents', marketingContents)
 
 const couponSeed = [
-  ['全场满 5000 减 100', '满减券', 5000, 100, '全场通用', 2000, 1642, 856, 18, -21, '进行中'],
-  ['满 20000 减 500', '满减券', 20000, 500, '全场通用', 800, 612, 238, 12, -18, '进行中'],
-  ['新客立减 50', '立减券', 0, 50, '全场通用', 5000, 3284, 1690, 6, -9, '进行中'],
-  ['生肖金条专享满 10000 减 300', '满减券', 10000, 300, '生肖金条', 600, 318, 126, 3, -6, '进行中'],
-  ['双十二满 8000 减 200', '满减券', 8000, 200, '全场通用', 3000, 0, 0, -3, -20, '未开始'],
-  ['会员日满 3000 减 80', '满减券', 3000, 80, '全场通用', 2500, 0, 0, -5, -12, '未开始'],
-  ['双十一满 1000 减 50', '满减券', 1000, 50, '全场通用', 8000, 7216, 5128, 45, 8, '已结束'],
-  ['国庆满 15000 减 400', '满减券', 15000, 400, '全场通用', 1200, 986, 412, 60, 25, '已结束'],
-  ['金豆专享 9.8 折', '折扣券', 0, 9.8, '投资金条', 2000, 1512, 908, 38, 12, '已结束'],
-  ['老客回馈立减 100', '立减券', 0, 100, '全场通用', 3000, 2418, 1386, 30, 5, '已结束'],
-  ['测试券满 100 减 10', '满减券', 100, 10, '全场通用', 100, 36, 12, 20, -2, '已停用'],
-  ['线下门店券满 2000 减 60', '满减券', 2000, 60, '全场通用', 500, 128, 46, 10, -1, '已停用'],
+  ['全场满 5000 减 100', '满减券', 5000, 100, '全场通用', 2000, 1642, 856, 18, -21, '启用'],
+  ['满 20000 减 500', '满减券', 20000, 500, '全场通用', 800, 612, 238, 12, -18, '启用'],
+  ['新客立减 50', '立减券', 0, 50, '全场通用', 5000, 3284, 1690, 6, -9, '启用'],
+  ['生肖金条专享满 10000 减 300', '满减券', 10000, 300, '生肖金条', 600, 318, 126, 3, -6, '启用'],
+  ['双十二满 8000 减 200', '满减券', 8000, 200, '全场通用', 3000, 0, 0, -3, -20, '启用'],
+  ['会员日满 3000 减 80', '满减券', 3000, 80, '全场通用', 2500, 0, 0, -5, -12, '启用'],
+  ['双十一满 1000 减 50', '满减券', 1000, 50, '全场通用', 8000, 7216, 5128, 45, 8, '启用'],
+  ['国庆满 15000 减 400', '满减券', 15000, 400, '全场通用', 1200, 986, 412, 60, 25, '启用'],
+  ['金豆专享 9.8 折', '折扣券', 0, 9.8, '投资金条', 2000, 1512, 908, 38, 12, '启用'],
+  ['老客回馈立减 100', '立减券', 0, 100, '全场通用', 3000, 2418, 1386, 30, 5, '启用'],
+  ['测试券满 100 减 10', '满减券', 100, 10, '全场通用', 100, 36, 12, 20, -2, '停用'],
+  ['线下门店券满 2000 减 60', '满减券', 2000, 60, '全场通用', 500, 128, 46, 10, -1, '停用'],
 ]
 
 const coupons = couponSeed.map(([name, type, threshold, value, scope, total, claimed, used, startOffset, endOffset, status], index) => ({
@@ -1774,6 +1872,39 @@ const fundFlows = Array.from({ length: 14 }, (_, index) => {
 })
 mock.seed('fundFlows', fundFlows)
 
+/* ---------- 平台资金：平台钱包账户 / 平台资金流水 ---------- */
+
+const platformWalletAccounts = [
+  { id: 'PWA001', name: '平台收款账户', bank: '招商银行深圳分行', accountNo: '**** **** 8801', balance: 3865200.5, scene: '客户充值与购金资金归集', status: '正常', updatedAt: hoursAgo(1) },
+  { id: 'PWA002', name: '平台结算账户', bank: '工商银行深圳分行', accountNo: '**** **** 6602', balance: 1286000, scene: '供应商货款与门店结算出款', status: '正常', updatedAt: hoursAgo(3) },
+  { id: 'PWA003', name: '手续费收入账户', bank: '招商银行深圳分行', accountNo: '**** **** 8802', balance: 96480.75, scene: '提现手续费、工费差价归集', status: '正常', updatedAt: hoursAgo(6) },
+]
+mock.seed('platformWalletAccounts', platformWalletAccounts)
+
+const PLATFORM_FLOW_SCENES = ['购金结转', '充值归集', '提现出款', '退款支出', '手续费入账']
+const platformFundFlows = Array.from({ length: 14 }, (_, index) => {
+  const scene = PLATFORM_FLOW_SCENES[index % PLATFORM_FLOW_SCENES.length]
+  const outgoing = scene === '提现出款' || scene === '退款支出'
+  const account = scene === '手续费入账' ? platformWalletAccounts[2]
+    : outgoing ? platformWalletAccounts[1]
+      : platformWalletAccounts[0]
+  const amount = roundMoney([6380, 2000, 5000, 100, 12760, 8000, 300, 1000][index % 8])
+  return {
+    id: `PF202611${String(22001 + index)}`,
+    accountId: account.id,
+    accountName: account.name,
+    scene,
+    amount: outgoing ? -amount : amount,
+    balance: roundMoney(account.balance - index * 860 + amount),
+    bizNo: scene === '充值归集' ? rechargeOrders[index % rechargeOrders.length].id
+      : scene === '提现出款' ? withdrawOrders[index % withdrawOrders.length].id
+        : scene === '退款支出' ? afterSales[index % afterSales.length].id
+          : salesOrders[index % salesOrders.length].id,
+    createdAt: hoursAgo(index * 6 + 2),
+  }
+})
+mock.seed('platformFundFlows', platformFundFlows)
+
 /* ---------- 资金管理：钱包账户 / 个人开通申请 ---------- */
 
 const WALLET_OPEN_STATUS_LABEL = {
@@ -1928,7 +2059,7 @@ const enterpriseWalletAccounts = enterpriseVerifyRecords.map((verification, inde
 }, verification))
 mock.seed('walletAccounts', [unopenedWalletAccount, ...personalWalletAccounts, ...enterpriseWalletAccounts])
 
-/* ---------- 行情中心：金价提醒策略 / 用户订阅 / 触达记录 ---------- */
+/* ---------- 行情中心：金价提醒 / 用户订阅 / 推送记录 ---------- */
 
 const PRICE_ALERT_SEED = [
   { direction: '涨破', targetPrice: 625.0, pushTarget: '已订阅提醒会员', effectiveTime: '交易日 09:00-18:00', status: '启用' },

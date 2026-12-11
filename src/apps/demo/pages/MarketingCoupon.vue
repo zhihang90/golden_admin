@@ -1,18 +1,5 @@
 <template>
   <div>
-    <div class="tabs-bar status-tabs">
-      <button
-        v-for="tab in tabs"
-        :key="tab.value"
-        class="tabs-item"
-        :class="{ active: activeTab === tab.value }"
-        type="button"
-        @click="changeTab(tab.value)"
-      >
-        {{ tab.label }}<span class="tab-count">{{ counts[tab.value] || 0 }}</span>
-      </button>
-    </div>
-
     <ListPage
       ref="listRef"
       title="优惠券"
@@ -48,8 +35,7 @@
       <template #cell-actions="{ row }">
         <div class="cell-actions">
           <button class="btn btn-text" type="button" @click="openEditor(row)">编辑</button>
-          <button class="btn btn-text" type="button" @click="toggleStatus(row)">{{ row.status === '已停用' ? '启用' : '停用' }}</button>
-          <button class="btn btn-text" type="button" @click="copyCoupon(row)">复制</button>
+          <button class="btn btn-text" type="button" @click="toggleStatus(row)">{{ row.status === '停用' ? '启用' : '停用' }}</button>
         </div>
       </template>
     </ListPage>
@@ -57,7 +43,7 @@
     <ProModal
       v-model:visible="editorVisible"
       :title="editorId ? '编辑优惠券' : '新建优惠券'"
-      width="720px"
+      width="760px"
       :confirm-loading="saving"
       confirm-text="保存"
       @confirm="submitEditor"
@@ -80,12 +66,9 @@
               <option v-for="scope in scopes" :key="scope" :value="scope">{{ scope }}</option>
             </select>
           </div>
-          <div class="form-item">
-            <label class="form-label">发放总量</label>
-            <input v-model.number="form.total" class="form-control" type="number" min="1" />
-          </div>
         </div>
-        <div class="form-row">
+
+        <div class="form-row" :class="{ 'is-single': form.type !== '满减券' }">
           <div v-if="form.type === '满减券'" class="form-item">
             <label class="form-label"><span class="required">*</span>使用门槛（元）</label>
             <input v-model.number="form.threshold" class="form-control" type="number" min="0" />
@@ -94,11 +77,19 @@
             <label class="form-label"><span class="required">*</span>{{ form.type === '折扣券' ? '折扣（如 9.5）' : '优惠金额（元）' }}</label>
             <input v-model.number="form.value" class="form-control" type="number" min="0" step="0.1" />
           </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-item">
+            <label class="form-label">发放总量</label>
+            <input v-model.number="form.total" class="form-control" type="number" min="1" />
+          </div>
           <div class="form-item">
             <label class="form-label">状态</label>
-            <RadioGroup v-model="form.status" :options="statuses" />
+            <RadioGroup v-model="form.enabled" :options="statusOptions" />
           </div>
         </div>
+
         <div class="form-row">
           <div class="form-item">
             <label class="form-label"><span class="required">*</span>开始日期</label>
@@ -109,9 +100,7 @@
             <input v-model="form.endDate" class="form-control" type="date" />
           </div>
         </div>
-        <div class="notice-box">
-          <span>优惠力度预览：<strong>{{ ruleText(form) }}</strong>，适用「{{ form.scope }}」，有效期 {{ form.startDate || '-' }} 至 {{ form.endDate || '-' }}。</span>
-        </div>
+
         <p v-if="editorError" class="fs-12 text-red">{{ editorError }}</p>
       </div>
     </ProModal>
@@ -119,7 +108,7 @@
 </template>
 
 <script setup>
-import { onActivated, onDeactivated, onMounted, reactive, ref } from 'vue'
+import { onActivated, onDeactivated, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import RadioGroup from '../../../framework/components/RadioGroup.vue'
@@ -130,16 +119,6 @@ import { mock, paginateRows } from '../mock.js'
 const listRef = ref(null)
 const couponTypes = ['满减券', '立减券', '折扣券']
 const scopes = ['全场通用', '投资金条', '生肖金条']
-const statuses = ['进行中', '未开始', '已结束', '已停用']
-const tabs = [
-  { label: '全部', value: '全部' },
-  { label: '进行中', value: '进行中' },
-  { label: '未开始', value: '未开始' },
-  { label: '已结束', value: '已结束' },
-  { label: '已停用', value: '已停用' },
-]
-const activeTab = ref('全部')
-const counts = reactive({ 全部: 0, 进行中: 0, 未开始: 0, 已结束: 0, 已停用: 0 })
 
 const fields = [
   { key: 'kwName', label: '券名称', placeholder: '请输入券名称' },
@@ -155,7 +134,7 @@ const columns = [
   { key: 'progress', label: '领取 / 核销', width: 190 },
   { key: 'validity', label: '有效期', width: 150 },
   { key: 'status', label: '状态', width: 90 },
-  { key: 'actions', label: '操作', width: 165, align: 'right' },
+  { key: 'actions', label: '操作', width: 120, align: 'right' },
 ]
 
 // 券面额与门槛为整数展示：不补零，最多两位小数
@@ -192,7 +171,6 @@ async function request(params) {
   })
   const lower = (value) => String(value ?? '').toLowerCase()
   const rows = result.list.filter((row) => {
-    if (activeTab.value !== '全部' && row.status !== activeTab.value) return false
     if (filters.type && row.type !== filters.type) return false
     if (filters.scope && row.scope !== filters.scope) return false
     if (kwName && !lower(row.name).includes(lower(kwName))) return false
@@ -203,37 +181,12 @@ async function request(params) {
   return paginateRows(rows, page, pageSize)
 }
 
-async function loadCounts() {
-  try {
-    const result = await mock.query('coupons', { page: 1, pageSize: 10000 })
-    counts.全部 = result.list.length
-    for (const status of statuses) {
-      counts[status] = result.list.filter((row) => row.status === status).length
-    }
-  } catch (error) {
-    console.error('[MarketingCoupon] 优惠券数量加载失败', error)
-  }
-}
-
-async function changeTab(tab) {
-  if (activeTab.value === tab) return
-  activeTab.value = tab
-  await listRef.value?.search({})
-}
-
-function computeStatus(startAt, endAt, fallback) {
-  if (fallback === '已停用') return '已停用'
-  const now = Date.now()
-  if (new Date(startAt).getTime() > now) return '未开始'
-  if (new Date(endAt).getTime() < now) return '已结束'
-  return '进行中'
-}
-
 const editorVisible = ref(false)
 const editorId = ref('')
 const editorError = ref('')
 const saving = ref(false)
-const form = reactive({ name: '', type: '满减券', scope: '全场通用', total: 1000, threshold: 5000, value: 100, status: '进行中', startDate: '', endDate: '' })
+const statusOptions = [{ label: '启用', value: true }, { label: '停用', value: false }]
+const form = reactive({ name: '', type: '满减券', scope: '全场通用', total: 1000, threshold: 5000, value: 100, enabled: true, startDate: '', endDate: '' })
 
 function todayInput(offsetDays = 0) {
   return new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
@@ -248,7 +201,7 @@ function openEditor(row = null) {
   form.total = row?.total ?? 1000
   form.threshold = row?.threshold ?? 5000
   form.value = row?.value ?? 100
-  form.status = row?.status || '进行中'
+  form.enabled = row ? row.status !== '停用' : true
   form.startDate = row ? dateToInput(row.startAt) : todayInput(0)
   form.endDate = row ? dateToInput(row.endAt) : todayInput(30)
   editorVisible.value = true
@@ -291,7 +244,7 @@ async function submitEditor() {
       total: Number(form.total),
       threshold: Number(form.threshold) || 0,
       value: Number(form.value),
-      status: form.status === '已停用' ? '已停用' : computeStatus(startAt, endAt, form.status),
+      status: form.enabled ? '启用' : '停用',
       startAt,
       endAt,
     }
@@ -302,7 +255,7 @@ async function submitEditor() {
     }
     editorVisible.value = false
     showToast(editorId.value ? '优惠券已更新' : '优惠券已创建')
-    await Promise.all([listRef.value?.refresh(), loadCounts()])
+    await listRef.value?.refresh()
   } catch (error) {
     console.error('[MarketingCoupon] 保存优惠券失败', error)
     editorError.value = error.message || '保存失败，请重试'
@@ -313,43 +266,18 @@ async function submitEditor() {
 
 async function toggleStatus(row) {
   try {
-    const status = row.status === '已停用'
-      ? computeStatus(row.startAt, row.endAt, '进行中')
-      : '已停用'
+    const status = row.status === '停用' ? '启用' : '停用'
     await mock.update('coupons', row.id, { status })
-    showToast(status === '已停用' ? '优惠券已停用' : '优惠券已启用')
-    await Promise.all([listRef.value?.refresh(), loadCounts()])
+    showToast(status === '停用' ? '优惠券已停用' : '优惠券已启用')
+    await listRef.value?.refresh()
   } catch (error) {
     console.error('[MarketingCoupon] 切换状态失败', error)
     showToast('操作失败，请重试')
   }
 }
 
-async function copyCoupon(row) {
-  try {
-    await mock.create('coupons', {
-      ...row,
-      id: `CP${Date.now()}`,
-      name: `${row.name}（副本）`,
-      claimed: 0,
-      used: 0,
-      status: computeStatus(row.startAt, row.endAt, '进行中'),
-      createdAt: new Date().toISOString(),
-    })
-    showToast('优惠券已复制')
-    await Promise.all([listRef.value?.refresh(), loadCounts()])
-  } catch (error) {
-    console.error('[MarketingCoupon] 复制优惠券失败', error)
-    showToast('复制失败，请重试')
-  }
-}
-
-onMounted(() => {
-  loadCounts()
-})
 onActivated(() => {
   listRef.value?.refresh()
-  loadCounts()
 })
 onDeactivated(() => {
   editorVisible.value = false
@@ -357,9 +285,6 @@ onDeactivated(() => {
 </script>
 
 <style scoped>
-.status-tabs { overflow-x: auto; }
-.tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 18px; margin-left: var(--space-xs); padding: 0 5px; border-radius: var(--radius-full); background: var(--bg-muted); color: var(--text-muted); font-size: var(--fs-12); font-weight: 400; }
-.tabs-item.active .tab-count { background: var(--color-primary-soft); color: var(--color-primary); }
 .name-cell { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
 .name-cell strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .name-cell > span { display: flex; align-items: center; gap: var(--space-sm); }
@@ -370,6 +295,9 @@ onDeactivated(() => {
 .progress-line span { display: block; height: 100%; border-radius: var(--radius-full); background: var(--color-primary); }
 .progress-cell .text-muted { font-size: var(--fs-12); }
 .validity-cell { display: flex; flex-direction: column; gap: var(--space-xs); font-size: var(--fs-12); }
-.form-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); }
-.notice-box { padding: var(--space-md) var(--space-lg); border-radius: var(--radius-md); background: var(--color-info-soft); color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.7; }
+.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); }
+.form-row.is-single { grid-template-columns: minmax(0, 1fr); }
+.form-item { display: flex; align-items: center; gap: var(--space-sm); }
+.form-item .form-label { flex-shrink: 0; white-space: nowrap; }
+.form-item .form-control { flex: 1; min-width: 0; }
 </style>

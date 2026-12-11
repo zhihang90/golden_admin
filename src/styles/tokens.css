@@ -44,9 +44,9 @@
   --sidebar-title-text: var(--text-muted);
   --sidebar-text: var(--text-secondary);
   --sidebar-text-hover: var(--text-main);
-  --sidebar-active-text: var(--color-primary);
-  --sidebar-active-bar: var(--color-primary);
-  --sidebar-active-bg: var(--color-primary-soft);
+  --sidebar-active-text: var(--text-main);
+  --sidebar-active-bar: transparent;
+  --sidebar-active-bg: #e6e8eb;
   --sidebar-disabled: var(--text-disabled);
   --sidebar-icon-bg: var(--bg-muted);
   --sidebar-icon-text: var(--text-secondary);
@@ -91,7 +91,7 @@
 
   /* 布局尺寸 */
   --topbar-height: 60px;
-  --sidebar-width: 208px;
+  --sidebar-width: 240px;
   --sidebar-width-collapsed: 64px;
   --content-gutter: 20px;
 
@@ -144,8 +144,8 @@
   --sidebar-text: rgba(255, 255, 255, 0.72);
   --sidebar-text-hover: #ffffff;
   --sidebar-active-text: #ffffff;
-  --sidebar-active-bar: #ffffff;
-  --sidebar-active-bg: rgba(255, 255, 255, 0.1);
+  --sidebar-active-bar: transparent;
+  --sidebar-active-bg: rgba(255, 255, 255, 0.14);
   --sidebar-disabled: rgba(255, 255, 255, 0.3);
   --sidebar-icon-bg: rgba(255, 255, 255, 0.08);
   --sidebar-icon-text: rgba(255, 255, 255, 0.85);

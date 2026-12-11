@@ -1,104 +1,91 @@
 <template>
   <div class="shell">
-    <header class="shell-header" :class="{ 'is-dark': variant === 'dark' }">
-      <div class="shell-brand">
-        <div class="brand-logo" :style="{ background: nav.brand?.color || 'var(--color-primary)' }">
-          {{ nav.brand?.logo || 'S' }}
-        </div>
-        <span class="brand-name">{{ nav.brand?.name || '安盛华黄金买卖运管平台' }}</span>
-      </div>
-
-      <div v-if="goldRate" class="shell-rate">
-        <div class="rate-head">
-          <span class="rate-label">上金所实时金价</span>
-          <span class="rate-time">更新于 {{ formatDateTime(goldRate.updatedAt) }}</span>
-        </div>
-        <div class="rate-body">
-          <strong class="rate-price">{{ Number(goldRate.price).toFixed(2) }}</strong>
-          <span class="rate-unit">元/克</span>
-          <span class="rate-badge" :class="{ down: Number(goldRate.change) < 0 }">
-            {{ Number(goldRate.change) >= 0 ? '+' : '' }}{{ Number(goldRate.change).toFixed(2) }}
-            （{{ Number(goldRate.changePercent) >= 0 ? '+' : '' }}{{ Number(goldRate.changePercent).toFixed(2) }}%）
-          </span>
-        </div>
-      </div>
-
-      <nav class="shell-tabs">
-        <a
-          v-for="tab in effectiveTabs"
-          :key="tab.key"
-          class="shell-tab"
-          :class="{ active: activeTab === tab.key }"
-          @click="switchTab(tab.key)"
-        >{{ tab.label }}</a>
-      </nav>
-
-      <div class="shell-actions">
-        <slot name="actions" />
-      </div>
-    </header>
-
-    <aside
-      v-show="!isWorkspaceTab"
-      class="shell-sidebar"
-      :class="{ collapsed }"
-      :style="{ top: variant === 'static' ? 'var(--topbar-height)' : 'var(--topbar-height)' }"
-    >
-      <div class="sidebar-head">
-        <span v-if="!collapsed" class="sidebar-title">{{ sidebarTitle }}</span>
-      </div>
-      <div class="sidebar-scroll">
-        <div
-          v-for="(group, index) in currentGroups"
-          :key="group.label || index"
-          class="menu-group"
-          :class="{ folded: isGroupFolded(index) }"
+    <aside class="shell-sidebar" :class="{ collapsed }">
+      <div class="sidebar-top">
+        <button
+          class="sidebar-toggle"
+          type="button"
+          :title="collapsed ? '展开侧栏' : '收起侧栏'"
+          @click="collapsed = !collapsed"
         >
-          <div v-if="group.label && !collapsed" class="group-toggle" @click="toggleGroup(index)">
-            <span class="group-label">{{ group.label }}</span>
-            <span class="group-arrow"></span>
-          </div>
-          <div class="group-items">
-            <div
-              v-for="item in group.items"
-              :key="item.page || item.label"
-              class="menu-item"
-              :class="{ active: isActive(item), disabled: item.disabled }"
-              :title="collapsed ? item.label : ''"
-              @click="onMenuClick(item)"
+          <PanelLeftOpen v-if="collapsed" :size="17" />
+          <PanelLeftClose v-else :size="17" />
+        </button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <nav class="primary-nav">
+          <template v-for="tab in effectiveTabs" :key="tab.key">
+            <button
+              class="primary-item"
+              :class="{ active: activeTab === tab.key, expanded: expandedTab === tab.key }"
+              type="button"
+              :title="collapsed ? tab.label : ''"
+              @click="switchTab(tab.key)"
             >
-              <span class="menu-icon">
-                <component v-if="getIcon(item)" :is="getIcon(item)" :size="16" :stroke-width="2" />
-                <template v-else>{{ getFallbackLetter(item) }}</template>
+              <span class="primary-icon">
+                <component :is="tabIcon(tab)" :size="18" :stroke-width="2" />
               </span>
-              <span v-if="!collapsed" class="menu-label">{{ item.label }}</span>
-              <span v-if="!collapsed && !item.page && !item.disabled" class="menu-badge">待建</span>
+              <span class="primary-label">{{ tab.label }}</span>
+            </button>
+
+            <div v-if="expandedTab === tab.key && groupsFor(tab.key).length" class="subtree">
+              <template v-for="(group, groupIndex) in groupsFor(tab.key)" :key="`${tab.key}:${groupIndex}`">
+                <button
+                  v-if="groupsFor(tab.key).length > 1"
+                  class="subtree-group"
+                  :class="{ collapsed: !groupOpen(tab.key, groupIndex) }"
+                  type="button"
+                  @click="toggleGroup(tab.key, groupIndex)"
+                >
+                  <span class="subtree-group-label">{{ group.label }}</span>
+                  <ChevronDown :size="13" />
+                </button>
+                <div v-show="groupOpen(tab.key, groupIndex)" class="subtree-items">
+                  <div
+                    v-for="item in group.items"
+                    :key="item.page || item.label"
+                    class="menu-item"
+                    :class="{ active: isActive(item), disabled: item.disabled, nested: groupsFor(tab.key).length > 1 }"
+                    :title="item.label"
+                    @click="onMenuClick(item)"
+                  >
+                    <span class="menu-icon">
+                      <component v-if="getIcon(item)" :is="getIcon(item)" :size="16" :stroke-width="2" />
+                      <template v-else>{{ getFallbackLetter(item) }}</template>
+                    </span>
+                    <span class="menu-label">{{ item.label }}</span>
+                    <span v-if="!item.page && !item.disabled" class="menu-badge">待建</span>
+                  </div>
+                </div>
+              </template>
             </div>
-          </div>
+          </template>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="footer-user">
+          <slot name="actions" />
         </div>
       </div>
     </aside>
 
-    <main
-      class="shell-main"
-      :class="{ 'no-sidebar': isWorkspaceTab }"
-      :style="!isWorkspaceTab ? { paddingLeft: collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)' } : null"
-    >
-      <PageTabs
-        v-if="multiTab && pageTabs.length"
-        :tabs="pageTabs"
-        :active-key="activePageKey"
-        @switch="switchPageTab"
-        @close="closePageTab"
-      />
-      <div v-if="!isWorkspaceTab" class="breadcrumb-bar">
-        <div class="breadcrumb">
-          <span class="breadcrumb-link" @click="goHome">首页</span>
-          <span class="sep">/</span>
-          <span v-if="groupTarget" class="breadcrumb-link" @click="router.push(groupTarget)">{{ currentGroup }}</span>
-          <span v-else>{{ currentGroup }}</span>
-          <span class="sep">/</span>
-          <span class="current">{{ currentTitle }}</span>
+    <main class="shell-main" :class="{ collapsed }">
+      <div v-if="multiTab && pageTabs.length" class="shell-topbar">
+        <div class="topbar-tabs">
+          <button
+            v-for="tab in pageTabs"
+            :key="tab.key"
+            class="topbar-tab"
+            :class="{ active: tab.key === activePageKey }"
+            type="button"
+            :title="tab.title"
+            @click="switchPageTab(tab.key)"
+          >
+            <span class="topbar-tab-title">{{ tab.title }}</span>
+            <span v-if="!isWorkspaceTab(tab)" class="topbar-tab-close" @click.stop="closePageTab(tab.key)">×</span>
+          </button>
         </div>
       </div>
       <div class="shell-content">
@@ -114,20 +101,20 @@
 
 <script setup>
 /**
- * 应用外壳：品牌区 + 顶部 tab 导航 + 侧边分组菜单 + 面包屑 + 内容区。
+ * 应用外壳：WorkBuddy 式单侧栏布局。
+ *
+ * 品牌、金价、一级导航、当前模块二级菜单、账号统一收进左侧栏；
+ * 右侧内容区占满剩余宽度，顶部仅保留页面页签与面包屑。
  *
  * 首页 tab：由 nav.workspace 配置隐式注入为 tabs 第一项，
- *   路由固定为 `{basePath}/workspace`，组件为 PortalPage，
- *   激活时隐藏侧边栏与面包屑。
+ *   路由固定为 `{basePath}/workspace`，组件为 PortalPage。
  */
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { PanelLeftClose, PanelLeftOpen, ChevronDown } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { filterNav } from '../permission/filterNav.js'
 import { useAuth } from '../permission/auth.js'
 import { showToast } from '../utils/toast.js'
-import { formatDateTime } from '../utils/datetime.js'
-import { liveGold, startLiveGold } from '../../apps/demo/liveGold.js'
-import PageTabs from '../components/PageTabs.vue'
 import { menuIcons } from '../icons/menu-icons.js'
 
 const props = defineProps({
@@ -143,17 +130,25 @@ const props = defineProps({
 })
 
 const WORKSPACE_KEY = 'workspace'
+const TAB_ICONS = {
+  workspace: 'layout-dashboard',
+  market: 'trending-up',
+  product: 'package',
+  trade: 'shopping-cart',
+  member: 'users',
+  funds: 'wallet',
+  marketing: 'megaphone',
+  risk: 'shield-check',
+  system: 'settings',
+}
 
-const goldRate = liveGold
-
-onMounted(startLiveGold)
-
-// 根据 nav.js 菜单项的 icon 字段查 Lucide 组件，找不到则 fallback 首字
-function getIcon(item) {
-  return (item.icon && menuIcons[item.icon]) || null
+function getIcon(item) {  return (item.icon && menuIcons[item.icon]) || null
 }
 function getFallbackLetter(item) {
   return item.icon ? '' : (item.label || '').slice(0, 1)
+}
+function tabIcon(tab) {
+  return menuIcons[TAB_ICONS[tab.key]] || menuIcons.home
 }
 
 const route = useRoute()
@@ -162,36 +157,46 @@ const auth = useAuth()
 const collapsed = ref(false)
 
 const workspaceTab = computed(() =>
-  props.nav.workspace ? { key: WORKSPACE_KEY, label: props.nav.workspace.label || '首页' } : null
+  props.nav.workspace ? { key: WORKSPACE_KEY, label: props.nav.workspace.label || '工作台' } : null
 )
+const workspacePath = computed(() => `${props.basePath}/${props.nav.workspace?.page || 'workspace'}`)
 const effectiveTabs = computed(() => {
   const filtered = filterNav(props.nav, auth.canAccess).tabs
   return [workspaceTab.value, ...filtered].filter(Boolean)
 })
 const visibleNav = computed(() => filterNav(props.nav, auth.canAccess))
 
-const isWorkspaceTab = computed(() => activeTab.value === WORKSPACE_KEY)
-
 const fallbackTab = computed(() =>
   props.defaultTab || props.nav.defaultTab || workspaceTab.value?.key || effectiveTabs.value[0]?.key || ''
 )
 const activeTab = ref(fallbackTab.value)
 
-const currentMenu = computed(() =>
-  visibleNav.value.menus[activeTab.value] || visibleNav.value.menus[fallbackTab.value] || { title: '', groups: [] }
-)
-const currentGroups = computed(() =>
-  (currentMenu.value.groups || []).filter((group) => group.items?.length)
-)
-const sidebarTitle = computed(() => currentMenu.value.title || '')
-
-const foldedMap = reactive({})
-function isGroupFolded(index) {
-  const key = `${activeTab.value}:${index}`
-  return foldedMap[key] ?? currentGroups.value[index]?.collapsed ?? false
+const expandedTab = ref('')
+function groupsFor(key) {
+  return visibleNav.value.menus[key]?.groups || []
 }
-function toggleGroup(index) {
-  foldedMap[`${activeTab.value}:${index}`] = !isGroupFolded(index)
+
+const collapsedGroups = ref(new Set())
+function groupOpen(tabKey, index) {
+  return !collapsedGroups.value.has(`${tabKey}:${index}`)
+}
+function toggleGroup(tabKey, index) {
+  const key = `${tabKey}:${index}`
+  const next = new Set(collapsedGroups.value)
+  if (next.has(key)) next.delete(key)
+  else next.add(key)
+  collapsedGroups.value = next
+}
+function expandActiveGroup() {
+  const groups = groupsFor(activeTab.value)
+  if (groups.length < 2) return
+  const index = groups.findIndex((group) => (group.items || []).some((item) => isActive(item)))
+  if (index < 0) return
+  const key = `${activeTab.value}:${index}`
+  if (!collapsedGroups.value.has(key)) return
+  const next = new Set(collapsedGroups.value)
+  next.delete(key)
+  collapsedGroups.value = next
 }
 
 function firstPageOf(menu) {
@@ -204,13 +209,17 @@ function firstPageOf(menu) {
 }
 
 function switchTab(key) {
-  if (activeTab.value === key) return
-  activeTab.value = key
   if (key === WORKSPACE_KEY) {
+    activeTab.value = key
+    expandedTab.value = ''
     const page = props.nav.workspace?.page || 'workspace'
     router.push(`${props.basePath}/${page}`)
     return
   }
+  const sameTab = activeTab.value === key
+  activeTab.value = key
+  expandedTab.value = sameTab && expandedTab.value === key ? '' : key
+  if (sameTab) return
   const page = firstPageOf(visibleNav.value.menus[key])
   if (page) router.push(`${props.basePath}/${page}`)
 }
@@ -230,9 +239,9 @@ watch(
   () => route.path,
   (path) => {
     if (!props.syncTabWithRoute) return
-    // 首页路由
     if (props.nav.workspace && path === `${props.basePath}/${props.nav.workspace.page || 'workspace'}`) {
       activeTab.value = WORKSPACE_KEY
+      expandedTab.value = ''
       return
     }
     for (const tab of visibleNav.value.tabs) {
@@ -246,9 +255,11 @@ watch(
       )
       if (hit) {
         activeTab.value = tab.key
+        expandedTab.value = tab.key
         break
       }
     }
+    expandActiveGroup()
   },
   { immediate: true }
 )
@@ -271,14 +282,6 @@ function onMenuClick(item) {
   router.push(`${props.basePath}/${item.page}`)
 }
 
-const currentTitle = computed(() => route.meta?.title || props.defaultTitle || '')
-const currentGroup = computed(() => route.meta?.group || props.defaultGroup || currentMenu.value.title || '')
-const groupTarget = computed(() => {
-  const listPath = route.meta?.listPath
-  if (listPath) return `${props.basePath}/${listPath}`
-  return props.groupLink || ''
-})
-
 function goHome() {
   if (props.nav.workspace) {
     router.push(`${props.basePath}/${props.nav.workspace.page || 'workspace'}`)
@@ -290,9 +293,29 @@ function goHome() {
 
 /* ---------- 页面级页签（multiTab） ---------- */
 
-const MAX_PAGE_TABS = 12
+const MAX_PAGE_TABS = 6
 const pageTabs = ref([])
 const activePageKey = ref('')
+
+function isWorkspaceTab(tab) {
+  return tab.key === workspacePath.value
+}
+
+/** 工作台常驻第一个页签，其他页面只能排在它后面 */
+function ensureWorkspaceTab() {
+  if (!workspaceTab.value) return
+  const tab = {
+    key: workspacePath.value,
+    title: workspaceTab.value.label,
+    name: 'PortalPage',
+  }
+  const index = pageTabs.value.findIndex((item) => item.key === tab.key)
+  if (index === -1) pageTabs.value.unshift(tab)
+  else if (index > 0) {
+    pageTabs.value.splice(index, 1)
+    pageTabs.value.unshift(tab)
+  }
+}
 
 function resolveComponentName() {
   const matched = route.matched[route.matched.length - 1]
@@ -302,21 +325,20 @@ function resolveComponentName() {
 
 function syncPageTab() {
   if (!props.multiTab) return
+  ensureWorkspaceTab()
   const key = route.fullPath
   if (!pageTabs.value.some((tab) => tab.key === key)) {
     let title = route.meta?.title || key
     if (route.params?.id) title = `${title} #${route.params.id}`
     pageTabs.value.push({ key, title, name: resolveComponentName() })
-    // 超出上限时淘汰最早打开的非激活页签
     if (pageTabs.value.length > MAX_PAGE_TABS) {
-      const staleIndex = pageTabs.value.findIndex((tab) => tab.key !== key)
+      const staleIndex = pageTabs.value.findIndex((tab) => tab.key !== key && !isWorkspaceTab(tab))
       if (staleIndex > -1) pageTabs.value.splice(staleIndex, 1)
     }
   }
   activePageKey.value = key
 }
 
-// keep-alive 按组件名缓存；路由 key 用 fullPath，保证同组件不同参数各自缓存
 const cachedViews = computed(() =>
   props.multiTab ? [...new Set(pageTabs.value.map((tab) => tab.name).filter(Boolean))] : []
 )
@@ -330,6 +352,7 @@ function switchPageTab(key) {
 }
 
 function closePageTab(key) {
+  if (key === workspacePath.value) return
   const index = pageTabs.value.findIndex((tab) => tab.key === key)
   if (index === -1) return
   pageTabs.value.splice(index, 1)
@@ -341,7 +364,6 @@ function closePageTab(key) {
 
 watch(() => route.fullPath, syncPageTab, { immediate: true })
 
-// 切换角色时清空已打开页签，避免残留上一个角色的页面
 watch(
   () => auth.state.role,
   () => {
@@ -353,259 +375,166 @@ watch(
 
 <style scoped>
 .shell {
-  height: 100%;
-}
-
-.shell-header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  height: var(--topbar-height);
-  padding: 0 var(--content-gutter);
-  background: var(--bg-card);
-  border-bottom: 1px solid var(--border-light);
-  box-shadow: var(--shadow-sm);
-}
-.shell-header.is-dark {
-  background: var(--bg-sidebar);
-  border-bottom-color: var(--bg-sidebar);
-  box-shadow: none;
-}
-.shell-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 160px;
-  margin-right: 0;
-  flex-shrink: 0;
-}
-.brand-logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-lg);
-  color: var(--text-inverse);
-  font-size: var(--fs-16);
-  font-weight: 700;
-  box-shadow: 0 2px 6px rgba(7, 193, 96, 0.3);
-}
-.brand-name {
-  font-size: var(--fs-16);
-  font-weight: 700;
-  color: var(--text-main);
-  letter-spacing: 0.3px;
-  white-space: nowrap;
-}
-.is-dark .brand-name {
-  color: var(--text-inverse);
-}
-.shell-rate {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  flex-shrink: 0;
-  margin-left: var(--space-lg);
-  padding-left: var(--space-lg);
-  border-left: 1px solid var(--border-light);
-}
-.rate-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  line-height: 1;
-}
-.rate-label {
-  font-size: var(--fs-12);
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-.rate-badge {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(7, 193, 96, 0.12);
-  color: var(--color-success, #07c160);
-  font-size: 11px;
-  white-space: nowrap;
-}
-.rate-badge.down {
-  background: rgba(245, 63, 63, 0.12);
-  color: var(--color-danger, #f53f3f);
-}
-.rate-body {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  line-height: 1;
-}
-.rate-price {
-  font-size: 18px;
-  font-weight: 700;
-  color: #8a6421;
-  letter-spacing: 0.3px;
-}
-.rate-unit {
-  font-size: var(--fs-12);
-  color: var(--text-muted);
-}
-.rate-time {
-  font-size: 11px;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-@media (max-width: 1440px) {
-  .rate-time { display: none; }
-}
-@media (max-width: 1200px) {
-  .shell-rate { display: none; }
-}
-.shell-tabs {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  flex: 1;
-  height: 100%;
-  min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-}
-.shell-tabs::-webkit-scrollbar {
-  display: none;
-}
-.shell-tab {
   position: relative;
-  padding: 0 16px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
-  font-size: var(--fs-15);
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: color 0.15s, background 0.15s;
-}
-.shell-tab:hover {
-  color: var(--text-main);
-  background: var(--bg-hover);
-}
-.shell-tab.active {
-  color: var(--color-primary);
-  background: var(--color-primary-soft);
-  font-weight: 600;
-}
-.shell-tab.active::after {
-  content: '';
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: -2px;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--color-primary);
-}
-.is-dark .shell-tab {
-  color: rgba(255, 255, 255, 0.55);
-}
-.is-dark .shell-tab:hover {
-  color: rgba(255, 255, 255, 0.9);
-  background: rgba(255, 255, 255, 0.06);
-}
-.is-dark .shell-tab.active {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
-}
-.is-dark .shell-tab.active::after {
-  background: var(--color-primary);
-}
-.shell-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  flex-shrink: 0;
+  height: calc(100% - 16px);
+  margin: 8px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-card);
+  box-shadow: 0 10px 34px rgba(15, 23, 42, 0.12);
 }
 
 .shell-sidebar {
-  position: fixed;
-  top: var(--topbar-height);
-  bottom: 0;
-  left: 0;
-  z-index: 90;
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 100;
   display: flex;
   flex-direction: column;
   width: var(--sidebar-width);
-  background: var(--bg-sidebar);
-  border-right: 1px solid var(--sidebar-border);
-  transition: width 0.2s ease;
+  background: var(--bg-page);
   overflow: hidden;
+  transition: width 0.2s ease;
 }
 .shell-sidebar.collapsed {
   width: var(--sidebar-width-collapsed);
 }
-.sidebar-head {
+
+.sidebar-top {
   display: flex;
   align-items: center;
-  height: 46px;
-  padding: 0 var(--space-lg);
+  justify-content: flex-start;
+  padding: 10px 10px 4px;
+  flex-shrink: 0;
 }
-.sidebar-title {
-  font-size: var(--fs-13);
-  color: var(--sidebar-title-text);
-  letter-spacing: 0.5px;
-  white-space: nowrap;
+.sidebar-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
 }
+.sidebar-toggle:hover {
+  background: var(--bg-sidebar-hover);
+  color: var(--text-main);
+}
+
 .sidebar-scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  padding: 2px 6px 8px;
 }
-.menu-group {
-  margin-bottom: var(--space-sm);
+.primary-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
-.group-toggle {
+.primary-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--sidebar-text);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.primary-item:hover {
+  background: var(--bg-sidebar-hover);
+  color: var(--sidebar-text-hover);
+}
+.primary-item.active {
+  background: var(--sidebar-active-bg);
+  color: var(--sidebar-active-text);
+  font-weight: 500;
+}
+.primary-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: var(--sidebar-icon-text);
+  flex-shrink: 0;
+}
+.primary-item:hover .primary-icon {
+  color: var(--text-main);
+}
+.primary-item.active .primary-icon {
+  color: var(--sidebar-active-text);
+}
+.primary-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.subtree {
+  padding: 2px 0 4px 12px;
+}
+.subtree-group {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px var(--space-lg) 6px;
-  color: var(--sidebar-title-text);
-  font-size: var(--fs-12);
+  gap: var(--space-sm);
+  width: 100%;
+  margin-top: 2px;
+  padding: 6px 10px 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: left;
   cursor: pointer;
-  user-select: none;
+  transition: color 0.15s;
 }
-.group-arrow {
-  width: 5px;
-  height: 5px;
-  border-right: 1px solid var(--sidebar-title-text);
-  border-bottom: 1px solid var(--sidebar-title-text);
-  transform: rotate(45deg) translateY(-1px);
-  transition: transform 0.2s;
+.subtree-group:hover {
+  color: var(--text-secondary);
 }
-.menu-group.folded .group-arrow {
-  transform: rotate(-45deg) translateY(-2px);
+.subtree-group svg {
+  flex-shrink: 0;
+  transition: transform 0.15s;
 }
-.menu-group.folded .group-items {
-  display: none;
+.subtree-group.collapsed svg {
+  transform: rotate(-90deg);
+}
+.subtree-items {
+  display: flex;
+  flex-direction: column;
+}
+.menu-item.nested {
+  height: 30px;
+  padding-left: 22px;
+  font-size: 13px;
 }
 .menu-item {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  height: 40px;
-  margin: 2px var(--space-sm);
+  gap: 8px;
+  height: 32px;
+  margin: 0;
   padding: 0 10px;
   border-radius: var(--radius-md);
   color: var(--sidebar-text);
-  font-size: var(--fs-13);
+  font-size: 14px;
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.15s, color 0.15s;
@@ -618,16 +547,6 @@ watch(
   background: var(--sidebar-active-bg);
   color: var(--sidebar-active-text);
 }
-.menu-item.active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 0 2px 2px 0;
-  background: var(--sidebar-active-bar);
-}
 .menu-item.disabled {
   color: var(--sidebar-disabled);
   cursor: not-allowed;
@@ -639,9 +558,9 @@ watch(
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
   color: var(--sidebar-icon-text);
   font-size: var(--fs-12);
   transition: color 0.15s;
@@ -650,7 +569,7 @@ watch(
   color: var(--text-main);
 }
 .menu-item.active .menu-icon {
-  color: var(--color-primary);
+  color: var(--sidebar-active-text);
 }
 .menu-label {
   flex: 1;
@@ -664,60 +583,146 @@ watch(
   color: var(--sidebar-badge-text);
   font-size: 10px;
 }
-.collapsed .menu-item {
+
+.sidebar-footer {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 8px 10px 12px;
+  background: transparent;
+}
+.footer-user {
+  flex: 1;
+  min-width: 0;
+}
+.sidebar-footer :deep(.user-entry) {
+  width: 100%;
+}
+.sidebar-footer :deep(.user-name) {
+  min-width: 0;
+}
+
+.collapsed .subtree {
+  display: none;
+}
+.collapsed .sidebar-scroll {
+  padding: 2px 6px 8px;
+}
+.collapsed .primary-item {
   justify-content: center;
   padding: 0;
 }
-.collapsed .menu-item.active::before {
+.collapsed .primary-label {
+  display: none;
+}
+.collapsed .sidebar-top {
+  justify-content: center;
+  padding: 10px 0 4px;
+}
+.collapsed .sidebar-footer {
+  padding: 8px 0;
+}
+.collapsed .footer-user {
+  width: 100%;
+}
+.collapsed .sidebar-footer :deep(.user-entry) {
+  justify-content: center;
+  padding: 0;
+}
+.collapsed .sidebar-footer :deep(.user-name),
+.collapsed .sidebar-footer :deep(.role-badge) {
   display: none;
 }
 
 .shell-main {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  padding-top: var(--topbar-height);
-  transition: padding-left 0.2s ease;
+  height: 100%;
+  margin-left: var(--sidebar-width);
+  overflow: hidden;
+  background: var(--bg-page);
+  transition: margin-left 0.2s ease;
 }
-.shell-main.no-sidebar {
-  padding-left: 0 !important;
+.shell-main.collapsed {
+  margin-left: var(--sidebar-width-collapsed);
 }
-.breadcrumb-bar {
+.shell-topbar {
   display: flex;
   align-items: center;
-  height: 44px;
-  flex: 0 0 44px;
-  padding: 0 var(--content-gutter);
-  background: var(--bg-card);
-  border-bottom: 1px solid var(--border-light);
+  height: 48px;
+  flex: 0 0 48px;
+  padding: 0 12px 0 var(--content-gutter);
+  background: var(--bg-page);
 }
-.breadcrumb {
+.topbar-tabs {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.topbar-tabs::-webkit-scrollbar {
+  display: none;
+}
+.topbar-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
   font-size: var(--fs-13);
-  color: var(--text-muted);
-}
-.breadcrumb-link {
+  white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
-.breadcrumb-link:hover {
-  color: var(--color-primary);
-}
-.sep {
-  color: var(--border-color);
-}
-.breadcrumb .current {
-  font-size: var(--fs-16);
-  font-weight: 600;
+.topbar-tab:hover {
+  background: var(--bg-sidebar-hover);
   color: var(--text-main);
-  letter-spacing: 0.2px;
+}
+.topbar-tab.active {
+  background: var(--bg-card);
+  border-color: var(--border-light);
+  color: var(--text-main);
+  font-weight: 500;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+.topbar-tab-title {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar-tab-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s;
+}
+.topbar-tab:hover .topbar-tab-close,
+.topbar-tab.active .topbar-tab-close {
+  opacity: 1;
+}
+.topbar-tab-close:hover {
+  background: var(--bg-muted);
+  color: var(--text-main);
 }
 .shell-content {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  background: var(--bg-card);
+  border-radius: 16px;
 }
 .shell-content:not(:empty) {
   padding: var(--space-lg) var(--content-gutter) var(--space-2xl);

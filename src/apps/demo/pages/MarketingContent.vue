@@ -82,9 +82,22 @@
           </div>
         </div>
         <div class="form-item">
-          <label class="form-label">封面图地址</label>
-          <input v-model="form.cover" class="form-control" type="text" placeholder="https://..." />
-          <img v-if="form.cover" class="cover-preview" :src="form.cover" alt="封面预览" />
+          <label class="form-label">封面图</label>
+          <div class="cover-uploader">
+            <button v-if="form.cover" class="cover-box" type="button" @click="pickCover">
+              <img :src="form.cover" alt="封面预览" />
+              <span class="cover-mask">更换图片</span>
+            </button>
+            <button v-else class="cover-empty" type="button" @click="pickCover">
+              <span class="cover-plus">+</span>
+              <span>上传封面图</span>
+            </button>
+            <div class="cover-hint">
+              <span>支持 JPG、PNG、WEBP，建议尺寸 1200×800，单张不超过 5MB</span>
+              <button v-if="form.cover" class="btn btn-text danger" type="button" @click="form.cover = ''">移除图片</button>
+            </div>
+            <input ref="coverInputRef" class="cover-file" type="file" accept="image/*" @change="onCoverChange" />
+          </div>
         </div>
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>摘要</label>
@@ -92,7 +105,7 @@
         </div>
         <div class="form-item">
           <label class="form-label">正文</label>
-          <textarea v-model="form.content" class="form-control" rows="4" placeholder="请输入正文内容"></textarea>
+          <RichTextEditor v-model="form.content" placeholder="请输入正文内容，支持标题、列表、加粗、图片等排版" />
         </div>
         <div class="form-item form-item-inline">
           <label class="form-label">排序值</label>
@@ -113,20 +126,23 @@
         <h2>{{ previewTarget.title }}</h2>
         <p class="preview-summary">{{ previewTarget.summary }}</p>
         <img v-if="previewTarget.cover" class="preview-cover" :src="previewTarget.cover" :alt="previewTarget.title" />
-        <p class="preview-content">{{ previewTarget.content }}</p>
+        <div class="preview-content" v-html="toHtml(previewTarget.content)"></div>
       </article>
     </ProModal>
   </div>
 </template>
 
 <script setup>
-import { onActivated, onDeactivated, onMounted, reactive, ref } from 'vue'
+import { defineAsyncComponent, onActivated, onDeactivated, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import RadioGroup from '../../../framework/components/RadioGroup.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
+import { isEmptyHtml, toHtml } from '../../../framework/utils/richText.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+
+const RichTextEditor = defineAsyncComponent(() => import('../../../framework/components/RichTextEditor.vue'))
 
 const listRef = ref(null)
 const contentTypes = ['Banner', '公告', '资讯']
@@ -208,6 +224,51 @@ const editorId = ref('')
 const editorError = ref('')
 const saving = ref(false)
 const form = reactive({ title: '', type: 'Banner', position: '首页轮播', status: '草稿', cover: '', summary: '', content: '', sort: 1 })
+const coverInputRef = ref(null)
+
+function pickCover() {
+  coverInputRef.value?.click()
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = reject
+    reader.readAsDataURL(file)
+  })
+}
+
+function compressImage(dataUrl) {
+  return new Promise((resolve) => {
+    const image = new Image()
+    image.onload = () => {
+      const scale = Math.min(1, 1200 / Math.max(image.width, image.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(image.width * scale)
+      canvas.height = Math.round(image.height * scale)
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+      resolve(canvas.toDataURL('image/jpeg', 0.85))
+    }
+    image.onerror = () => resolve(dataUrl)
+    image.src = dataUrl
+  })
+}
+
+async function onCoverChange(event) {
+  const [file] = event.target.files || []
+  event.target.value = ''
+  if (!file) return
+  if (!file.type.startsWith('image/')) {
+    showToast('请选择图片文件')
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('图片超过 5MB，请压缩后重试')
+    return
+  }
+  form.cover = await compressImage(await readFileAsDataUrl(file))
+}
 
 function defaultCover() {
   return 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=' + encodeURIComponent('premium gold campaign banner, polished gold bars, warm studio light, no text, no watermark') + '&image_size=landscape_4_3'
@@ -237,6 +298,7 @@ async function submitEditor() {
     editorError.value = '请填写摘要'
     return
   }
+  if (form.content && isEmptyHtml(form.content)) form.content = ''
   saving.value = true
   try {
     const now = new Date().toISOString()
@@ -350,11 +412,64 @@ onDeactivated(() => {
 .content-info .content-id { font-family: var(--font-mono); }
 .form-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); }
 .form-item-inline { display: flex; align-items: center; gap: var(--space-md); }
-.cover-preview { width: 168px; height: 104px; margin-top: var(--space-sm); object-fit: cover; border: 1px solid var(--border-light); border-radius: var(--radius-md); }
+.cover-uploader { display: flex; align-items: flex-start; gap: var(--space-md); }
+.cover-box {
+  position: relative;
+  flex: 0 0 168px;
+  width: 168px;
+  height: 104px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+  cursor: pointer;
+}
+.cover-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover-mask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: var(--fs-12);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.cover-box:hover .cover-mask { opacity: 1; }
+.cover-empty {
+  display: flex;
+  flex: 0 0 168px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  width: 168px;
+  height: 104px;
+  border: 1px dashed var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  cursor: pointer;
+}
+.cover-empty:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.cover-plus { font-size: 22px; line-height: 1; }
+.cover-hint { display: flex; flex-direction: column; gap: var(--space-xs); color: var(--text-muted); font-size: var(--fs-12); line-height: 1.6; }
+.cover-file { display: none; }
 .content-preview { display: flex; flex-direction: column; gap: var(--space-md); }
 .preview-type { color: var(--text-muted); font-size: var(--fs-12); }
 .content-preview h2 { margin: 0; font-size: var(--fs-20); line-height: 1.4; }
 .preview-summary { margin: 0; color: var(--text-muted); font-size: var(--fs-13); line-height: 1.7; }
 .preview-cover { width: 100%; max-height: 280px; object-fit: cover; border-radius: var(--radius-md); }
-.preview-content { margin: 0; color: var(--text-secondary); font-size: var(--fs-14); line-height: 1.9; white-space: pre-wrap; }
+.preview-content { color: var(--text-secondary); font-size: var(--fs-14); line-height: 1.9; }
+.preview-content :deep(p) { margin: 0 0 var(--space-sm); }
+.preview-content :deep(img) { max-width: 100%; border-radius: var(--radius-md); }
+.preview-content :deep(h1),
+.preview-content :deep(h2),
+.preview-content :deep(h3) { margin: var(--space-sm) 0; color: var(--text-main); }
+.preview-content :deep(ul),
+.preview-content :deep(ol) { padding-left: 20px; }
 </style>

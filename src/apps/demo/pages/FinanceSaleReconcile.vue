@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div class="tabs-bar status-tabs">
+    <div v-if="!scoped" class="tabs-bar status-tabs">
       <button
         v-for="tab in tabs"
         :key="tab.value"
@@ -15,8 +15,8 @@
 
     <ListPage
       ref="listRef"
-      title="销售对账"
-      description="核对销售订单收款、退款与平台服务费，确认应结金额"
+      :title="pageTitle"
+      :description="pageDescription"
       :fields="fields"
       :columns="columns"
       :request="request"
@@ -137,7 +137,7 @@
 </template>
 
 <script setup>
-import { onActivated, onDeactivated, onMounted, reactive, ref } from 'vue'
+import { computed, onActivated, onDeactivated, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
@@ -146,6 +146,13 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+
+const props = defineProps({
+  statusScope: { type: String, default: '' },
+  pageTitle: { type: String, default: '销售对账' },
+  pageDescription: { type: String, default: '核对销售订单收款、退款与平台服务费，确认应结金额' },
+})
+const scoped = computed(() => Boolean(props.statusScope))
 
 const listRef = ref(null)
 const channels = ['微信支付', '支付宝', '银行转账']
@@ -161,7 +168,7 @@ function routeStatus() {
   const value = String(raw || '')
   return tabs.some((tab) => tab.value === value) ? value : ''
 }
-const activeTab = ref(routeStatus() || '全部')
+const activeTab = ref(props.statusScope || routeStatus() || '全部')
 const counts = reactive({ 全部: 0, 待对账: 0, 有差异: 0, 已结算: 0 })
 const summary = reactive({ count: 0, goods: 0, refund: 0, settle: 0 })
 
@@ -302,12 +309,16 @@ async function submitAction() {
   }
 }
 
-onMounted(loadCounts)
+onMounted(() => {
+  if (!scoped.value) loadCounts()
+})
 onActivated(() => {
-  const status = routeStatus()
-  if (status && status !== activeTab.value) activeTab.value = status
+  if (!scoped.value) {
+    const status = routeStatus()
+    if (status && status !== activeTab.value) activeTab.value = status
+  }
   listRef.value?.refresh()
-  loadCounts()
+  if (!scoped.value) loadCounts()
 })
 onDeactivated(() => {
   detailVisible.value = false

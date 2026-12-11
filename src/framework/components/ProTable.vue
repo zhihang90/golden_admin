@@ -460,6 +460,12 @@ function changePageSize(event) {
 .data-table tbody tr.data-row:not(.row-alt):not(.is-selected):not(:hover) td {
   background: transparent;
 }
+/* 固定列必须始终不透明，否则前序单元格溢出的内容会透到固定列上 */
+.data-table td.col-fixed-right { background: var(--bg-card); }
+.data-table tbody tr.data-row.row-alt:not(.is-selected):not(:hover) td.col-fixed-right { background: var(--bg-muted); }
+.data-table tbody tr.data-row:not(.row-alt):not(.is-selected):not(:hover) td.col-fixed-right { background: var(--bg-card); }
+.data-table tbody tr.data-row:not(.is-selected):hover td.col-fixed-right { background: var(--bg-hover); }
+.data-table tbody tr.data-row.is-selected td.col-fixed-right { background: var(--color-primary-soft); }
 .col-check input,
 .col-option input {
   accent-color: var(--color-primary);

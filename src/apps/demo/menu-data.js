@@ -8,20 +8,21 @@ import { demoNav } from './nav.js'
  * 之后导航以菜单的启用 / 停用状态为准，停用的目录连同子项整体不展示。
  */
 
-const STORAGE_KEY = 'anshenghua-gold-admin:menus:v12'
+const STORAGE_KEY = 'anshenghua-gold-admin:menus:v29'
 
-/** 本期停用的页面菜单：营销工具的优惠券、积分、活动，以及「风控中心」报表分组的 4 个页面 */
-const DISABLED_PAGES = [
-  'marketing-coupon',
-  'marketing-points',
-  'marketing-campaign',
-  'finance-sale-reconcile',
-  'finance-refund',
-  'data-sale-report',
-]
+/** 本期停用的页面菜单：无 */
+const DISABLED_PAGES = []
 
 /** 页面内的按钮权限，仅登记常用写操作，便于在菜单管理中查看与停用 */
 const MENU_BUTTONS = {
+  'product-list': [
+    { name: '新增商品', permission: 'product:create' },
+    { name: '编辑商品', permission: 'product:edit' },
+  ],
+  'product-category': [
+    { name: '新增分类', permission: 'product:create' },
+    { name: '编辑分类', permission: 'product:edit' },
+  ],
   'sale-order-list': [],
   'sale-aftersale': [
     { name: '受理售后', permission: 'trade:audit' },
@@ -52,11 +53,7 @@ const MENU_BUTTONS = {
     { name: '补登记失败', permission: 'wallet:audit' },
   ],
   'fund-flow-list': [{ name: '导出流水', permission: 'wallet:export' }],
-  'price-alert-strategy': [
-    { name: '新增策略', permission: 'market:edit' },
-    { name: '启用停用', permission: 'market:edit' },
-    { name: '智能提醒设置', permission: 'market:edit' },
-  ],
+  'platform-fund-flow': [{ name: '导出流水', permission: 'wallet:export' }],
   'price-alert-subscription': [
     { name: '强制取消订阅', permission: 'market:edit' },
   ],
@@ -67,7 +64,36 @@ const MENU_BUTTONS = {
   'menu-list': [
     { name: '新增菜单', permission: 'menu:create' },
     { name: '启用停用', permission: 'menu:edit' },
+    { name: '删除菜单', permission: 'menu:delete' },
   ],
+  'user-list': [
+    { name: '新增账号', permission: 'user:create' },
+    { name: '编辑账号', permission: 'user:edit' },
+    { name: '删除账号', permission: 'user:delete' },
+  ],
+  'role-list': [
+    { name: '新增角色', permission: 'role:create' },
+    { name: '配置权限', permission: 'role:edit' },
+    { name: '删除角色', permission: 'role:delete' },
+  ],
+  'org-list': [
+    { name: '新增部门', permission: 'org:create' },
+    { name: '编辑部门', permission: 'org:edit' },
+    { name: '删除部门', permission: 'org:delete' },
+  ],
+  'risk-order': [{ name: '处理风险单', permission: 'risk:edit' }],
+  'risk-member-freeze': [{ name: '冻结会员', permission: 'member:freeze' }],
+  'sys-notice': [
+    { name: '新建通知', permission: 'notice:create' },
+    { name: '编辑通知', permission: 'notice:edit' },
+    { name: '发送/撤回通知', permission: 'notice:send' },
+  ],
+  'sys-agreement': [
+    { name: '编辑协议', permission: 'agreement:edit' },
+    { name: '发布/下线协议', permission: 'agreement:publish' },
+  ],
+  'sys-dict': [{ name: '维护基础数据', permission: 'dict:edit' }],
+  'biz-config-order': [{ name: '修改配置', permission: 'config:edit' }],
 }
 
 function bySort(a, b) {

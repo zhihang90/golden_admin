@@ -1,14 +1,14 @@
 <template>
   <ListPage
     ref="listRef"
-    title="用户管理"
-    description="管理平台账号、所属组织与角色权限"
+    title="员工列表"
+    description="管理员工账号、所属组织与角色权限"
     :fields="fields"
     :columns="columns"
     :request="request"
   >
     <template #actions>
-      <button v-permission="'user:create'" class="btn btn-primary" @click="openCreate">新增用户</button>
+      <button v-permission="'user:create'" class="btn btn-primary" @click="openCreate">新增账号</button>
     </template>
 
     <template #cell-roles="{ value }">
@@ -39,7 +39,7 @@
 
   <ProModal
     v-model:visible="formVisible"
-    :title="formMode === 'create' ? '新增用户' : '编辑用户'"
+    :title="formMode === 'create' ? '新增账号' : '编辑账号'"
     :confirm-loading="saving"
     @confirm="save"
   >
@@ -111,7 +111,8 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import RadioGroup from '../../../framework/components/RadioGroup.vue'
@@ -121,6 +122,7 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 
 const listRef = ref(null)
+const route = useRoute()
 const roleOptions = ref([])
 const deptOptions = ref([])
 
@@ -133,6 +135,12 @@ const fields = computed(() => [
     label: '所属部门',
     type: 'select',
     options: deptOptions.value.map((item) => ({ label: item.name, value: item.name })),
+  },
+  {
+    key: 'roleName',
+    label: '所属角色',
+    type: 'select',
+    options: roleOptions.value.map((item) => ({ label: item.name, value: item.name })),
   },
   {
     key: 'status',
@@ -157,13 +165,14 @@ const columns = [
 ]
 
 async function request(params) {
-  const { page = 1, pageSize = 10, kwName = '', kwAccount = '', kwPhone = '', ...rest } = params
+  const { page = 1, pageSize = 10, kwName = '', kwAccount = '', kwPhone = '', roleName = '', ...rest } = params
   const result = await mock.query('users', { page: 1, pageSize: 10000, ...rest })
   const lower = (v) => String(v ?? '').toLowerCase()
   const rows = result.list.filter((row) =>
     (!kwName || lower(row.name).includes(lower(kwName))) &&
     (!kwAccount || lower(row.account).includes(lower(kwAccount))) &&
-    (!kwPhone || lower(row.phone).includes(lower(kwPhone)))
+    (!kwPhone || lower(row.phone).includes(lower(kwPhone))) &&
+    (!roleName || row.roles?.includes(roleName))
   )
   return paginateRows(rows, page, pageSize)
 }
@@ -295,7 +304,22 @@ async function confirmDelete() {
   }
 }
 
-onMounted(loadOptions)
+function applyRouteQuery() {
+  const role = String(route.query.role || '')
+  listRef.value?.search(role ? { roleName: role } : {})
+  if (route.query.action === 'create') {
+    openCreate()
+    if (role) form.roles = [role]
+  }
+}
+
+onMounted(async () => {
+  await loadOptions()
+  applyRouteQuery()
+})
+watch(() => route.fullPath, () => {
+  if (route.path === '/admin/user-list') applyRouteQuery()
+})
 </script>
 
 <style scoped>

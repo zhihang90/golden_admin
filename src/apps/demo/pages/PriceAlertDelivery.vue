@@ -4,13 +4,13 @@
 
     <ListPage
       ref="listRef"
-      title="触达记录"
+      title="推送记录"
       description="逐人查看金价提醒推送结果，失败记录可重发一次"
       :fields="fields"
       :columns="columns"
       :request="request"
       :page-size="10"
-      empty-text="暂无触达记录"
+      empty-text="暂无推送记录"
     >
       <template #actions>
         <button v-permission="'market:view'" class="btn" type="button" @click="exportRecords">导出记录</button>
@@ -40,7 +40,7 @@
       </template>
     </ListPage>
 
-    <ProModal v-model:visible="detailVisible" title="触达详情" width="720px" :show-footer="false">
+    <ProModal v-model:visible="detailVisible" title="推送详情" width="720px" :show-footer="false">
       <div v-if="detail" class="detail-stack">
         <div class="detail-title">
           <div><strong>{{ detail.id }}</strong><span>{{ detail.memberName }} · {{ detail.phone }}</span></div>
@@ -82,7 +82,7 @@ const listRef = ref(null)
 const summary = reactive({ total: 0, success: 0, failed: 0, unauthorized: 0 })
 
 const summaryItems = computed(() => [
-  { label: '触达记录', value: summary.total },
+  { label: '推送记录', value: summary.total },
   { label: '推送成功', value: summary.success },
   { label: '推送失败', value: summary.failed, tone: summary.failed ? 'danger' : '' },
   { label: '未授权', value: summary.unauthorized, tone: summary.unauthorized ? 'warning' : '' },
@@ -165,7 +165,7 @@ async function resend(row) {
 }
 
 function exportRecords() {
-  showToast('触达记录已导出，范围与当前筛选一致')
+  showToast('推送记录已导出，范围与当前筛选一致')
 }
 </script>
 

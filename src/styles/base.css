@@ -742,3 +742,14 @@ select.form-control {
   background: var(--color-warning-soft);
   color: var(--color-warning);
 }
+
+/* 隐藏滚动条视觉，保留滚动能力 */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}

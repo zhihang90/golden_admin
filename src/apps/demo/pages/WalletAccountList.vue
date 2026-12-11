@@ -4,7 +4,7 @@
 
     <ListPage
       ref="listRef"
-      title="钱包账户"
+      title="客户钱包账户"
       description="查询个人与企业钱包开通状态、使用状态及账户资金"
       :fields="fields"
       :columns="columns"
