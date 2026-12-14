@@ -136,6 +136,7 @@
 
     <ProModal
       v-model:visible="editorVisible"
+      height="min(calc(100vh - 48px), 800px)"
       :title="`${editorId ? '编辑' : '新建'}${form.type}`"
       width="760px"
       :confirm-loading="saving"
@@ -192,7 +193,7 @@
       <p class="fs-13">确定删除「{{ deleteTarget?.title }}」？删除后不可恢复。</p>
     </ProModal>
 
-    <ProModal v-model:visible="previewVisible" title="内容预览" width="680px" :show-footer="false">
+    <ProModal v-model:visible="previewVisible" title="内容预览" width="680px" :show-footer="false" height="min(calc(100vh - 48px), 760px)">
       <article v-if="previewTarget" class="content-preview">
         <span class="preview-type">{{ previewTarget.type }}</span>
         <h2>{{ previewTarget.title }}</h2>

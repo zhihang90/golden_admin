@@ -5,8 +5,7 @@
         <span class="card-title">联动售价试算</span>
         <span class="head-tip" tabindex="0" aria-label="按当前销售基础金价与启用规则实时计算">i<span class="head-tip-text">按当前销售基础金价与启用规则实时计算</span></span>
       </div>
-      <button class="btn btn-text" type="button" @click="router.push('/admin/price-rule-list')">管理定价规则</button>
-    </div>
+      </div>
     <div class="card-body">
       <div class="calculator-body">
         <div class="calculator-inputs">
@@ -46,13 +45,11 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { mock, roundMoney } from '../mock.js'
 import { liveGold, startLiveGold } from '../liveGold.js'
 
-const router = useRouter()
 const rules = ref([])
 const categories = ref([])
 const calculator = reactive({ ruleId: '', audience: 'individual', grams: 20 })

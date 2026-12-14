@@ -12,7 +12,7 @@
     >
       <template #cell-trackingNo="{ row }">
         <div class="tracking-cell">
-          <button class="mono link-text" type="button" @click="goTrack(row)">{{ row.trackingNo }}</button>
+          <button class="mono link-text" type="button" @click="openTrack(row)">{{ row.trackingNo }}</button>
           <span class="text-muted">{{ row.carrier }}</span>
         </div>
       </template>
@@ -33,12 +33,12 @@
       <template #cell-actions="{ row }">
         <div class="cell-actions">
           <button class="btn btn-text" type="button" @click="openDetail(row)">详情</button>
-          <button class="btn btn-text" type="button" @click="goTrack(row)">查看轨迹</button>
+          <button class="btn btn-text" type="button" @click="openTrack(row)">查看轨迹</button>
         </div>
       </template>
     </ListPage>
 
-    <ProModal v-model:visible="detailVisible" title="发货记录详情" width="900px" :show-footer="false">
+    <ProModal v-model:visible="detailVisible" title="发货记录详情" width="900px" :show-footer="false" height="min(calc(100vh - 48px), 760px)">
       <div v-if="detail" class="detail-stack">
         <div class="detail-title">
           <div><strong>{{ detail.trackingNo }}</strong><span>{{ detail.carrier }} · 发货于 {{ formatDateTime(detail.shippedAt) }}</span></div>
@@ -77,7 +77,38 @@
 
         <div class="detail-footer">
           <button class="btn" type="button" @click="detailVisible = false">关闭</button>
-          <button class="btn btn-primary" type="button" @click="goTrack(detail)">查看物流轨迹</button>
+          <button class="btn btn-primary" type="button" @click="openTrack(detail)">查看物流轨迹</button>
+        </div>
+      </div>
+    </ProModal>
+
+    <ProModal v-model:visible="trackVisible" title="物流轨迹" width="880px" :show-footer="false" height="min(calc(100vh - 48px), 760px)">
+      <div v-if="track" class="detail-stack">
+        <div class="detail-title">
+          <div><strong>{{ track.trackingNo }}</strong><span>{{ track.carrier }} · {{ track.orderId }}</span></div>
+          <StatusTag :status="track.status" />
+        </div>
+
+        <div class="desc-grid">
+          <div class="desc-item"><span class="desc-label">收货人</span><span class="desc-value">{{ track.receiver }} · {{ maskPhone(track.phone) }}</span></div>
+          <div class="desc-item"><span class="desc-label">发货时间</span><span class="desc-value">{{ formatDateTime(track.shippedAt) }}</span></div>
+          <div class="desc-item"><span class="desc-label">预计送达</span><span class="desc-value">{{ formatDateTime(track.expectedAt) }}</span></div>
+          <div class="desc-item"><span class="desc-label">收货地址</span><span class="desc-value">{{ track.address }}</span></div>
+        </div>
+
+        <div class="timeline">
+          <div v-for="node in trackEvents" :key="node.id" class="timeline-item">
+            <span class="dot"></span>
+            <div class="timeline-body">
+              <div><strong>{{ node.status }}</strong><span>{{ formatDateTime(node.occurredAt) }}</span></div>
+              <p>{{ node.description }}</p>
+            </div>
+          </div>
+          <div v-if="!trackEvents.length" class="timeline-empty">承运商暂未回传轨迹，暂无轨迹节点</div>
+        </div>
+
+        <div class="detail-footer">
+          <button class="btn" type="button" @click="trackVisible = false">关闭</button>
         </div>
       </div>
     </ProModal>
@@ -85,15 +116,15 @@
 </template>
 
 <script setup>
-import { onActivated, onDeactivated, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { nextTick, onActivated, onDeactivated, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { mock, paginateRows } from '../mock.js'
 
-const router = useRouter()
+const route = useRoute()
 const listRef = ref(null)
 const carriers = ['顺丰速运', '京东物流', '中国邮政']
 const statuses = ['运输中', '派送中', '已签收', '异常']
@@ -161,16 +192,43 @@ async function openDetail(row) {
   }
 }
 
-function goTrack(row) {
+const trackVisible = ref(false)
+const track = ref(null)
+const trackEvents = ref([])
+async function openTrack(row) {
   detailVisible.value = false
-  router.push({ path: '/admin/logistics-track', query: { trackingNo: row.trackingNo } })
+  track.value = row
+  trackEvents.value = []
+  trackVisible.value = true
+  try {
+    const [record, eventResult] = await Promise.all([
+      mock.get('deliveries', row.id),
+      mock.query('trackingEvents', {
+        page: 1,
+        pageSize: 1000,
+        trackingNo: row.trackingNo,
+        sorter: { field: 'occurredAt', order: 'desc' },
+      }),
+    ])
+    track.value = record
+    trackEvents.value = eventResult.list
+  } catch (error) {
+    console.error('[DeliveryRecord] 物流轨迹加载失败', error)
+  }
 }
 
+onMounted(async () => {
+  const status = Array.isArray(route.query.status) ? route.query.status[0] : route.query.status
+  if (!status) return
+  await nextTick()
+  listRef.value?.search({ status })
+})
 onActivated(() => {
   listRef.value?.refresh()
 })
 onDeactivated(() => {
   detailVisible.value = false
+  trackVisible.value = false
 })
 </script>
 
@@ -191,4 +249,15 @@ onDeactivated(() => {
 .detail-section h3 { margin: 0 0 var(--space-md); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--border-lighter); font-size: var(--fs-13); }
 .notice-box { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-md); background: var(--color-danger-soft); color: var(--color-danger); font-size: var(--fs-13); line-height: 1.6; }
 .detail-footer { display: flex; justify-content: flex-end; gap: var(--space-md); padding-top: var(--space-lg); border-top: 1px solid var(--border-light); }
+.timeline { padding-top: var(--space-xs); }
+.timeline-item { position: relative; display: flex; gap: var(--space-md); padding-bottom: var(--space-lg); }
+.timeline-item::before { content: ''; position: absolute; top: 12px; bottom: 0; left: 4px; width: 1px; background: var(--border-color); }
+.timeline-item:last-child::before { display: none; }
+.dot { position: relative; z-index: 1; flex: 0 0 9px; width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; background: var(--color-primary); }
+.timeline-body { flex: 1; }
+.timeline-body > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.timeline-body strong { font-size: var(--fs-13); }
+.timeline-body span { color: var(--text-muted); font-size: var(--fs-12); }
+.timeline-body p { margin: var(--space-xs) 0 0; color: var(--text-secondary); font-size: var(--fs-13); }
+.timeline-empty { padding: var(--space-lg); color: var(--text-muted); text-align: center; font-size: var(--fs-13); }
 </style>

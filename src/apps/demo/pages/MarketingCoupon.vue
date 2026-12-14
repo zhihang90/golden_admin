@@ -42,6 +42,7 @@
 
     <ProModal
       v-model:visible="editorVisible"
+      height="min(calc(100vh - 48px), 680px)"
       :title="editorId ? '编辑优惠券' : '新建优惠券'"
       width="760px"
       :confirm-loading="saving"

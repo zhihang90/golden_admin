@@ -47,10 +47,10 @@
           </span>
           <span><StatusTag :status="variantStockStatus(item)" :type="variantStockType(item)" /></span>
           <span>{{ ruleMap[item.ruleId]?.name || '未关联规则' }}</span>
-          <span><StatusTag :status="item.status" :type="item.status === '启用' ? 'success' : 'gray'" /></span>
+          <span><StatusTag :status="item.status" :type="item.status === '上架' ? 'success' : 'gray'" /></span>
           <span class="variant-ops">
             <button class="btn btn-text" @click="openStockAdjust(row, item)">调整库存</button>
-            <button class="btn btn-text" @click="toggleVariantStatus(row, item)">{{ item.status === '启用' ? '停用' : '启用' }}</button>
+            <button class="btn btn-text" @click="toggleVariantStatus(row, item)">{{ item.status === '上架' ? '下架' : '上架' }}</button>
           </span>
         </div>
       </div>
@@ -62,7 +62,6 @@
         <div class="product-info">
           <div class="product-name">
             <span>{{ row.name }}</span>
-            <span v-if="row.isNew" class="tag tag-warning">新品</span>
           </div>
           <span class="product-code">{{ row.id }}</span>
         </div>
@@ -100,9 +99,10 @@
   <ProModal
     v-model:visible="formVisible"
     :title="formMode === 'create' ? '新增商品' : '编辑商品'"
-    width="960px"
+    width="1120px"
     :confirm-loading="saving"
     confirm-text="保存商品"
+    height="min(calc(100vh - 48px), 820px)"
     @confirm="save"
   >
     <div class="form-stack">
@@ -131,7 +131,13 @@
           <p class="form-tip">{{ audienceTip }}</p>
         </div>
       </div>
-      <div class="form-section-title">图片与卖点</div>
+      <div class="form-row">
+        <div class="form-item">
+          <label class="form-label">商品状态</label>
+          <RadioGroup v-model="form.status" :options="['上架', '下架']" />
+        </div>
+      </div>
+      <div class="form-section-title">图片与详情内容</div>
       <div class="form-item">
         <label class="form-label"><span class="required">*</span>商品图片</label>
         <div class="uploader">
@@ -151,50 +157,116 @@
         </div>
         <p class="form-tip">支持一次上传多张，首图为主图；建议 1:1 比例，单张不超过 5MB。</p>
       </div>
-      <div class="form-item">
-        <label class="form-label">卖点与规格说明</label>
-        <textarea v-model="form.caption" class="form-control" placeholder="例如：薄片款 · 规格：10克、20克"></textarea>
-      </div>
-      <div class="form-section-title">销售设置</div>
-      <div class="form-row">
-        <div class="form-item">
-          <label class="form-label">商品状态</label>
-          <RadioGroup v-model="form.status" :options="['上架', '下架']" />
+      <div class="detail-content-block">
+        <div class="tabs-bar detail-tabs">
+          <button
+            v-for="tab in detailTabs"
+            :key="tab.key"
+            class="tabs-item"
+            :class="{ active: detailTab === tab.key }"
+            type="button"
+            @click="detailTab = tab.key"
+          >{{ tab.label }}</button>
         </div>
-        <div class="form-item">
-          <label class="form-label">运营标记</label>
-          <label class="switch-line"><input v-model="form.isNew" type="checkbox" />标记为新品</label>
-        </div>
+        <RichTextEditor
+          :key="detailTab"
+          v-model="form[detailTab]"
+          :placeholder="activeDetailTab.placeholder"
+          min-height="200px"
+        />
       </div>
-
       <div class="section-heading">
         <div>
           <div class="form-section-title">克重规格与价格库存</div>
-          <p class="form-tip">每个规格独立选择销售定价规则并管理库存；售价按规则与实时金价自动计算，库存为 0 时用户端该规格不可选。</p>
         </div>
         <button class="btn btn-sm" type="button" @click="addVariant">添加规格</button>
       </div>
       <div class="variant-table">
         <div class="variant-row variant-head">
-          <span>克重（g）</span><span>销售定价规则</span><span>售价（元）</span><span>库存</span><span>预警阈值</span><span>状态</span><span></span>
+          <span class="col-tip" data-tip="可售克重取自数据字典，同一商品内的规格克重不能重复">克重（g）<Info class="tip-icon" /></span>
+          <span class="col-tip" data-tip="按该规格关联的销售定价规则计算售价，只有启用中的规则可选；鼠标悬浮可查看个人与企业各自的溢价与工费">销售定价规则<Info class="tip-icon" /></span>
+          <span class="col-tip align-right" data-tip="按关联规则与实时金价自动计算，个人价与企业价分别核算">售价（元）<Info class="tip-icon" /></span>
+          <span class="col-tip" data-tip="该规格当前可售库存，库存为 0 时用户端该规格不可选">库存<Info class="tip-icon" /></span>
+          <span class="col-tip" data-tip="库存低于或等于该值时触发低库存预警">预警阈值<Info class="tip-icon" /></span>
+          <span class="col-tip align-right" data-tip="下架的规格不在用户端展示，也无法下单">状态<Info class="tip-icon" /></span>
+          <span></span>
         </div>
         <div v-for="(item, index) in form.variants" :key="item.key || item.id || index" class="variant-row">
-          <input v-model.number="item.grams" class="form-control" type="number" min="0.01" step="0.01" placeholder="克重" />
-          <ProSelect v-model="item.ruleId" class="form-control">
-            <option value="">请选择规则</option>
-            <option v-for="rule in rulesFor(form.category)" :key="rule.id" :value="rule.id">{{ rule.name }}{{ rule.status === '停用' ? '（停用）' : '' }}</option>
+          <ProSelect v-model.number="item.grams" class="form-control" placeholder="选择克重">
+            <option v-for="option in weightOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
           </ProSelect>
+          <div class="rule-cell">
+            <button class="rule-pick" :class="{ 'is-empty': !ruleMap[item.ruleId] }" type="button" @click="openRulePicker(index)">
+              <span class="rule-pick-name">{{ ruleMap[item.ruleId]?.name || '请选择规则' }}</span>
+              <template v-if="ruleMap[item.ruleId]">
+                <span class="rule-pick-meta"><em>个人</em>{{ ruleSummary(ruleMap[item.ruleId]) }}</span>
+                <span class="rule-pick-meta"><em>企业</em>{{ enterpriseRuleSummary(ruleMap[item.ruleId]) }}</span>
+              </template>
+            </button>
+          </div>
           <div class="variant-price">
-            <strong class="variant-price-value">¥{{ money(variantPrice(item, form.audience === 'enterprise' ? 'enterprise' : 'individual')) }}</strong>
-            <small v-if="form.audience === 'all'">企业 ¥{{ money(variantPrice(item, 'enterprise')) }}</small>
+            <span v-if="form.audience !== 'enterprise'" class="variant-price-line"><em>个人</em>¥{{ money(variantPrice(item, 'individual')) }}</span>
+            <span v-if="form.audience !== 'individual'" class="variant-price-line"><em>企业</em>¥{{ money(variantPrice(item, 'enterprise')) }}</span>
           </div>
           <input v-model.number="item.stock" class="form-control" type="number" min="0" step="1" placeholder="库存" />
           <input v-model.number="item.threshold" class="form-control" type="number" min="0" step="1" placeholder="阈值" />
-          <RadioGroup v-model="item.status" :options="['启用', '停用']" />
+          <button
+            class="variant-switch"
+            :class="{ 'is-on': item.status === '上架' }"
+            type="button"
+            role="switch"
+            :aria-checked="item.status === '上架'"
+            @click="item.status = item.status === '上架' ? '下架' : '上架'"
+          >
+            <span class="variant-switch-track"></span>
+            <span>{{ item.status === '上架' ? '上架' : '下架' }}</span>
+          </button>
           <button class="btn btn-text danger" type="button" :disabled="form.variants.length === 1" @click="form.variants.splice(index, 1)">移除</button>
         </div>
       </div>
       <p v-if="formError" class="form-error">{{ formError }}</p>
+    </div>
+  </ProModal>
+
+  <ProModal
+    v-model:visible="rulePickerVisible"
+    height="min(calc(100vh - 48px), 760px)"
+    title="选择销售定价规则"
+    width="880px"
+    confirm-text="使用该规则"
+    @confirm="confirmRulePick"
+  >
+    <div class="rule-picker">
+      <p class="form-tip">{{ rulePickerTip }}</p>
+      <div class="rule-picker-list">
+        <div class="rule-picker-head">
+          <span>规则</span><span>个人用户价格</span><span>企业用户价格</span><span>状态</span>
+        </div>
+        <button
+          v-for="rule in rulePickerRules"
+          :key="rule.id"
+          class="rule-picker-row"
+          :class="{ active: rulePickerId === rule.id, disabled: rule.status !== '启用' }"
+          type="button"
+          :disabled="rule.status !== '启用'"
+          @click="rulePickerId = rule.id"
+        >
+          <span class="rule-info">
+            <strong>{{ rule.name }}</strong>
+            <small>{{ rule.code }} · {{ rule.version }} · {{ rule.remark }}</small>
+          </span>
+          <span class="rule-price">
+            <span>溢价：{{ premiumText(rule) }}</span>
+            <span>工费：¥{{ money(rule.craftFee) }}/克</span>
+          </span>
+          <span class="rule-price">
+            <span>溢价：{{ enterprisePremiumText(rule) }}</span>
+            <span>工费：{{ rule.enterprisePrice ? `¥${money(rule.enterprisePrice.craftFee)}/克` : '同个人价' }}</span>
+          </span>
+          <span><StatusTag :status="rule.status" :type="rule.status === '启用' ? 'success' : 'gray'" /></span>
+        </button>
+        <div v-if="!rulePickerRules.length" class="empty-line">该分类下暂无可选规则</div>
+      </div>
     </div>
   </ProModal>
 
@@ -235,21 +307,33 @@
 </template>
 
 <script setup>
-import { computed, onActivated, onMounted, reactive, ref } from 'vue'
+import { computed, defineAsyncComponent, onActivated, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import RadioGroup from '../../../framework/components/RadioGroup.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import SummaryBar from '../../../framework/components/SummaryBar.vue'
+import { Info } from 'lucide-vue-next'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, summarizeProduct, PRODUCT_CATEGORY_NAMES, PRODUCT_AUDIENCE_NAMES } from '../mock.js'
 import { linkedPrice, liveGold } from '../liveGold.js'
 
+const RichTextEditor = defineAsyncComponent(() => import('../../../framework/components/RichTextEditor.vue'))
+
+const detailTabs = [
+  { key: 'intro', label: '产品介绍', placeholder: '请输入产品介绍，支持小标题、列表、加粗、表格与图片' },
+  { key: 'scenes', label: '场景展示', placeholder: '请输入适用场景，支持小标题、列表、加粗、表格与图片' },
+  { key: 'priceDesc', label: '价格说明', placeholder: '请输入价格说明，支持小标题、列表、加粗、表格与图片' },
+]
+const detailTab = ref('intro')
+const activeDetailTab = computed(() => detailTabs.find((item) => item.key === detailTab.value) || detailTabs[0])
+
 const listRef = ref(null)
 const categoryOptions = ref([])
 const ruleOptions = ref([])
+const weightOptions = ref([])
 const selectedRows = ref([])
 const summary = reactive({ total: 0, onShelf: 0, lowStock: 0, stock: 0 })
 
@@ -337,7 +421,7 @@ async function loadRules() {
   listRef.value?.refresh()
 }
 
-const form = reactive({ id: '', name: '', category: '', audience: 'all', caption: '', gallery: [], isNew: false, status: '下架', variants: [] })
+const form = reactive({ id: '', name: '', category: '', audience: 'all', intro: '', scenes: '', priceDesc: '', gallery: [], status: '下架', variants: [] })
 
 function categoryName(value) { return PRODUCT_CATEGORY_NAMES[value] || categoryOptions.value.find((item) => item.code === value)?.name || value || '-' }
 function audienceName(value) { return PRODUCT_AUDIENCE_NAMES[value] || value || '-' }
@@ -358,6 +442,16 @@ async function loadOptions() {
   categoryOptions.value = result.list.filter((item) => item.status === '启用')
 }
 
+/** 可售克重取自数据字典「可售克重」（dict.weight），停用的字典项不参与选择 */
+async function loadWeights() {
+  const result = await mock.query('dictionaries', { page: 1, pageSize: 100 })
+  const dict = result.list.find((item) => item.code === 'dict.weight' && item.status === '启用')
+  weightOptions.value = (dict?.items || [])
+    .filter((item) => item.status === '启用')
+    .sort((a, b) => Number(a.sort) - Number(b.sort))
+    .map((item) => ({ value: Number(item.value), label: item.label }))
+}
+
 async function loadSummary() {
   const result = await mock.query('products', { page: 1, pageSize: 1000 })
   summary.total = result.total
@@ -368,6 +462,45 @@ async function loadSummary() {
 
 function rulesFor(category) { return ruleOptions.value.filter((item) => item.category === category) }
 function defaultRuleId(category) { return rulesFor(category).find((item) => item.status === '启用')?.id || '' }
+function percent(value) { return Number((Number(value || 0) * 100).toFixed(2)) }
+function premiumText(rule) {
+  return rule?.premiumType === 'amount' ? `+¥${money(rule.premiumAmount)}/克` : `+${percent(rule?.premiumRate)}%`
+}
+function enterprisePremiumText(rule) {
+  const config = rule?.enterprisePrice
+  if (!config) return '同个人价'
+  return config.premiumType === 'amount' ? `+¥${money(config.premiumAmount)}/克` : `+${percent(config.premiumRate)}%`
+}
+function ruleSummary(rule) {
+  if (!rule) return ''
+  return `溢价 ${premiumText(rule)} · 工费 ¥${money(rule.craftFee)}/克`
+}
+function enterpriseRuleSummary(rule) {
+  if (!rule) return ''
+  const config = rule.enterprisePrice
+  if (!config) return `溢价 ${premiumText(rule)} · 工费 ¥${money(rule.craftFee)}/克（同个人价）`
+  return `溢价 ${enterprisePremiumText(rule)} · 工费 ¥${money(config.craftFee)}/克`
+}
+
+const rulePickerVisible = ref(false)
+const rulePickerIndex = ref(-1)
+const rulePickerId = ref('')
+const rulePickerRules = computed(() => rulesFor(form.category))
+const rulePickerTip = computed(() => (form.category
+  ? `当前分类「${categoryName(form.category)}」共 ${rulePickerRules.value.length} 条规则，仅启用中的规则可选；选定后按该规则的溢价与工费计算该规格售价。`
+  : '请先在基础信息中选择商品分类，再选择对应的销售定价规则'))
+
+function openRulePicker(index) {
+  rulePickerIndex.value = index
+  rulePickerId.value = form.variants[index]?.ruleId || defaultRuleId(form.category)
+  rulePickerVisible.value = true
+}
+function confirmRulePick() {
+  const variant = form.variants[rulePickerIndex.value]
+  if (!variant || !rulePickerId.value) return
+  variant.ruleId = rulePickerId.value
+  rulePickerVisible.value = false
+}
 
 function resetForm(row = null) {
   const category = row?.category || ''
@@ -376,16 +509,18 @@ function resetForm(row = null) {
     name: row?.name || '',
     category,
     audience: row?.audience || 'all',
-    caption: row?.caption || '',
+    intro: row?.intro || '',
+    scenes: row?.scenes || '',
+    priceDesc: row?.priceDesc || '',
     gallery: row?.gallery?.length ? [...row.gallery] : (row?.image ? [row.image] : []),
-    isNew: row?.isNew || false,
     status: row?.status || '下架',
-    variants: (row?.variants || [{ grams: 10, price: 0, stock: 0, threshold: 5, status: '启用' }]).map((item) => ({
+    variants: (row?.variants || [{ grams: '', price: 0, stock: 0, threshold: 5, status: '上架' }]).map((item) => ({
       ...item,
       key: item.id || `new-${Math.random()}`,
       ruleId: rulesFor(category).some((rule) => rule.id === item.ruleId) ? item.ruleId : defaultRuleId(category),
     })),
   })
+  detailTab.value = 'intro'
   formError.value = ''
 }
 
@@ -395,7 +530,7 @@ function onCategoryChange() {
 }
 function openCreate() { formMode.value = 'create'; resetForm(); formVisible.value = true }
 function openEdit(row) { formMode.value = 'edit'; resetForm(row); formVisible.value = true }
-function addVariant() { form.variants.push({ key: `new-${Date.now()}`, grams: null, price: null, stock: 0, threshold: 5, status: '启用', ruleId: defaultRuleId(form.category) }) }
+function addVariant() { form.variants.push({ key: `new-${Date.now()}`, grams: '', price: null, stock: 0, threshold: 5, status: '上架', ruleId: defaultRuleId(form.category) }) }
 function setCoverImage(index) {
   const [image] = form.gallery.splice(index, 1)
   form.gallery.unshift(image)
@@ -442,8 +577,9 @@ function validate() {
   for (const item of form.variants) {
     const rule = ruleMap.value[item.ruleId]
     if (!rule || rule.status !== '启用' || rule.category !== form.category) { formError.value = '每个规格只能关联该商品分类下启用中的销售定价规则'; return false }
-    if (!(Number(item.grams) > 0) || !Number.isInteger(Number(item.stock)) || Number(item.stock) < 0) {
-      formError.value = '请检查规格克重和库存，库存须为非负整数'
+    if (!(Number(item.grams) > 0)) { formError.value = '请为每个规格选择克重'; return false }
+    if (!Number.isInteger(Number(item.stock)) || Number(item.stock) < 0) {
+      formError.value = '请检查规格库存，库存须为非负整数'
       return false
     }
     if (weights.has(Number(item.grams))) { formError.value = '同一商品的规格克重不能重复'; return false }
@@ -470,8 +606,9 @@ async function save() {
       ruleId: item.ruleId,
     }))
     const payload = summarizeProduct({
-      id: form.id.trim(), name: form.name.trim(), category: form.category, audience: form.audience, caption: form.caption.trim(),
-      image: form.gallery[0], gallery: [...form.gallery], isNew: form.isNew,
+      id: form.id.trim(), name: form.name.trim(), category: form.category, audience: form.audience,
+      intro: form.intro.trim(), scenes: form.scenes.trim(), priceDesc: form.priceDesc.trim(),
+      image: form.gallery[0], gallery: [...form.gallery],
       status: form.status, stockLowThreshold: Math.min(...variants.map((item) => item.threshold)), sold: oldProduct?.sold || 0,
       createdAt: oldProduct?.createdAt || now, updatedAt: now,
     }, variants)
@@ -587,7 +724,7 @@ async function saveStockAdjust() {
 }
 
 async function toggleVariantStatus(row, variant) {
-  const next = variant.status === '启用' ? '停用' : '启用'
+  const next = variant.status === '上架' ? '下架' : '上架'
   const now = new Date().toISOString()
   const product = await mock.get('products', row.id)
   const variants = product.variants.map((item) => (item.id === variant.id ? { ...item, status: next } : item))
@@ -609,8 +746,9 @@ onActivated(() => {
   listRef.value?.refresh()
   loadSummary()
   loadRules()
+  loadWeights()
 })
-onMounted(() => { loadOptions(); loadSummary(); loadRules() })
+onMounted(() => { loadOptions(); loadSummary(); loadRules(); loadWeights() })
 </script>
 
 <style scoped>
@@ -625,9 +763,34 @@ onMounted(() => { loadOptions(); loadSummary(); loadRules() })
 .price-text em { font-style: normal; color: var(--text-muted); font-size: var(--fs-12); font-weight: 400; }
 .price-enterprise { color: var(--color-primary); }
 .price-line { display: block; line-height: 1.5; }
-.variant-price { display: flex; flex-direction: column; gap: 2px; }
-.variant-price-value { color: var(--color-danger); font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
-.variant-price small { color: var(--text-muted); font-size: var(--fs-12); }
+.variant-price { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.variant-price-line { display: inline-flex; align-items: baseline; gap: 4px; color: var(--color-danger); font-size: var(--fs-13); font-weight: 600; white-space: nowrap; }
+.variant-price-line em { color: var(--text-muted); font-size: var(--fs-12); font-style: normal; font-weight: 400; }
+.variant-switch { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: none; background: none; color: var(--text-muted); font-family: inherit; font-size: var(--fs-12); cursor: pointer; }
+.variant-switch-track { position: relative; width: 34px; height: 18px; border-radius: var(--radius-full); background: var(--border-color); transition: background 0.18s; }
+.variant-switch-track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25); transition: transform 0.18s; }
+.variant-switch.is-on { color: var(--color-primary); }
+.variant-switch.is-on .variant-switch-track { background: var(--color-primary); }
+.variant-switch.is-on .variant-switch-track::after { transform: translateX(16px); }
+.rule-cell { min-width: 0; }
+.rule-pick { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 4px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-card); text-align: left; cursor: pointer; transition: border-color 0.15s; }
+.rule-pick:hover { border-color: var(--color-primary); }
+.rule-pick-name { overflow: hidden; color: var(--text-main); font-family: inherit; font-size: var(--fs-13); text-overflow: ellipsis; white-space: nowrap; }
+.rule-pick-meta { overflow: hidden; color: var(--text-muted); font-size: var(--fs-12); text-overflow: ellipsis; white-space: nowrap; }
+.rule-pick-meta em { margin-right: 4px; color: var(--text-secondary); font-style: normal; }
+.rule-pick.is-empty .rule-pick-name { color: var(--text-disabled); }
+.rule-picker { display: flex; flex-direction: column; gap: var(--space-md); }
+.rule-picker-list { max-height: 460px; overflow-y: auto; border: 1px solid var(--border-light); border-radius: var(--radius-md); }
+.rule-picker-head, .rule-picker-row { display: grid; grid-template-columns: minmax(0, 1fr) 170px 170px 76px; align-items: center; gap: var(--space-md); padding: 10px var(--space-lg); }
+.rule-picker-head { position: sticky; top: 0; z-index: 1; background: var(--bg-muted); color: var(--text-muted); font-size: var(--fs-12); }
+.rule-picker-row { width: 100%; border: none; border-top: 1px solid var(--border-lighter); background: transparent; font-family: inherit; text-align: left; cursor: pointer; }
+.rule-picker-row:hover:not(.disabled) { background: var(--bg-hover); }
+.rule-picker-row.active { background: var(--color-primary-soft); }
+.rule-picker-row.disabled { cursor: not-allowed; opacity: 0.6; }
+.rule-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rule-info strong { font-size: var(--fs-13); font-weight: 600; }
+.rule-info small { overflow: hidden; color: var(--text-muted); font-size: var(--fs-12); text-overflow: ellipsis; white-space: nowrap; }
+.rule-price { display: flex; flex-direction: column; gap: 2px; color: var(--text-secondary); font-size: var(--fs-12); }
 .stock-cell { display: flex; align-items: center; gap: var(--space-sm); }
 .uploader { display: flex; flex-wrap: wrap; gap: var(--space-md); }
 .uploader-item { position: relative; flex: 0 0 96px; width: 96px; height: 96px; border: 1px solid var(--border-light); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-muted); }
@@ -641,12 +804,39 @@ onMounted(() => { loadOptions(); loadSummary(); loadRules() })
 .uploader-add:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .uploader-add input { display: none; }
 .uploader-plus { font-size: 22px; line-height: 1; }
-.switch-line { display: flex; align-items: center; gap: var(--space-sm); height: 32px; color: var(--text-secondary); font-size: var(--fs-13); }
-.switch-line input { accent-color: var(--color-primary); }
+.detail-content-block { display: flex; flex-direction: column; gap: var(--space-md); }
+.detail-content-block .tabs-bar { margin-bottom: 0; }
 .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); }
 .section-heading .form-section-title { margin-bottom: var(--space-xs); }
-.variant-table { overflow-x: auto; border: 1px solid var(--border-light); border-radius: var(--radius-md); }
-.variant-row { display: grid; grid-template-columns: 0.75fr 1.5fr 0.9fr 0.7fr 0.75fr 0.7fr 52px; gap: var(--space-sm); align-items: center; min-width: 860px; padding: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--border-lighter); }
+.variant-table { border: 1px solid var(--border-light); border-radius: var(--radius-md); }
+.variant-head .col-tip { position: relative; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.variant-head .tip-icon { width: 12px; height: 12px; flex: none; color: var(--text-muted); }
+.variant-head .col-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 0;
+  top: calc(100% + 10px);
+  z-index: 30;
+  width: 210px;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  background: rgba(17, 24, 39, 0.94);
+  color: #fff;
+  font-size: var(--fs-12);
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-2px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  pointer-events: none;
+}
+.variant-head .col-tip:hover::after { opacity: 1; visibility: visible; transform: translateY(0); }
+.variant-head .col-tip.align-right::after { left: auto; right: 0; }
+.variant-row { display: grid; grid-template-columns: 120px minmax(240px, 340px) 150px 84px 84px 112px minmax(48px, 1fr); gap: var(--space-sm); align-items: center; min-width: 780px; padding: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--border-lighter); }
+.variant-row > .btn.danger { justify-self: end; }
 .variant-row:last-child { border-bottom: none; }
 .variant-head { background: var(--bg-muted); color: var(--text-muted); font-size: var(--fs-12); }
 .form-error { padding: var(--space-md); border-radius: var(--radius-md); background: var(--color-danger-soft); color: var(--color-danger); font-size: var(--fs-13); }

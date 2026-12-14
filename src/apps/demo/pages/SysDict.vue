@@ -84,6 +84,7 @@
 
   <ProModal
     v-model:visible="itemsVisible"
+    height="min(calc(100vh - 48px), 760px)"
     title="字典项管理"
     width="900px"
     :show-footer="canEdit"

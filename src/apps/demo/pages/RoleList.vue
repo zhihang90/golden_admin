@@ -75,6 +75,7 @@
 
     <ProModal
       v-model:visible="permVisible"
+      height="min(calc(100vh - 48px), 760px)"
       :title="permMode === 'view' ? '查看角色权限' : '角色权限配置'"
       width="900px"
       confirm-text="确定"
@@ -101,6 +102,7 @@
 
     <ProModal
       v-model:visible="employeeVisible"
+      height="min(calc(100vh - 48px), 760px)"
       title="员工列表"
       width="1000px"
       :show-footer="false"

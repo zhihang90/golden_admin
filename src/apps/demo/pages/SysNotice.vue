@@ -77,7 +77,7 @@
     </template>
   </ListPage>
 
-  <ProModal v-model:visible="viewVisible" title="通知详情" width="760px" :show-footer="false">
+  <ProModal v-model:visible="viewVisible" title="通知详情" width="760px" :show-footer="false" height="min(calc(100vh - 48px), 760px)">
     <div v-if="viewTarget" class="detail-stack">
       <div class="detail-hero">
         <div class="detail-heading">
@@ -110,6 +110,7 @@
 
   <ProModal
     v-model:visible="formVisible"
+    height="min(calc(100vh - 48px), 680px)"
     :title="formMode === 'create' ? '新建通知' : '编辑通知'"
     width="720px"
     :confirm-loading="saving"

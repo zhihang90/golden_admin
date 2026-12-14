@@ -40,7 +40,7 @@
       </template>
     </ListPage>
 
-    <ProModal v-model:visible="detailVisible" title="待发货订单详情" width="880px" :show-footer="false">
+    <ProModal v-model:visible="detailVisible" title="待发货订单详情" width="880px" :show-footer="false" height="min(calc(100vh - 48px), 760px)">
       <div v-if="detail" class="detail-stack">
         <div class="detail-title">
           <div><strong>{{ detail.id }}</strong><span>付款于 {{ formatDateTime(detail.paidAt) }}</span></div>

@@ -134,7 +134,7 @@ export const ROLE_WORKSPACES = {
       { key: 'invoice-count', label: '当前待开票笔数', unit: '笔', value: (data) => byStatus(data, 'invoices', '开票中').length },
     ],
     quickLinks: [
-      { label: '定价管理', page: 'price-rule-list' }, { label: '售价试算', page: 'price-calculator' },
+      { label: '定价管理', page: 'price-rule-list' },
       { label: '资金明细', page: 'fund-flow-list' }, { label: '退款管理', page: 'finance-refund' },
       { label: '发票管理', page: 'invoice-list' }, { label: '待对账／差异处理', page: 'reconcile-pending' },
     ],
@@ -210,7 +210,7 @@ export const ROLE_WORKSPACES = {
     quickLinks: [
       { label: '客服工单', page: 'support-ticket-list' }, { label: '售后订单', page: 'sale-aftersale' },
       { label: '个人订单', page: 'sale-order-list' }, { label: '企业订单', page: 'enterprise-order-list' },
-      { label: '物流轨迹', page: 'logistics-track' }, { label: '客户列表', page: 'member-list' },
+      { label: '物流快递', page: 'delivery-record' }, { label: '客户列表', page: 'member-list' },
     ],
     trendTitle: '咨询与投诉趋势',
     trendCaption: '按工单创建日期汇总咨询、投诉和取消申请',
@@ -235,8 +235,8 @@ export const ROLE_WORKSPACES = {
     todos: [
       { key: 'stock-prep', label: '待发货备货', page: 'delivery-pending', query: { status: '待发货' }, dateField: 'paidAt', select: (data) => byStatus(data, 'salesOrders', '待发货') },
       { key: 'waybill', label: '待下寄件单', page: 'delivery-pending', query: { status: '待发货' }, dateField: 'paidAt', select: (data) => rows(data, 'salesOrders').filter((row) => row.status === '待发货' && !row.logistics) },
-      { key: 'shipping-exception', label: '寄件异常待处理', page: 'logistics-track', query: { status: '异常' }, dateField: 'shippedAt', select: (data) => byStatus(data, 'deliveries', '异常') },
-      { key: 'logistics-exception', label: '物流异常待处理', page: 'logistics-track', query: { status: '异常' }, dateField: 'shippedAt', select: (data) => byStatus(data, 'deliveries', '异常') },
+      { key: 'shipping-exception', label: '寄件异常待处理', page: 'delivery-record', query: { status: '异常' }, dateField: 'shippedAt', select: (data) => byStatus(data, 'deliveries', '异常') },
+      { key: 'logistics-exception', label: '物流异常待处理', page: 'delivery-record', query: { status: '异常' }, dateField: 'shippedAt', select: (data) => byStatus(data, 'deliveries', '异常') },
       { key: 'cancel-block', label: '取消拦截待处理', page: 'sale-order-list', query: { status: '待发货' }, dateField: 'paidAt', select: (data) => byStatus(data, 'salesOrders', '待发货') },
       { key: 'return-check', label: '退货待验收', page: 'sale-aftersale', query: { status: '处理中' }, dateField: 'appliedAt', select: (data) => rows(data, 'afterSales').filter((row) => row.type === '退货退款' && row.status === '处理中') },
     ],
@@ -249,8 +249,8 @@ export const ROLE_WORKSPACES = {
       { key: 'avg-shipping', label: '平均发货时长', unit: '小时', value: (data) => avgShippingHours(data) },
     ],
     quickLinks: [
-      { label: '待发货订单', page: 'delivery-pending' }, { label: '发货记录', page: 'delivery-record' },
-      { label: '物流轨迹', page: 'logistics-track' }, { label: '售后订单', page: 'sale-aftersale' },
+      { label: '待发货订单', page: 'delivery-pending' }, { label: '物流快递', page: 'delivery-record' },
+      { label: '售后订单', page: 'sale-aftersale' },
       { label: '库存管理', page: 'product-stock' },
     ],
     trendTitle: '发货量与发货时效趋势',
@@ -259,9 +259,9 @@ export const ROLE_WORKSPACES = {
     trendUnit: '笔',
     trend: (data) => groupByDate(rows(data, 'deliveries'), 'shippedAt', () => 1),
     distributionTitle: '物流异常与退货验收结果',
-    distributionCaption: '按发货单当前状态统计，点击进入物流轨迹',
+    distributionCaption: '按发货单当前状态统计，点击进入物流快递',
     distributionUnit: '笔',
-    distributionPage: 'logistics-track',
+    distributionPage: 'delivery-record',
     distribution: (data) => {
       const map = new Map()
       rows(data, 'deliveries').forEach((row) => {

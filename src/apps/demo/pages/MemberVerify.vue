@@ -30,7 +30,7 @@
       </template>
     </ListPage>
 
-    <ProModal v-model:visible="detailVisible" title="实名核验详情" width="860px" :show-footer="false">
+    <ProModal v-model:visible="detailVisible" title="实名核验详情" width="860px" :show-footer="false" height="min(calc(100vh - 48px), 760px)">
       <div v-if="detailLoading" class="state-card"><span class="spinner"></span>正在加载核验详情…</div>
       <div v-else-if="detailError" class="state-card error-card">
         <p class="text-red">{{ detailError }}</p>

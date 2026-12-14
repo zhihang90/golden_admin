@@ -211,6 +211,7 @@
 
     <ProModal
       v-model:visible="newsEditorVisible"
+      height="min(calc(100vh - 48px), 800px)"
       :title="newsEditingId ? '编辑资讯' : '新增资讯'"
       width="820px"
       :confirm-loading="newsSaving"
@@ -264,12 +265,14 @@
         <p v-if="newsError" class="fs-12 text-red">{{ newsError }}</p>
       </div>
     </ProModal>
+
+    <BaseRateStrategy v-model:visible="baseRateModalVisible" @saved="loadBaseRate" />
   </div>
 </template>
 
 <script setup>
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import BaseRateStrategy from './BaseRateStrategy.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import ProTable from '../../../framework/components/ProTable.vue'
 import { formatMoney as money } from '../../../framework/utils/money.js'
@@ -278,7 +281,6 @@ import { isEmptyHtml } from '../../../framework/utils/richText.js'
 import { mock } from '../mock.js'
 
 const RichTextEditor = defineAsyncComponent(() => import('../../../framework/components/RichTextEditor.vue'))
-const router = useRouter()
 
 const quotes = ref([
   {
@@ -612,20 +614,25 @@ const tradingNow = computed(() => {
 })
 
 // 交易时段取实时价（可按比例 / 金额浮动），休盘与接口异常共用「兜底」策略
-const tradingRule = computed(() => baseRateStrategies.value.find((item) => item.triggerType === 'trading') || null)
-const fallbackRule = computed(() => baseRateStrategies.value.find((item) => item.triggerType === 'closed') || null)
+// 各场景按实时市价命中的价格区间取规则；仅在勾选（启用）的规则中匹配
+function ruleEnabled(rule) {
+  return Number(rule.enabled) !== 0
+}
+function ruleInRange(rule, price) {
+  if (rule.isDefault || !ruleEnabled(rule)) return false
+  const min = rule.rangeMin === '' || rule.rangeMin === null || rule.rangeMin === undefined ? Number.NEGATIVE_INFINITY : Number(rule.rangeMin)
+  const max = rule.rangeMax === '' || rule.rangeMax === null || rule.rangeMax === undefined ? Number.POSITIVE_INFINITY : Number(rule.rangeMax)
+  return price > min && price <= max
+}
+function matchStrategy(sceneType, price) {
+  const list = baseRateStrategies.value.filter((item) => item.triggerType === sceneType && ruleEnabled(item))
+  return list.find((item) => ruleInRange(item, price)) || list.find((item) => item.isDefault) || null
+}
+const tradingRule = computed(() => matchStrategy('trading', Number(domesticQuote.value.price)))
+const fallbackRule = computed(() => matchStrategy('closed', Number(domesticQuote.value.price)))
 
 const RATIO_MODES = ['realtimeRatio', 'recentRatio']
 const OFFSET_MODES = ['realtimeOffset', 'recentOffset', 'offset']
-const MODE_LABELS = {
-  realtime: '上金所实时价',
-  realtimeRatio: '上金所实时价 ± 比例',
-  realtimeOffset: '上金所实时价 ± 金额',
-  recent: '最近有效价',
-  recentRatio: '最近有效价 ± 比例',
-  recentOffset: '最近有效价 ± 金额',
-  fixed: '固定价',
-}
 
 function rulePrice(rule, live, last) {
   if (!rule) return round2(live)
@@ -662,9 +669,8 @@ const baseRatePrice = computed(() => {
 })
 
 const baseRateSourceLabel = computed(() => {
-  if (baseRateSource.value === 'locked') return '临时锁价'
-  if (baseRateSource.value === 'fallback') return '自动兜底价'
-  return MODE_LABELS[tradingRule.value?.valueMode || 'realtime'] || '上金所实时价'
+  if (baseRateSource.value === 'locked') return '人工锁价'
+  return baseRateSource.value === 'market' ? '交易时段' : '休盘时段'
 })
 
 const baseRateTagClass = computed(() => (
@@ -673,9 +679,11 @@ const baseRateTagClass = computed(() => (
     : 'tag-warning'
 ))
 
-// 临时锁价等操作统一在「基础金价策略」页管理，行情页只做状态展示
+// 基础金价策略内容较多，统一用弹层管理，行情页只做状态展示
+const baseRateModalVisible = ref(false)
+
 function goBaseRateStrategy() {
-  router.push('/admin/base-rate-strategy')
+  baseRateModalVisible.value = true
 }
 
 /* ---------- 资讯与快讯 ---------- */

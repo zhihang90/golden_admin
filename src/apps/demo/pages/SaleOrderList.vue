@@ -55,70 +55,144 @@
       </template>
     </ListPage>
 
-    <ProModal v-model:visible="detailVisible" title="销售订单详情" width="920px" :show-footer="false">
-      <div v-if="detail" class="detail-stack">
+    <ProModal v-model:visible="detailVisible" title="销售订单详情" width="920px" height="76vh" :show-footer="false">
+      <div v-if="detail" ref="detailPanelRef" class="detail-stack">
         <div class="detail-title">
           <div><strong>{{ detail.id }}</strong><span>下单于 {{ formatDateTime(detail.createdAt) }}</span></div>
           <div class="status-cell"><StatusTag :status="detail.status" /><StatusTag v-if="detail.aftersaleStatus && detail.aftersaleStatus !== '无'" :status="detail.aftersaleStatus" /></div>
         </div>
 
-        <section class="detail-section">
-          <h3>商品明细</h3>
-          <div class="goods-list">
-            <div v-for="item in detail.items" :key="item.variantId" class="goods-detail-row">
-              <img v-if="item.image" :src="item.image" :alt="item.productName" />
-              <div class="goods-detail-info"><strong>{{ item.productName }}</strong><span>{{ item.variantLabel }} · {{ item.variantId }}</span></div>
-              <span>¥{{ money(item.price) }} × {{ item.quantity }}</span>
-              <strong>¥{{ money(item.price * item.quantity) }}</strong>
+        <div class="tabs-bar detail-tabs">
+          <button
+            v-for="tab in detailTabs"
+            :key="tab"
+            class="tabs-item"
+            :class="{ active: detailTab === tab }"
+            type="button"
+            @click="selectDetailTab(tab)"
+          >
+            {{ tab }}<span v-if="tab === '支付流水' || tab === '订单日志'" class="tab-count">{{ tab === '支付流水' ? detailPayments.length : detailLogs.length }}</span>
+          </button>
+        </div>
+
+        <div v-if="detailTab === '订单信息'" class="detail-panel">
+          <section class="detail-section">
+            <h3>商品明细</h3>
+            <div class="goods-list">
+              <div v-for="item in detail.items" :key="item.variantId" class="goods-detail-row">
+                <img v-if="item.image" :src="item.image" :alt="item.productName" />
+                <div class="goods-detail-info"><strong>{{ item.productName }}</strong><span>{{ item.variantLabel }} · {{ item.variantId }}</span></div>
+                <span>¥{{ money(item.price) }} × {{ item.quantity }}</span>
+                <strong>¥{{ money(item.price * item.quantity) }}</strong>
+              </div>
             </div>
-          </div>
-          <div class="amount-summary">
-            <span>商品金额 ¥{{ money(detail.goodsAmount) }}</span>
-            <span>运费 ¥{{ money(detail.freightAmount) }}</span>
-            <strong>实付金额 ¥{{ money(detail.totalAmount) }}</strong>
-          </div>
-        </section>
-
-        <section class="detail-section">
-          <h3>客户与收货信息</h3>
-          <div class="desc-grid">
-            <div class="desc-item"><span class="desc-label">用户</span><span class="desc-value">{{ detail.userName }} · {{ maskPhone(detail.phone) }}</span></div>
-            <div class="desc-item"><span class="desc-label">收货人</span><span class="desc-value">{{ detail.receiver }}</span></div>
-            <div class="desc-item desc-wide"><span class="desc-label">收货地址</span><span class="desc-value">{{ detail.address }}</span></div>
-            <div class="desc-item desc-wide"><span class="desc-label">用户备注</span><span class="desc-value">{{ detail.remark || '无' }}</span></div>
-            <div class="desc-item desc-wide"><span class="desc-label">内部备注</span><span class="desc-value">{{ detail.internalRemark || '无' }}</span></div>
-          </div>
-        </section>
-
-        <section class="detail-section">
-          <h3>支付与物流快照</h3>
-          <div class="desc-grid">
-            <div class="desc-item"><span class="desc-label">支付方式</span><span class="desc-value">{{ detail.payMethod }}</span></div>
-            <div class="desc-item"><span class="desc-label">支付时间</span><span class="desc-value">{{ formatDateTime(detail.paidAt) }}</span></div>
-            <div class="desc-item"><span class="desc-label">物流公司</span><span class="desc-value">{{ detail.logistics?.carrier || '暂未发货' }}</span></div>
-            <div class="desc-item"><span class="desc-label">物流单号</span><span class="desc-value">{{ detail.logistics?.trackingNo || '-' }}</span></div>
-            <div class="desc-item"><span class="desc-label">发货时间</span><span class="desc-value">{{ formatDateTime(detail.logistics?.shippedAt) }}</span></div>
-          </div>
-        </section>
-
-        <section v-if="detail.cancelReason" class="detail-section">
-          <h3>取消信息</h3>
-          <div class="notice-box"><strong>取消原因</strong><span>{{ detail.cancelReason }}</span><small>{{ formatDateTime(detail.cancelledAt) }}</small></div>
-        </section>
-
-        <section class="detail-section">
-          <h3>交易日志</h3>
-          <div v-if="detailLoading" class="inline-loading"><span class="spinner"></span>正在加载日志</div>
-          <p v-else-if="detailError" class="fs-12 text-red">{{ detailError }}</p>
-          <div v-else-if="detailLogs.length" class="log-list">
-            <div v-for="log in detailLogs" :key="log.id" class="log-item">
-              <div><strong>{{ log.action }}</strong><span>{{ formatDateTime(log.createdAt) }} · {{ log.operator }}</span></div>
-              <span class="log-status">{{ log.beforeStatus || '-' }} → {{ log.afterStatus || '-' }}</span>
-              <p>{{ log.reason || '无补充说明' }}</p>
+            <div class="amount-summary">
+              <span>商品金额 ¥{{ money(detail.goodsAmount) }}</span>
+              <span>运费 ¥{{ money(detail.freightAmount) }}</span>
+              <strong>实付金额 ¥{{ money(detail.totalAmount) }}</strong>
             </div>
-          </div>
-          <div v-else class="empty-log">暂无交易日志</div>
-        </section>
+          </section>
+
+          <section class="detail-section">
+            <h3>支付信息</h3>
+            <div class="desc-grid">
+              <div class="desc-item"><span class="desc-label">支付方式</span><span class="desc-value">{{ detail.payMethod }}</span></div>
+              <div class="desc-item"><span class="desc-label">支付状态</span><span class="desc-value">{{ detail.paidAt ? '已支付' : '未支付' }}</span></div>
+              <div class="desc-item"><span class="desc-label">支付时间</span><span class="desc-value">{{ formatDateTime(detail.paidAt) }}</span></div>
+            </div>
+          </section>
+
+          <section v-if="detail.cancelReason" class="detail-section">
+            <h3>取消信息</h3>
+            <div class="notice-box"><strong>取消原因</strong><span>{{ detail.cancelReason }}</span><small>{{ formatDateTime(detail.cancelledAt) }}</small></div>
+          </section>
+        </div>
+
+        <div v-else-if="detailTab === '支付流水'" class="detail-panel">
+          <section class="detail-section">
+            <h3>支付流水</h3>
+            <p class="section-tip">同一订单可多次发起支付，每次发起都会生成一条流水记录，仅「支付成功」的流水计入实付金额。</p>
+            <div v-if="detailPayments.length" class="pay-table">
+              <div class="pay-row pay-head">
+                <span>流水号</span>
+                <span>支付方式</span>
+                <span class="align-right">支付金额</span>
+                <span>支付状态</span>
+                <span>发起时间</span>
+                <span>完成时间</span>
+                <span>说明</span>
+              </div>
+              <div v-for="pay in detailPayments" :key="pay.id" class="pay-row">
+                <span class="mono">{{ pay.id }}</span>
+                <span>{{ pay.payChannel }}</span>
+                <span class="align-right pay-amount">¥{{ money(pay.amount) }}</span>
+                <span><StatusTag :status="pay.status" /></span>
+                <span class="pay-time">{{ formatDateTime(pay.requestedAt) }}</span>
+                <span class="pay-time">{{ formatDateTime(pay.finishedAt) }}</span>
+                <span class="pay-reason">{{ pay.reason }}</span>
+              </div>
+            </div>
+            <div v-else class="empty-log">该订单暂无支付流水</div>
+          </section>
+        </div>
+
+        <div v-else-if="detailTab === '客户信息'" class="detail-panel">
+          <section class="detail-section">
+            <h3>客户与收货信息</h3>
+            <div class="desc-grid">
+              <div class="desc-item"><span class="desc-label">会员 ID</span><span class="desc-value mono">{{ detail.memberId || '-' }}</span></div>
+              <div class="desc-item"><span class="desc-label">用户</span><span class="desc-value">{{ detail.userName }}</span></div>
+              <div class="desc-item"><span class="desc-label">手机号</span><span class="desc-value">{{ maskPhone(detail.phone) }}</span></div>
+              <div class="desc-item"><span class="desc-label">收货人</span><span class="desc-value">{{ detail.receiver }}</span></div>
+              <div class="desc-item desc-wide"><span class="desc-label">收货地址</span><span class="desc-value">{{ detail.address }}</span></div>
+              <div class="desc-item desc-wide"><span class="desc-label">用户备注</span><span class="desc-value">{{ detail.remark || '无' }}</span></div>
+              <div class="desc-item desc-wide"><span class="desc-label">内部备注</span><span class="desc-value">{{ detail.internalRemark || '无' }}</span></div>
+            </div>
+          </section>
+        </div>
+
+        <div v-else-if="detailTab === '物流信息'" class="detail-panel">
+          <section class="detail-section">
+            <h3>物流信息</h3>
+            <div v-if="detail.logistics" class="desc-grid">
+              <div class="desc-item"><span class="desc-label">发货状态</span><span class="desc-value">已发货</span></div>
+              <div class="desc-item"><span class="desc-label">物流公司</span><span class="desc-value">{{ detail.logistics.carrier }}</span></div>
+              <div class="desc-item"><span class="desc-label">物流单号</span><span class="desc-value mono">{{ detail.logistics.trackingNo }}</span></div>
+              <div class="desc-item"><span class="desc-label">发货时间</span><span class="desc-value">{{ formatDateTime(detail.logistics.shippedAt) }}</span></div>
+            </div>
+            <div v-else class="empty-log">订单尚未发货，暂无物流信息</div>
+          </section>
+
+          <section v-if="detail.logistics" class="detail-section">
+            <h3>物流轨迹</h3>
+            <div v-if="detailTracks.length" class="timeline">
+              <div v-for="node in detailTracks" :key="node.id" class="timeline-item">
+                <span class="dot"></span>
+                <div class="timeline-body">
+                  <div><strong>{{ node.status }}</strong><span>{{ formatDateTime(node.occurredAt) }}</span></div>
+                  <p>{{ node.description }}</p>
+                </div>
+              </div>
+            </div>
+            <div v-else class="timeline-empty">承运商暂未回传轨迹，暂无轨迹节点</div>
+          </section>
+        </div>
+
+        <div v-else class="detail-panel">
+          <section class="detail-section">
+            <h3>订单日志</h3>
+            <div v-if="detailLoading" class="inline-loading"><span class="spinner"></span>正在加载日志</div>
+            <p v-else-if="detailError" class="fs-12 text-red">{{ detailError }}</p>
+            <div v-else-if="detailLogs.length" class="log-list">
+              <div v-for="log in detailLogs" :key="log.id" class="log-item">
+                <div><strong>{{ log.action }}</strong><span>{{ formatDateTime(log.createdAt) }} · {{ log.operator }}</span></div>
+                <span class="log-status">{{ log.beforeStatus || '-' }} → {{ log.afterStatus || '-' }}</span>
+                <p>{{ log.reason || '无补充说明' }}</p>
+              </div>
+            </div>
+            <div v-else class="empty-log">暂无交易日志</div>
+          </section>
+        </div>
       </div>
     </ProModal>
 
@@ -255,25 +329,48 @@ async function changeTab(tab) {
 
 const detailVisible = ref(false)
 const detail = ref(null)
+const detailTabs = ['订单信息', '支付流水', '客户信息', '物流信息', '订单日志']
+const detailTab = ref('订单信息')
+const detailPanelRef = ref(null)
+
+/** 切换页签时把弹层内容区滚回顶部，避免沿用上一页签的滚动位置 */
+function selectDetailTab(tab) {
+  if (detailTab.value === tab) return
+  detailTab.value = tab
+  const scroller = detailPanelRef.value?.closest('.modal-body')
+  if (scroller) scroller.scrollTop = 0
+}
 const detailLogs = ref([])
+const detailPayments = ref([])
+const detailTracks = ref([])
 const detailLoading = ref(false)
 const detailError = ref('')
 let detailRequestId = 0
 async function openDetail(row) {
   const requestId = ++detailRequestId
   detail.value = row
+  detailTab.value = '订单信息'
   detailLogs.value = []
+  detailPayments.value = []
+  detailTracks.value = []
   detailError.value = ''
   detailLoading.value = true
   detailVisible.value = true
   try {
-    const [current, logs] = await Promise.all([
+    const trackingNo = row.logistics?.trackingNo
+    const [current, logs, payments, tracks] = await Promise.all([
       mock.get('salesOrders', row.id),
-      mock.query('tradeLogs', { page: 1, pageSize: 1000, bizType: '销售订单', bizId: row.id, sorter: { field: 'createdAt', order: 'desc' } }),
+      mock.query('tradeLogs', { page: 1, pageSize: 1000, bizType: '销售订单', bizId: row.id, sorter: { field: 'createdAt', order: 'asc' } }),
+      mock.query('salePayments', { page: 1, pageSize: 1000, orderId: row.id, sorter: { field: 'requestedAt', order: 'desc' } }),
+      trackingNo
+        ? mock.query('trackingEvents', { page: 1, pageSize: 1000, trackingNo, sorter: { field: 'occurredAt', order: 'desc' } })
+        : Promise.resolve({ list: [] }),
     ])
     if (requestId !== detailRequestId) return
     detail.value = current
     detailLogs.value = logs.list
+    detailPayments.value = payments.list
+    detailTracks.value = tracks.list
   } catch (error) {
     console.error('[SaleOrderList] 详情加载失败', error)
     if (requestId === detailRequestId) detailError.value = error.message || '订单详情加载失败，请重试'
@@ -365,7 +462,10 @@ onMounted(() => {
 .goods-sku { margin-top: var(--space-xs); color: var(--text-muted); font-size: var(--fs-12); }
 .price-text { font-variant-numeric: tabular-nums; }
 .status-cell { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs); }
-.detail-stack { display: flex; flex-direction: column; gap: var(--space-xl); }
+.detail-stack { display: flex; flex-direction: column; gap: var(--space-lg); }
+.detail-tabs { margin-bottom: 0; overflow-x: auto; }
+.detail-tabs .tabs-item { flex: 0 0 auto; white-space: nowrap; }
+.detail-panel { display: flex; flex-direction: column; gap: var(--space-xl); }
 .detail-title { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); padding-bottom: var(--space-lg); border-bottom: 1px solid var(--border-light); }
 .detail-title > div:first-child { display: flex; flex-direction: column; gap: var(--space-xs); }
 .detail-title strong { font-family: var(--font-mono); font-size: var(--fs-16); }
@@ -379,19 +479,40 @@ onMounted(() => {
 .amount-summary { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-lg); margin-top: var(--space-md); font-size: var(--fs-13); }
 .amount-summary strong { color: var(--color-danger); }
 .desc-wide { grid-column: 1 / -1; }
+.mono { font-family: var(--font-mono); font-size: var(--fs-12); }
 .notice-box { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-md); background: var(--color-info-soft); color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.6; }
 .notice-box.danger { background: var(--color-danger-soft); color: var(--color-danger); }
 .notice-box small { color: var(--text-muted); }
 .log-list { display: flex; flex-direction: column; }
-.log-item { position: relative; padding: 0 0 var(--space-lg) var(--space-lg); border-left: 1px solid var(--border-color); }
+.log-item { display: block; position: relative; padding: 0 0 var(--space-xl) var(--space-lg); border-left: 1px solid var(--border-color); border-bottom: none; }
 .log-item:last-child { padding-bottom: 0; border-left-color: transparent; }
-.log-item::before { content: ''; position: absolute; top: 4px; left: -4px; width: 7px; height: 7px; border-radius: var(--radius-full); background: var(--color-primary); }
-.log-item > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
-.log-item > div span, .log-item p { color: var(--text-muted); font-size: var(--fs-12); }
-.log-item p { margin: var(--space-xs) 0 0; line-height: 1.6; }
-.log-status { display: inline-block; margin-top: var(--space-xs); color: var(--text-secondary); font-size: var(--fs-12); }
+.log-item::before { content: ''; position: absolute; top: 5px; left: -4px; width: 7px; height: 7px; border-radius: var(--radius-full); background: var(--color-primary); }
+.log-item > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-lg); }
+.log-item > div strong { font-size: var(--fs-13); font-weight: 600; }
+.log-item > div span { flex: 0 0 auto; color: var(--text-muted); font-size: var(--fs-12); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.log-item p { margin: var(--space-sm) 0 0; color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.7; }
+.log-status { display: inline-flex; margin-top: var(--space-sm); padding: 2px 8px; border-radius: var(--radius-full); background: var(--bg-muted); color: var(--text-secondary); font-size: var(--fs-12); line-height: 1.6; white-space: nowrap; }
+.section-tip { margin: 0 0 var(--space-md); color: var(--text-muted); font-size: var(--fs-12); line-height: 1.7; }
+.pay-table { display: flex; flex-direction: column; border: 1px solid var(--border-light); border-radius: var(--radius-md); overflow: hidden; }
+.pay-row { display: grid; grid-template-columns: 122px 82px 94px 76px 132px 132px minmax(110px, 1fr); align-items: center; gap: 12px; padding: 14px 16px; font-size: var(--fs-13); }
+.pay-row + .pay-row { border-top: 1px solid var(--border-lighter); }
+.pay-head { background: var(--bg-muted); color: var(--text-muted); font-size: var(--fs-12); }
+.pay-amount { font-variant-numeric: tabular-nums; font-weight: 600; }
+.pay-time { color: var(--text-muted); font-size: var(--fs-12); font-variant-numeric: tabular-nums; }
+.pay-reason { color: var(--text-secondary); font-size: var(--fs-12); line-height: 1.6; }
 .inline-loading { display: flex; align-items: center; justify-content: center; gap: var(--space-sm); padding: var(--space-lg); color: var(--text-muted); font-size: var(--fs-13); }
 .empty-log { padding: var(--space-lg); border-radius: var(--radius-md); background: var(--bg-muted); color: var(--text-muted); text-align: center; font-size: var(--fs-13); }
+.timeline { padding-top: var(--space-xs); }
+.timeline-item { position: relative; display: flex; gap: var(--space-md); padding-bottom: var(--space-lg); }
+.timeline-item::before { content: ''; position: absolute; top: 12px; bottom: 0; left: 4px; width: 1px; background: var(--border-color); }
+.timeline-item:last-child::before { display: none; }
+.dot { position: relative; z-index: 1; flex: 0 0 9px; width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; background: var(--color-primary); }
+.timeline-body { flex: 1; }
+.timeline-body > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.timeline-body strong { font-size: var(--fs-13); }
+.timeline-body span { color: var(--text-muted); font-size: var(--fs-12); }
+.timeline-body p { margin: var(--space-xs) 0 0; color: var(--text-secondary); font-size: var(--fs-13); }
+.timeline-empty { padding: var(--space-lg); color: var(--text-muted); text-align: center; font-size: var(--fs-13); }
 .target-card { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-lg); border-radius: var(--radius-md); background: var(--bg-muted); }
 .target-card > div:first-child, .target-amount { display: flex; flex-direction: column; gap: var(--space-xs); }
 .target-card span { color: var(--text-muted); font-size: var(--fs-12); }

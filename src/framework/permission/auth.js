@@ -111,15 +111,15 @@ const LOGIN_ACCOUNTS = [
   { account: 'warehouse', passwordMd5: 'e10adc3949ba59abbe56e057f20f883e', role: 'warehouse', name: '仓库专员', department: '仓储物流部' },
 ]
 
-const DEFAULT_DEMO_ACCOUNT = LOGIN_ACCOUNTS.find((item) => item.role === 'operations') || LOGIN_ACCOUNTS[0]
+const DEFAULT_DEMO_ACCOUNT = LOGIN_ACCOUNTS.find((item) => item.role === 'super_admin') || LOGIN_ACCOUNTS[0]
 
 const SESSION_KEY = 'anshenghua-gold-admin:session'
 
 const state = reactive({
   loggedIn: false,
-  role: 'operations',
-  user: { name: '运营专员', department: '平台运营部' },
-  permissions: [...(ROLE_PRESETS.operations.permissions || [])],
+  role: 'super_admin',
+  user: { name: '系统管理员', department: '平台运营部' },
+  permissions: [...(ROLE_PRESETS.super_admin.permissions || [])],
 })
 
 function hasPermission(code) {

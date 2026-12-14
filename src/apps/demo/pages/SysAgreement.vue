@@ -54,7 +54,7 @@
     </template>
   </ListPage>
 
-  <ProModal v-model:visible="viewVisible" title="协议详情" width="820px" :show-footer="false">
+  <ProModal v-model:visible="viewVisible" title="协议详情" width="820px" :show-footer="false" height="min(calc(100vh - 48px), 760px)">
     <div v-if="viewTarget" class="detail-stack">
       <div class="detail-hero">
         <div class="detail-heading">
@@ -85,6 +85,7 @@
 
   <ProModal
     v-model:visible="formVisible"
+    height="min(calc(100vh - 48px), 800px)"
     :title="formMode === 'create' ? '新建协议' : '编辑协议'"
     width="780px"
     :confirm-loading="saving"
@@ -145,6 +146,7 @@
 
   <ProModal
     v-model:visible="historyVisible"
+    height="min(calc(100vh - 48px), 760px)"
     title="历史版本"
     width="760px"
     :show-footer="false"

@@ -93,6 +93,7 @@
 
     <ProModal
       v-model:visible="storeVisible"
+      height="min(calc(100vh - 48px), 680px)"
       :title="storeId ? '编辑门店' : '新增门店'"
       width="680px"
       :confirm-loading="saving"
@@ -152,7 +153,7 @@
       <p class="fs-13">确定删除门店「{{ deleteTarget?.name }}」？删除后用户端将不再展示该自提点。</p>
     </ProModal>
 
-    <ProModal v-model:visible="detailVisible" title="核销详情" width="700px" :show-footer="false">
+    <ProModal v-model:visible="detailVisible" title="核销详情" width="700px" :show-footer="false" height="min(calc(100vh - 48px), 560px)">
       <div v-if="detail" class="detail-stack">
         <div class="detail-title">
           <div><strong>{{ detail.id }}</strong><span>{{ detail.enterpriseName }}</span></div>

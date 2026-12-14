@@ -52,7 +52,7 @@
       </template>
     </ListPage>
 
-    <ProModal v-model:visible="detailVisible" title="会员冻结详情" width="720px" :show-footer="false">
+    <ProModal v-model:visible="detailVisible" title="会员冻结详情" width="720px" :show-footer="false" height="min(calc(100vh - 48px), 560px)">
       <div v-if="detail" class="detail-stack">
         <div class="detail-hero">
           <div class="hero-main">

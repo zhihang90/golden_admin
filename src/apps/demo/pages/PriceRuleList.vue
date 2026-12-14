@@ -1,6 +1,6 @@
 <template>
   <ListPage ref="listRef" title="定价规则" description="配置可复用的销售定价规则，供商品规格关联" :fields="fields" :columns="columns" :request="request" selectable>
-    <template #actions><button class="btn btn-primary" @click="openCreate">新增规则</button></template>
+    <template #actions><button class="btn btn-secondary" type="button" @click="trialVisible = true">售价试算</button><button class="btn btn-primary" @click="openCreate">新增规则</button></template>
     <template #batch="{ rows, clear }">
       <button class="btn btn-primary" type="button" @click="openBatch(rows, clear)">批量调价</button>
       <button class="btn btn-secondary" type="button" @click="batchEnable(rows, clear)">批量启用</button>
@@ -74,7 +74,7 @@
     </div>
   </ProModal>
 
-  <ProModal v-model:visible="historyVisible" title="规则版本记录" width="820px" :show-footer="false">
+  <ProModal v-model:visible="historyVisible" title="规则版本记录" width="820px" :show-footer="false" height="min(calc(100vh - 48px), 760px)">
     <div v-if="historyTarget" class="history-stack">
       <div class="history-head"><strong>{{ historyTarget.name }}</strong><span>{{ historyTarget.code }} · 历史版本只读</span></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>版本</th><th>溢价方式</th><th>个人溢价</th><th>企业溢价</th><th>工费</th><th>状态</th><th>操作人</th><th>生效 / 归档时间</th></tr></thead><tbody><tr v-for="item in historyRows" :key="item.id"><td><span class="tag tag-info">{{ item.version }}</span></td><td>{{ item.premiumType === 'amount' ? '按金额' : '按比例' }}</td><td>{{ premiumText(item) }}</td><td>{{ enterpriseText(item) }}</td><td>¥{{ money(item.craftFee) }}/g</td><td><StatusTag :status="item.version === historyTarget.version ? '当前版本' : '历史版本'" :type="item.version === historyTarget.version ? 'success' : 'gray'" /></td><td>{{ item.operator }}</td><td>{{ formatDateTime(item.createdAt || item.effectiveAt) }}</td></tr></tbody></table></div>
@@ -96,7 +96,7 @@
     </div>
   </ProModal>
 
-  <ProModal v-model:visible="batchVisible" title="批量调价" width="860px" :confirm-loading="batchSaving" confirm-text="确认调价" @confirm="submitBatch">
+  <ProModal v-model:visible="batchVisible" title="批量调价" width="860px" :confirm-loading="batchSaving" confirm-text="确认调价" @confirm="submitBatch" height="min(calc(100vh - 48px), 760px)">
     <div class="form-stack">
       <div class="form-item">
         <label class="form-label">调整项</label>
@@ -142,12 +142,17 @@
       <p v-if="batchError" class="fs-12 text-red">{{ batchError }}</p>
     </div>
   </ProModal>
+
+  <ProModal v-model:visible="trialVisible" title="售价试算" width="980px" :show-footer="false" height="min(calc(100vh - 48px), 760px)">
+    <PriceCalculator />
+  </ProModal>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
+import PriceCalculator from './PriceCalculator.vue'
 import RadioGroup from '../../../framework/components/RadioGroup.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import InlineNumber from '../../../framework/components/InlineNumber.vue'
@@ -297,6 +302,7 @@ async function toggleStatus(row) {
   listRef.value?.refresh(); loadData()
 }
 
+const trialVisible = ref(false)
 const historyVisible = ref(false)
 const historyTarget = ref(null)
 const historyRows = ref([])

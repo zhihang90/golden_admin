@@ -39,7 +39,6 @@ export const demoNav = {
           label: '行情管理',
           items: [
             { page: 'market-quote', label: '市场行情', icon: 'trending-up', permission: 'market:view' },
-            { page: 'base-rate-strategy', label: '基础金价策略', icon: 'sliders', permission: 'market:view' },
           ],
         },
       ],
@@ -59,7 +58,6 @@ export const demoNav = {
           label: '金价管理',
           items: [
             { page: 'price-rule-list', label: '定价管理', icon: 'percent', permission: 'product:view' },
-            { page: 'price-calculator', label: '售价试算', icon: 'file-text', permission: 'product:view' },
             { page: 'price-change-log', label: '调价记录', icon: 'scroll-text', permission: 'product:view' },
           ],
         },
@@ -81,14 +79,13 @@ export const demoNav = {
           label: '发货管理',
           items: [
             { page: 'delivery-pending', label: '待发货订单', icon: 'truck', permission: 'logistics:view' },
-            { page: 'delivery-record', label: '发货记录', icon: 'package-check', permission: 'logistics:view' },
-            { page: 'logistics-track', label: '物流轨迹', icon: 'scroll-text', permission: 'logistics:view' },
+            { page: 'delivery-record', label: '物流快递', icon: 'package-check', permission: 'logistics:view' },
           ],
         },
         {
           label: '提货核销',
           items: [
-            { page: 'enterprise-verify-record', label: '门店管理', icon: 'store', permission: 'enterprise:view' },
+            { page: 'enterprise-verify-record', label: '门店核销', icon: 'store', permission: 'enterprise:view' },
           ],
         },
       ],

@@ -6,43 +6,83 @@
     <button class="tabs-item" :class="{ active: activeTab === 'records' }" @click="activeTab = 'records'; recordRef?.refresh()">调整记录</button>
   </div>
 
-  <ListPage v-if="activeTab === 'stock'" ref="listRef" title="库存调整" description="按商品规格调整库存并保留变动流水" :fields="stockFields" :columns="stockColumns" :request="stockRequest">
-    <template #cell-product="{ row }"><div class="goods-cell"><span class="goods-name text-bold">{{ row.productName }}</span><span class="goods-sku">{{ row.productId }}</span></div></template>
-    <template #cell-variant="{ row }"><span class="variant-pill">{{ row.grams }}g</span><span class="variant-id">{{ row.id }}</span></template>
-    <template #cell-stock="{ row }"><strong :class="stockClass(row)">{{ row.stock }}</strong></template>
-    <template #cell-stockStatus="{ row }"><StatusTag :status="stockStatus(row)" :type="stockType(row)" /></template>
-    <template #cell-status="{ value }"><StatusTag :status="value" /></template>
-    <template #cell-updatedAt="{ value }">{{ formatDateTime(value) }}</template>
-    <template #cell-actions="{ row }"><div class="cell-actions"><button class="btn btn-text" @click="openAdjust(row)">调整库存</button></div></template>
-  </ListPage>
+  <div v-if="activeTab === 'stock'" class="stock-layout">
+    <div class="stock-list">
+      <ListPage ref="listRef" title="库存调整" description="按商品规格调整库存并保留变动流水" :fields="stockFields" :columns="stockColumns" :request="stockRequest">
+        <template #cell-product="{ row }">
+          <div v-if="row.type === 'product'" class="tree-product">
+            <span class="goods-name text-bold">{{ row.productName }}</span>
+            <span class="goods-sku">{{ row.productId }} · {{ row.variantCount }} 个规格</span>
+          </div>
+          <div v-else class="tree-sku">
+            <span class="tree-branch"></span>
+            <span class="variant-pill">{{ row.grams }}g</span>
+          </div>
+        </template>
+        <template #cell-stock="{ row }"><strong :class="row.type === 'sku' ? stockClass(row) : ''">{{ row.stock }}</strong></template>
+        <template #cell-threshold="{ row }">{{ row.type === 'sku' ? row.threshold : '-' }}</template>
+        <template #cell-stockStatus="{ row }"><StatusTag :status="row.stockStatus" :type="stockType(row)" /></template>
+        <template #cell-status="{ row }"><StatusTag v-if="row.type === 'sku'" :status="row.status" /><span v-else class="text-muted">-</span></template>
+        <template #cell-updatedAt="{ value }">{{ formatDateTime(value) }}</template>
+        <template #cell-actions="{ row }">
+          <div v-if="row.type === 'sku'" class="cell-actions">
+            <button class="btn btn-text" :class="{ 'is-adjusting': target?.id === row.id }" @click="openAdjust(row)">
+              {{ target?.id === row.id ? '调整中' : '调整库存' }}
+            </button>
+          </div>
+        </template>
+      </ListPage>
+    </div>
+
+    <aside class="stock-aside">
+      <div class="aside-card">
+        <div class="aside-head">
+          <strong>调整规格库存</strong>
+          <button v-if="target" class="btn btn-text" type="button" @click="target = null">取消</button>
+        </div>
+        <div v-if="target" class="form-stack">
+          <div class="target-card">
+            <div><strong>{{ target.productName }}</strong><span>{{ target.grams }}g · {{ target.id }}</span></div>
+            <div class="current-stock"><span>当前库存</span><strong>{{ target.stock }}</strong></div>
+          </div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>调整方式</label>
+            <ProSelect v-model="adjustForm.type" class="form-control">
+              <option value="采购入库">采购入库</option>
+              <option value="人工出库">人工出库</option>
+              <option value="盘点调整">盘点调整</option>
+            </ProSelect>
+          </div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>{{ adjustForm.type === '盘点调整' ? '盘点后库存' : '调整数量' }}</label>
+            <input v-model.number="adjustForm.quantity" type="number" min="0" step="1" class="form-control" />
+          </div>
+          <div class="form-item">
+            <label class="form-label"><span class="required">*</span>调整原因</label>
+            <textarea v-model="adjustForm.reason" class="form-control" placeholder="请填写补货、出库或盘点原因"></textarea>
+          </div>
+          <div class="stock-preview">
+            <span>调整后库存</span>
+            <strong :class="{ 'text-red': resultStock <= target.threshold }">{{ resultStock }}</strong>
+            <span v-if="resultStock <= target.threshold" class="tag tag-warning">将触发低库存预警</span>
+          </div>
+          <button class="btn btn-primary" type="button" :disabled="saving" @click="saveAdjustment">{{ saving ? '提交中…' : '确认调整' }}</button>
+        </div>
+        <div v-else class="aside-empty">点击左侧规格行的「调整库存」，自动填充该 SKU 的信息；调整后列表、汇总与调整记录同步更新。</div>
+      </div>
+    </aside>
+  </div>
 
   <ListPage v-else ref="recordRef" title="库存调整记录" description="库存变动只读审计流水" :fields="recordFields" :columns="recordColumns" :request="recordRequest">
     <template #cell-changeQuantity="{ value }"><strong :class="value > 0 ? 'text-green' : 'text-red'">{{ value > 0 ? '+' : '' }}{{ value }}</strong></template>
     <template #cell-stockChange="{ row }"><span class="text-muted">{{ row.beforeStock }}</span><span class="change-arrow">→</span><strong>{{ row.afterStock }}</strong></template>
     <template #cell-createdAt="{ value }">{{ formatDateTime(value) }}</template>
   </ListPage>
-
-  <ProModal v-model:visible="adjustVisible" title="调整规格库存" :confirm-loading="saving" confirm-text="确认调整" @confirm="saveAdjustment">
-    <div v-if="target" class="form-stack">
-      <div class="target-card">
-        <div><strong>{{ target.productName }}</strong><span>{{ target.grams }}g · {{ target.id }}</span></div>
-        <div class="current-stock"><span>当前库存</span><strong>{{ target.stock }}</strong></div>
-      </div>
-      <div class="form-row">
-        <div class="form-item"><label class="form-label"><span class="required">*</span>调整方式</label><ProSelect v-model="adjustForm.type" class="form-control"><option value="采购入库">采购入库</option><option value="人工出库">人工出库</option><option value="盘点调整">盘点调整</option></ProSelect></div>
-        <div class="form-item"><label class="form-label"><span class="required">*</span>{{ adjustForm.type === '盘点调整' ? '盘点后库存' : '调整数量' }}</label><input v-model.number="adjustForm.quantity" type="number" min="0" step="1" class="form-control" /></div>
-      </div>
-      <div class="form-item"><label class="form-label"><span class="required">*</span>调整原因</label><textarea v-model="adjustForm.reason" class="form-control" placeholder="请填写补货、出库或盘点原因"></textarea></div>
-      <div class="stock-preview"><span>调整后库存</span><strong :class="{ 'text-red': resultStock <= target.threshold }">{{ resultStock }}</strong><span v-if="resultStock <= target.threshold" class="tag tag-warning">将触发低库存预警</span></div>
-      <p v-if="error" class="fs-12 text-red">{{ error }}</p>
-    </div>
-  </ProModal>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
-import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import SummaryBar from '../../../framework/components/SummaryBar.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
@@ -59,16 +99,16 @@ const summaryItems = computed(() => [
   { label: '低库存规格', value: summary.low, tip: '库存不高于预警阈值', tone: 'warning' },
   { label: '售罄规格', value: summary.zero, tip: '用户端已置灰不可购', tone: 'danger' },
 ])
-const stockFields = [
+const weightOptions = ref([])
+const stockFields = computed(() => [
   { key: 'kwName', label: '商品名称', placeholder: '请输入商品名称' },
   { key: 'kwProductNo', label: '商品编号', placeholder: '请输入商品编号' },
-  { key: 'kwSkuNo', label: '规格编号', placeholder: '请输入规格编号' },
+  { key: 'grams', label: '克重规格', type: 'select', options: weightOptions.value.map((item) => ({ label: item.label, value: item.value })) },
   { key: 'category', label: '商品分类', type: 'select', options: [{ label: '金条', value: 'bar' }, { label: '生肖金条', value: 'zodiac' }, { label: '金币', value: 'coin' }] },
-  { key: 'status', label: '规格状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
-]
+  { key: 'status', label: '规格状态', type: 'select', options: [{ label: '上架', value: '上架' }, { label: '下架', value: '下架' }] },
+])
 const stockColumns = [
-  { key: 'product', label: '商品信息', minWidth: 250 },
-  { key: 'variant', label: '克重规格', width: 170 },
+  { key: 'product', label: '商品 / 规格', minWidth: 300 },
   { key: 'stock', label: '当前库存', width: 100, align: 'right' },
   { key: 'threshold', label: '预警阈值', width: 100, align: 'right' },
   { key: 'stockStatus', label: '库存状态', width: 100 },
@@ -96,21 +136,45 @@ const recordColumns = [
   { key: 'createdAt', label: '时间', width: 150 },
 ]
 
-function stockStatus(row) { return Number(row.stock) === 0 ? '售罄' : Number(row.stock) <= Number(row.threshold) ? '低库存' : '有库存' }
-function stockType(row) { return stockStatus(row) === '售罄' ? 'danger' : stockStatus(row) === '低库存' ? 'warning' : 'success' }
+function variantStockStatus(item) { return Number(item.stock) === 0 ? '售罄' : Number(item.stock) <= Number(item.threshold) ? '低库存' : '有库存' }
+function stockType(row) {
+  const status = row.stockStatus || variantStockStatus(row)
+  return status === '售罄' ? 'danger' : status === '低库存' ? 'warning' : 'success'
+}
 function stockClass(row) { return Number(row.stock) === 0 ? 'text-red' : Number(row.stock) <= Number(row.threshold) ? 'text-orange' : '' }
 
+/** 按商品聚合为树形行：商品行为父级，克重规格（SKU）为子级 */
 async function stockRequest(params) {
-  const { page = 1, pageSize = 10, kwName = '', kwProductNo = '', kwSkuNo = '', ...filters } = params
-  const result = await mock.query('productVariants', { page: 1, pageSize: 10000, ...filters })
+  const { page = 1, pageSize = 10, kwName = '', kwProductNo = '', grams = '', category = '', status = '' } = params
+  const [productsResult, variantsResult] = await Promise.all([
+    mock.query('products', { page: 1, pageSize: 1000 }),
+    mock.query('productVariants', { page: 1, pageSize: 10000 }),
+  ])
   const lower = (value) => String(value ?? '').toLowerCase()
-  const rows = result.list.filter((item) =>
+  const matched = variantsResult.list.filter((item) =>
+    (!grams || String(item.grams) === String(grams)) &&
+    (!category || item.category === category) &&
+    (!status || item.status === status) &&
     (!kwName || lower(item.productName).includes(lower(kwName))) &&
-    (!kwProductNo || lower(item.productId).includes(lower(kwProductNo))) &&
-    (!kwSkuNo || lower(item.id).includes(lower(kwSkuNo)))
+    (!kwProductNo || lower(item.productId).includes(lower(kwProductNo)))
   )
-  const paged = paginateRows(rows, page, pageSize)
-  return { ...paged, list: paged.list.map((item) => ({ ...item, stockStatus: stockStatus(item) })) }
+  const grouped = new Map()
+  matched.forEach((item) => {
+    if (!grouped.has(item.productId)) grouped.set(item.productId, [])
+    grouped.get(item.productId).push(item)
+  })
+  const rows = []
+  productsResult.list.filter((product) => grouped.has(product.id)).forEach((product) => {
+    const variants = [...grouped.get(product.id)].sort((a, b) => Number(a.grams) - Number(b.grams))
+    const totalStock = variants.reduce((sum, item) => sum + Number(item.stock), 0)
+    const totalStatus = totalStock === 0 ? '售罄' : variants.some((item) => Number(item.stock) <= Number(item.threshold)) ? '低库存' : '有库存'
+    rows.push({
+      key: `p-${product.id}`, type: 'product', level: 1, productId: product.id, productName: product.name,
+      variantCount: variants.length, stock: totalStock, stockStatus: totalStatus, updatedAt: product.updatedAt,
+    })
+    variants.forEach((item) => rows.push({ ...item, key: `v-${item.id}`, type: 'sku', level: 2, stockStatus: variantStockStatus(item) }))
+  })
+  return paginateRows(rows, page, pageSize)
 }
 async function recordRequest(params) {
   const { page = 1, pageSize = 10, kwName2 = '', kwSkuNo2 = '', kwFlowNo = '', kwReason = '', ...filters } = params
@@ -133,10 +197,8 @@ async function loadSummary() {
   summary.zero = result.list.filter((item) => item.stock === 0).length
 }
 
-const adjustVisible = ref(false)
 const saving = ref(false)
 const target = ref(null)
-const error = ref('')
 const adjustForm = reactive({ type: '采购入库', quantity: 0, reason: '' })
 const resultStock = computed(() => {
   if (!target.value) return 0
@@ -144,14 +206,16 @@ const resultStock = computed(() => {
   if (adjustForm.type === '盘点调整') return quantity
   return Number(target.value.stock) + (adjustForm.type === '采购入库' ? quantity : -quantity)
 })
-function openAdjust(row) { target.value = row; Object.assign(adjustForm, { type: '采购入库', quantity: 0, reason: '' }); error.value = ''; adjustVisible.value = true }
+function openAdjust(row) {
+  target.value = row
+  Object.assign(adjustForm, { type: '采购入库', quantity: 0, reason: '' })
+}
 
 async function saveAdjustment() {
-  error.value = ''
   const quantity = Number(adjustForm.quantity)
-  if (!Number.isInteger(quantity) || quantity < 0 || (adjustForm.type !== '盘点调整' && quantity === 0)) { error.value = '请输入有效的非负整数数量，出入库数量须大于 0'; return }
-  if (resultStock.value < 0) { error.value = '调整后库存不能小于 0'; return }
-  if (!adjustForm.reason.trim()) { error.value = '请填写库存调整原因'; return }
+  if (!Number.isInteger(quantity) || quantity < 0 || (adjustForm.type !== '盘点调整' && quantity === 0)) { showToast('请输入有效的非负整数数量，出入库数量须大于 0'); return }
+  if (resultStock.value < 0) { showToast('调整后库存不能小于 0'); return }
+  if (!adjustForm.reason.trim()) { showToast('请填写库存调整原因'); return }
   saving.value = true
   try {
     const now = new Date().toISOString()
@@ -160,28 +224,66 @@ async function saveAdjustment() {
     const variants = product.variants.map((item) => item.id === row.id ? { ...item, stock: resultStock.value } : item)
     const nextProduct = summarizeProduct({ ...product, updatedAt: now }, variants)
     const changeQuantity = resultStock.value - row.stock
+    const afterStock = resultStock.value
     await Promise.all([
-      mock.update('productVariants', row.id, { stock: resultStock.value, updatedAt: now }),
+      mock.update('productVariants', row.id, { stock: afterStock, updatedAt: now }),
       mock.update('products', product.id, nextProduct),
       mock.create('stockRecords', {
         id: `STK${Date.now()}`, variantId: row.id, productName: row.productName, variantLabel: `${row.grams}g`, changeType: adjustForm.type,
-        beforeStock: row.stock, changeQuantity, afterStock: resultStock.value, reason: adjustForm.reason.trim(), operator: '系统管理员', createdAt: now,
+        beforeStock: row.stock, changeQuantity, afterStock, reason: adjustForm.reason.trim(), operator: '系统管理员', createdAt: now,
       }),
     ])
-    adjustVisible.value = false
-    showToast(`库存已调整：${row.stock} → ${resultStock.value}`)
+    showToast(`库存已调整：${row.stock} → ${afterStock}`)
+    const updated = await mock.get('productVariants', row.id)
+    target.value = { ...row, stock: updated.stock, threshold: updated.threshold, updatedAt: updated.updatedAt }
+    Object.assign(adjustForm, { type: '采购入库', quantity: 0, reason: '' })
     listRef.value?.refresh()
     loadSummary()
+    recordRef.value?.refresh()
   } finally { saving.value = false }
 }
 
-onMounted(loadSummary)
+/** 克重筛选项取自数据字典「可售克重」（dict.weight） */
+async function loadWeights() {
+  const result = await mock.query('dictionaries', { page: 1, pageSize: 100 })
+  const dict = result.list.find((item) => item.code === 'dict.weight' && item.status === '启用')
+  weightOptions.value = (dict?.items || [])
+    .filter((item) => item.status === '启用')
+    .sort((a, b) => Number(a.sort) - Number(b.sort))
+    .map((item) => ({ label: item.label, value: item.value }))
+}
+
+onMounted(() => { loadSummary(); loadWeights() })
 </script>
 
 <style scoped>
 .variant-pill { display: inline-flex; padding: 2px var(--space-sm); border-radius: var(--radius-sm); background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; }
-.variant-id { display: block; margin-top: var(--space-xs); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-12); }
+.tree-product { display: flex; flex-direction: column; gap: 2px; }
+.tree-product .goods-name { font-weight: 600; }
+.tree-sku { display: flex; align-items: center; padding-left: 18px; }
+.tree-branch { width: 12px; height: 1px; margin-right: 6px; background: var(--border-color); }
 .change-arrow { margin: 0 var(--space-sm); color: var(--text-muted); }
+/* 左列表 + 右调整表单：点击规格行后自动填充并保持选中态 */
+.stock-layout { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: var(--space-lg); align-items: start; }
+.stock-list { min-width: 0; }
+.stock-aside { position: sticky; top: var(--space-lg); }
+.aside-card { display: flex; flex-direction: column; gap: var(--space-lg); padding: var(--space-lg); border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--bg-card); }
+.aside-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.aside-head strong { font-size: var(--fs-14); }
+.aside-empty { color: var(--text-muted); font-size: var(--fs-13); line-height: 1.8; }
+.stock-aside .form-item { grid-template-columns: 1fr; row-gap: 6px; }
+.stock-aside .form-item > *:not(.form-label) { grid-column: 1; }
+.stock-aside .form-label { padding-top: 0; text-align: left; }
+.stock-aside .target-card { flex-direction: column; align-items: stretch; gap: var(--space-sm); }
+.stock-aside .current-stock { justify-content: flex-start; padding-top: var(--space-sm); border-top: 1px solid var(--border-lighter); }
+.stock-aside .stock-preview { flex-wrap: wrap; }
+.stock-aside .btn-primary { width: 100%; justify-content: center; }
+.stock-aside .form-control { width: 100%; }
+.is-adjusting { color: var(--color-primary); font-weight: 600; }
+@media (max-width: 1360px) {
+  .stock-layout { grid-template-columns: minmax(0, 1fr); }
+  .stock-aside { position: static; }
+}
 .target-card { display: flex; align-items: center; justify-content: space-between; padding: var(--space-lg); border-radius: var(--radius-md); background: var(--bg-muted); }
 .target-card > div:first-child { display: flex; flex-direction: column; gap: var(--space-xs); }
 .target-card span { color: var(--text-muted); font-size: var(--fs-12); }

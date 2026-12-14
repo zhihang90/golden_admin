@@ -45,7 +45,7 @@
       </template>
     </ListPage>
 
-    <ProModal v-model:visible="detailVisible" :title="`${title}详情`" width="640px" :show-footer="false">
+    <ProModal v-model:visible="detailVisible" :title="`${title}详情`" width="640px" :show-footer="false" height="min(calc(100vh - 48px), 560px)">
       <div v-if="detail" class="detail-stack">
         <div class="detail-hero">
           <div class="hero-main">

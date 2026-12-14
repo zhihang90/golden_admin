@@ -199,7 +199,7 @@ function summarizeProduct(product, variants = product.variants || []) {
   }
 }
 
-function makeVariant(productId, grams, price, stock, threshold = 5, status = '启用', ruleId = '') {
+function makeVariant(productId, grams, price, stock, threshold = 5, status = '上架', ruleId = '') {
   return {
     id: `${productId}:${grams}g`,
     label: `${grams}g`,
@@ -219,59 +219,112 @@ const productImages = {
   bean: '/images/products/bean.jpg',
 }
 
+/**
+ * 商品详情内容：产品介绍 / 场景展示 / 价格说明，均为富文本 HTML，
+ * 由管理端「新增商品」弹层的富文本编辑器维护，用户端商品详情按页签展示。
+ */
+const productDetailContent = {
+  'zodiac-sheet': {
+    intro: '<h3>丁未羊年 · 一物一证</h3><p>以丁未羊年生肖为主题，1 克足金 999.9 压铸成片，正面生肖浮雕、背面品牌与克重标识，随附国检证书与防伪封装。</p><ul><li>材质：足金 999.9</li><li>工艺：压铸 + 浮雕</li><li>附件：国检证书、防伪封装、电子发票</li></ul>',
+    scenes: '<h3>适用场景</h3><ul><li>生肖贺岁赠礼，适合长辈、亲友与企业年礼</li><li>纪念收藏，带证书便于长期留存</li><li>小额资产配置，1 克起、门槛低</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价 = 实时金价 × 克重 + 加工工费，金价随行情变动，以支付时锁定的金价成交。</p><ul><li>工费按件收取，不随金价波动</li><li>金价每 5 分钟同步上金所行情</li><li>非质量问题不支持七天无理由退货</li></ul>',
+  },
+  'zodiac-bar': {
+    intro: '<h3>丁未羊年贺岁金条</h3><p>生肖贺岁主题投资金条，足金 999.9 精铸成型，四档克重可选，正面生肖图案、背面压印克重与编号，可作年度收藏。</p><ul><li>材质：足金 999.9</li><li>工艺：精铸 + 镜面压印</li><li>规格：20 克 / 50 克 / 100 克 / 200 克</li></ul>',
+    scenes: '<h3>适用场景</h3><ul><li>年度贺岁礼赠，成套收藏更有纪念意义</li><li>家庭资产配置，克重可自由组合</li><li>企业年会、客户答谢等批量采购</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价按「实时金价 × 克重 + 工费」计算，不同克重工费略有差异，下单时展示最终成交价。</p><ul><li>金价随上金所行情实时变动</li><li>大克重工费单克更低</li><li>支持电子发票，随货开具</li></ul>',
+  },
+  'zodiac-legacy': {
+    intro: '<h3>丁未羊年传世金条</h3><p>面向企业客户的生肖典藏金条，足金 999.9 高浮雕工艺，配套典藏包装与独立编号证书，适合长期传承与商务馈赠。</p><ul><li>材质：足金 999.9</li><li>工艺：高浮雕精铸</li><li>规格：30 克 / 50 克 / 100 克</li></ul>',
+    scenes: '<h3>适用场景</h3><ul><li>企业商务馈赠、签约纪念</li><li>周年庆典、优秀员工表彰</li><li>家族长期收藏与传承</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>企业客户按企业价成交，售价 = 实时金价 × 克重 + 工费，批量采购可联系客户经理核对报价。</p><ul><li>企业价与个人价分别核算</li><li>批量订单以确认单锁价为准</li><li>发票类型按下单时选择开具</li></ul>',
+  },
+  'bar-sheet': {
+    intro: '<h3>足金金条 AU9999 · 薄片款</h3><p>薄片工艺压制的投资金条，厚度更薄、克重直观，足金 999.9 一次成型，表面镜面处理，便于收纳与携带。</p><ul><li>材质：足金 999.9</li><li>工艺：薄片压铸</li><li>规格：10 克 / 20 克</li></ul>',
+    scenes: '<h3>适用场景</h3><ul><li>初次投资黄金，小额试水</li><li>节日礼赠，包装简洁大方</li><li>分散配置，薄片便于分批变现</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价 = 实时金价 × 克重 + 薄片工费，工费按件计算，价格随行情刷新。</p><ul><li>投资属性强，工费低于工艺金</li><li>以支付时锁定的金价为准</li><li>支持电子发票</li></ul>',
+  },
+  'bar-cf': {
+    intro: '<h3>足金金条 AU9999 · CF 款</h3><p>CF 款采用一体化封装工艺，金条与防伪卡封装成型，避免拆封损伤，足金 999.9 纯度，克重标识清晰。</p><ul><li>材质：足金 999.9</li><li>工艺：封装压铸</li><li>规格：10 克 / 100 克</li></ul>',
+    scenes: '<h3>适用场景</h3><ul><li>个人长期持有，封装形态便于保存</li><li>赠礼送礼，防伪封装更显正式</li><li>中等克重配置，兼顾流动性与成本</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价 = 实时金价 × 克重 + 封装工费，封装款工费略高于普通薄片款。</p><ul><li>金价随行情每 5 分钟刷新</li><li>成交价以支付时锁定金价为准</li><li>非质量问题不支持七天无理由退货</li></ul>',
+  },
+  'bar-trapezoid': {
+    intro: '<h3>足金金条 AU9999 · 梯形款</h3><p>梯形截面设计，握持稳定、堆叠不易倾倒，足金 999.9 精铸，适合企业批量储备与库房管理。</p><ul><li>材质：足金 999.9</li><li>工艺：梯形精铸</li><li>规格：20 克 / 50 克 / 100 克 / 200 克</li></ul>',
+    scenes: '<h3>适用场景</h3><ul><li>企业贵金属储备与资产配置</li><li>批量礼赠、员工福利</li><li>库房集中存放，梯形结构便于堆叠</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>企业客户按企业价成交，售价 = 实时金价 × 克重 + 工费，大克重单克工费更低。</p><ul><li>企业价与个人价分别核算</li><li>批量订单按确认单锁价</li><li>支持增值税专用发票</li></ul>',
+  },
+  coin: {
+    intro: '<h3>足金投资金币</h3><p>2 克足金 999.9 投资金币，正面品牌标识、背面年份纹样，圆形币面便于识别真伪，配套封装与证书。</p><ul><li>材质：足金 999.9</li><li>工艺：精制压印</li><li>规格：2 克</li></ul>',
+    scenes: '<h3>适用场景</h3><ul><li>小额收藏，单枚即可入手</li><li>儿童压岁、纪念赠礼</li><li>投资组合中的小克重补充</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价 = 实时金价 × 克重 + 造币工费，金币工费高于普通金条。</p><ul><li>金价随行情实时同步</li><li>成交价以支付时锁价为准</li><li>支持电子发票</li></ul>',
+  },
+  bean: {
+    intro: '<h3>足金金豆</h3><p>1 克足金 999.9 金豆，单颗独立封装，可按月累积、随时变现，是新手参与黄金投资的入门形态。</p><ul><li>材质：足金 999.9</li><li>工艺：熔铸成型</li><li>规格：1 克 / 颗</li></ul>',
+    scenes: '<h3>适用场景</h3><ul><li>按月定投，积少成多</li><li>亲子储蓄，培养理财习惯</li><li>小额礼赠，随手可送</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价 = 实时金价 × 克重 + 熔铸工费，单颗价格低、变动直观。</p><ul><li>金价随行情每 5 分钟刷新</li><li>多颗下单按合计克重计价</li><li>支持电子发票</li></ul>',
+  },
+  knot: {
+    intro: '<h3>福运中国结金章</h3><p>中国结造型金章，足金 999.9 压铸成型，取「福运绵长」之意，正背面均为节庆纹样，配套礼盒包装。</p><ul><li>材质：足金 999.9</li><li>工艺：压铸 + 磨砂</li><li>规格：1 克</li></ul>',
+    scenes: '<h3>适用场景</h3><ul><li>春节、婚庆等节庆礼赠</li><li>开运转运类小克重收藏</li><li>伴手礼、员工节日福利</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价 = 实时金价 × 克重 + 工艺工费，工艺款工费高于投资金条。</p><ul><li>工费按件收取</li><li>成交价以支付时锁定金价为准</li><li>非质量问题不支持七天无理由退货</li></ul>',
+  },
+}
+
 const productSeed = [
   {
-    id: 'zodiac-sheet', name: '丁未羊年金片', category: 'zodiac', audience: 'all', caption: '丁未羊年 · 规格：1克',
-    image: productImages.zodiac, gallery: [productImages.zodiac], isNew: true, status: '上架', stockLowThreshold: 5, sold: 36,
-    variants: [makeVariant('zodiac-sheet', 1, 728, 26, 5, '启用', 'SPR-ZODIAC-01')], updatedAt: hoursAgo(2), createdAt: daysAgo(32),
+    id: 'zodiac-sheet', name: '丁未羊年金片', category: 'zodiac', audience: 'all',
+    image: productImages.zodiac, gallery: [productImages.zodiac], status: '上架', stockLowThreshold: 5, sold: 36,
+    variants: [makeVariant('zodiac-sheet', 1, 728, 26, 5, '上架', 'SPR-ZODIAC-01')], updatedAt: hoursAgo(2), createdAt: daysAgo(32),
   },
   {
-    id: 'zodiac-bar', name: '丁未羊年贺岁金条', category: 'zodiac', audience: 'all', caption: '规格：20克、50克、100克、200克',
-    image: productImages.zodiac, gallery: [productImages.zodiac], isNew: true, status: '上架', stockLowThreshold: 5, sold: 28,
-    variants: [makeVariant('zodiac-bar', 20, 12760, 18, 5, '启用', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 50, 31900, 9, 5, '启用', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 100, 63800, 4, 5, '启用', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 200, 127600, 2, 5, '启用', 'SPR-ZODIAC-01')],
+    id: 'zodiac-bar', name: '丁未羊年贺岁金条', category: 'zodiac', audience: 'all',
+    image: productImages.zodiac, gallery: [productImages.zodiac], status: '上架', stockLowThreshold: 5, sold: 28,
+    variants: [makeVariant('zodiac-bar', 20, 12760, 18, 5, '上架', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 50, 31900, 9, 5, '上架', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 100, 63800, 4, 5, '上架', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 200, 127600, 2, 5, '上架', 'SPR-ZODIAC-01')],
     updatedAt: hoursAgo(5), createdAt: daysAgo(30),
   },
   {
-    id: 'zodiac-legacy', name: '丁未羊年传世金条', category: 'zodiac', audience: 'enterprise', caption: '规格：30克、50克、100克',
-    image: productImages.zodiac, gallery: [productImages.zodiac], isNew: false, status: '下架', stockLowThreshold: 5, sold: 12,
-    variants: [makeVariant('zodiac-legacy', 30, 19150, 7, 5, '启用', 'SPR-ZODIAC-01'), makeVariant('zodiac-legacy', 50, 31900, 5, 5, '启用', 'SPR-ZODIAC-01'), makeVariant('zodiac-legacy', 100, 63800, 0, 5, '启用', 'SPR-ZODIAC-01')],
+    id: 'zodiac-legacy', name: '丁未羊年传世金条', category: 'zodiac', audience: 'enterprise',
+    image: productImages.zodiac, gallery: [productImages.zodiac], status: '下架', stockLowThreshold: 5, sold: 12,
+    variants: [makeVariant('zodiac-legacy', 30, 19150, 7, 5, '上架', 'SPR-ZODIAC-01'), makeVariant('zodiac-legacy', 50, 31900, 5, 5, '上架', 'SPR-ZODIAC-01'), makeVariant('zodiac-legacy', 100, 63800, 0, 5, '上架', 'SPR-ZODIAC-01')],
     updatedAt: daysAgo(1), createdAt: daysAgo(28),
   },
   {
-    id: 'bar-sheet', name: '足金金条 AU9999 薄片款', category: 'bar', audience: 'all', caption: '薄片款 · 规格：10克、20克',
-    image: productImages.bar, gallery: [productImages.bar], isNew: false, status: '上架', stockLowThreshold: 5, sold: 42,
-    variants: [makeVariant('bar-sheet', 10, 6380, 26, 5, '启用', 'SPR-BAR-01'), makeVariant('bar-sheet', 20, 12760, 18, 5, '启用', 'SPR-BAR-01')], updatedAt: hoursAgo(1), createdAt: daysAgo(45),
+    id: 'bar-sheet', name: '足金金条 AU9999 薄片款', category: 'bar', audience: 'all',
+    image: productImages.bar, gallery: [productImages.bar], status: '上架', stockLowThreshold: 5, sold: 42,
+    variants: [makeVariant('bar-sheet', 10, 6380, 26, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-sheet', 20, 12760, 18, 5, '上架', 'SPR-BAR-01')], updatedAt: hoursAgo(1), createdAt: daysAgo(45),
   },
   {
-    id: 'bar-cf', name: '足金金条 AU9999 CF款', category: 'bar', audience: 'individual', caption: 'CF款 · 规格：10克、100克',
-    image: productImages.bar, gallery: [productImages.bar], isNew: false, status: '上架', stockLowThreshold: 5, sold: 31,
-    variants: [makeVariant('bar-cf', 10, 6380, 12, 5, '启用', 'SPR-BAR-01'), makeVariant('bar-cf', 100, 63800, 3, 5, '启用', 'SPR-BAR-01')], updatedAt: hoursAgo(3), createdAt: daysAgo(42),
+    id: 'bar-cf', name: '足金金条 AU9999 CF款', category: 'bar', audience: 'individual',
+    image: productImages.bar, gallery: [productImages.bar], status: '上架', stockLowThreshold: 5, sold: 31,
+    variants: [makeVariant('bar-cf', 10, 6380, 12, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-cf', 100, 63800, 3, 5, '上架', 'SPR-BAR-01')], updatedAt: hoursAgo(3), createdAt: daysAgo(42),
   },
   {
-    id: 'bar-trapezoid', name: '足金金条 AU9999 梯形款', category: 'bar', audience: 'enterprise', caption: '梯形款 · 规格：20克、50克、100克、200克',
-    image: productImages.bar, gallery: [productImages.bar], isNew: false, status: '上架', stockLowThreshold: 5, sold: 25,
-    variants: [makeVariant('bar-trapezoid', 20, 12760, 15, 5, '启用', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 50, 31900, 8, 5, '启用', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 100, 63800, 6, 5, '启用', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 200, 127600, 0, 5, '启用', 'SPR-BAR-01')],
+    id: 'bar-trapezoid', name: '足金金条 AU9999 梯形款', category: 'bar', audience: 'enterprise',
+    image: productImages.bar, gallery: [productImages.bar], status: '上架', stockLowThreshold: 5, sold: 25,
+    variants: [makeVariant('bar-trapezoid', 20, 12760, 15, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 50, 31900, 8, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 100, 63800, 6, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 200, 127600, 0, 5, '上架', 'SPR-BAR-01')],
     updatedAt: hoursAgo(8), createdAt: daysAgo(40),
   },
   {
-    id: 'coin', name: '足金投资金币', category: 'coin', audience: 'all', caption: '规格：2克',
-    image: productImages.coin, gallery: [productImages.coin], isNew: false, status: '上架', stockLowThreshold: 5, sold: 19,
-    variants: [makeVariant('coin', 2, 1356, 22, 5, '启用', 'SPR-COIN-01')], updatedAt: daysAgo(2), createdAt: daysAgo(50),
+    id: 'coin', name: '足金投资金币', category: 'coin', audience: 'all',
+    image: productImages.coin, gallery: [productImages.coin], status: '上架', stockLowThreshold: 5, sold: 19,
+    variants: [makeVariant('coin', 2, 1356, 22, 5, '上架', 'SPR-COIN-01')], updatedAt: daysAgo(2), createdAt: daysAgo(50),
   },
   {
-    id: 'bean', name: '足金金豆', category: 'bar', audience: 'individual', caption: '规格：1克',
-    image: productImages.bean, gallery: [productImages.bean], isNew: false, status: '上架', stockLowThreshold: 5, sold: 58,
-    variants: [makeVariant('bean', 1, 668, 4, 5, '启用', 'SPR-BAR-01')], updatedAt: hoursAgo(6), createdAt: daysAgo(36),
+    id: 'bean', name: '足金金豆', category: 'bar', audience: 'individual',
+    image: productImages.bean, gallery: [productImages.bean], status: '上架', stockLowThreshold: 5, sold: 58,
+    variants: [makeVariant('bean', 1, 668, 4, 5, '上架', 'SPR-BAR-01')], updatedAt: hoursAgo(6), createdAt: daysAgo(36),
   },
   {
-    id: 'knot', name: '福运中国结金章', category: 'zodiac', audience: 'all', caption: '规格：1克',
-    image: productImages.zodiac, gallery: [productImages.zodiac], isNew: false, status: '下架', stockLowThreshold: 5, sold: 9,
-    variants: [makeVariant('knot', 1, 768, 16, 5, '启用', 'SPR-ZODIAC-01')], updatedAt: daysAgo(4), createdAt: daysAgo(60),
+    id: 'knot', name: '福运中国结金章', category: 'zodiac', audience: 'all',
+    image: productImages.zodiac, gallery: [productImages.zodiac], status: '下架', stockLowThreshold: 5, sold: 9,
+    variants: [makeVariant('knot', 1, 768, 16, 5, '上架', 'SPR-ZODIAC-01')], updatedAt: daysAgo(4), createdAt: daysAgo(60),
   },
 ]
 
 const RULE_PREFIX = { bar: 'SPR-BAR', zodiac: 'SPR-ZODIAC', coin: 'SPR-COIN' }
 productSeed.forEach((product) => {
+  Object.assign(product, productDetailContent[product.id] || {})
   product.variants.forEach((variant) => {
     variant.ruleId = `${RULE_PREFIX[product.category]}-${variant.grams}G`
   })
@@ -384,22 +437,74 @@ mock.seed('baseRateConfig', baseRateConfig)
 
 const baseRateStrategies = [
   {
-    id: 'BRS-01', name: '交易时段跟随上金所实时价', triggerType: 'trading', trigger: '交易时段',
+    id: 'BRS-01', name: '交易时段 · 所有价格区间', triggerType: 'trading', trigger: '交易时段',
+    isDefault: 1, enabled: 0, rangeMin: null, rangeMax: null,
     valueMode: 'realtime', ratio: 0, offset: 0, fixedPrice: 0,
-    remark: '行情正常时直接取上金所 Au99.99 实时价，溢价与工费照常叠加',
+    remark: '所有价格区间：行情正常时直接取上金所 Au99.99 实时价',
     updatedAt: hoursAgo(3), operator: '林晓',
   },
   {
-    id: 'BRS-02', name: '休盘时段兜底', triggerType: 'closed', trigger: '休盘时段',
+    id: 'BRS-04', name: '交易时段 · ＞600 ≤800', triggerType: 'trading', trigger: '交易时段',
+    isDefault: 0, enabled: 1, rangeMin: 600, rangeMax: 800,
+    valueMode: 'realtime', ratio: 0, offset: 0, fixedPrice: 0,
+    remark: '常规价格带：直接跟随上金所实时价，不加价差',
+    updatedAt: hoursAgo(3), operator: '林晓',
+  },
+  {
+    id: 'BRS-05', name: '交易时段 · ＞800 ≤1000', triggerType: 'trading', trigger: '交易时段',
+    isDefault: 0, enabled: 1, rangeMin: 800, rangeMax: 1000,
+    valueMode: 'realtimeRatio', ratio: 0.5, offset: 0, fixedPrice: 0,
+    remark: '高位价格带：实时价上浮 0.5%，控制高位成交风险',
+    updatedAt: hoursAgo(5), operator: '林晓',
+  },
+  {
+    id: 'BRS-06', name: '交易时段 · ＞1000', triggerType: 'trading', trigger: '交易时段',
+    isDefault: 0, enabled: 1, rangeMin: 1000, rangeMax: null,
+    valueMode: 'realtimeOffset', ratio: 0, offset: -1, fixedPrice: 0,
+    remark: '极端高位：实时价下调 1 元/克，抑制短期集中下单',
+    updatedAt: hoursAgo(5), operator: '林晓',
+  },
+  {
+    id: 'BRS-02', name: '休盘时段 · 所有价格区间', triggerType: 'closed', trigger: '休盘时段',
+    isDefault: 1, enabled: 0, rangeMin: null, rangeMax: null,
     valueMode: 'recentOffset', ratio: 0, offset: 0, fixedPrice: 0,
-    remark: '休盘期间以最近有效价 ± 金额作为基础金价，保障平台可继续销售',
+    remark: '所有价格区间：休盘期间以最近有效价作为基础金价',
     updatedAt: hoursAgo(8), operator: '林晓',
   },
   {
-    id: 'BRS-03', name: '接口异常兜底', triggerType: 'error', trigger: '接口异常',
-    valueMode: 'recentOffset', ratio: 0, offset: 0, fixedPrice: 0,
-    remark: '上金所行情接口连续失败时自动切换到兜底价，接口恢复后自动切回实时价',
+    id: 'BRS-07', name: '休盘时段 · ＞0 ≤600', triggerType: 'closed', trigger: '休盘时段',
+    isDefault: 0, enabled: 1, rangeMin: 0, rangeMax: 600,
+    valueMode: 'recentOffset', ratio: 0, offset: -2, fixedPrice: 0,
+    remark: '低位价格带：最近有效价下调 2 元/克，贴近市场',
     updatedAt: hoursAgo(8), operator: '林晓',
+  },
+  {
+    id: 'BRS-08', name: '休盘时段 · ＞600 ≤800', triggerType: 'closed', trigger: '休盘时段',
+    isDefault: 0, enabled: 1, rangeMin: 600, rangeMax: 800,
+    valueMode: 'recentOffset', ratio: 0, offset: 2, fixedPrice: 0,
+    remark: '常规价格带：最近有效价上调 2 元/克，覆盖休盘风险',
+    updatedAt: hoursAgo(8), operator: '林晓',
+  },
+  {
+    id: 'BRS-09', name: '休盘时段 · ＞800', triggerType: 'closed', trigger: '休盘时段',
+    isDefault: 0, enabled: 1, rangeMin: 800, rangeMax: null,
+    valueMode: 'fixed', ratio: 0, offset: 0, fixedPrice: 1180,
+    remark: '高位价格带：固定按 1180 元/克销售，避免高位波动',
+    updatedAt: hoursAgo(10), operator: '陈可',
+  },
+  {
+    id: 'BRS-03', name: '接口异常 · 所有价格区间', triggerType: 'error', trigger: '接口异常',
+    isDefault: 1, enabled: 1, rangeMin: null, rangeMax: null,
+    valueMode: 'recentOffset', ratio: 0, offset: -2, fixedPrice: 0,
+    remark: '所有价格区间：接口异常时用最近有效价下调 2 元/克兜底，恢复后自动切回实时价',
+    updatedAt: hoursAgo(6), operator: '林晓',
+  },
+  {
+    id: 'BRS-10', name: '接口异常 · ＞0 ≤600', triggerType: 'error', trigger: '接口异常',
+    isDefault: 0, enabled: 0, rangeMin: 0, rangeMax: 600,
+    valueMode: 'recentOffset', ratio: 0, offset: -5, fixedPrice: 0,
+    remark: '低位异常场景备用规则（当前未启用）：下调 5 元/克',
+    updatedAt: hoursAgo(12), operator: '陈可',
   },
 ]
 mock.seed('baseRateStrategies', baseRateStrategies)
@@ -490,6 +595,49 @@ const salesOrders = salesStatusSeed.map((status, index) => {
   salesOrders[index].paidAt = hoursAgo(offset + 2)
 })
 mock.seed('salesOrders', salesOrders)
+
+/* ---------- 销售订单：支付流水（同一订单可多次发起支付，每次发起产生一条记录） ---------- */
+const payChannels = ['微信支付', '支付宝', '银行转账']
+const payFailReasons = ['支付超时未完成', '用户主动取消支付', '银行卡余额不足', '银行系统繁忙，请稍后重试']
+
+const salePayments = salesOrders.flatMap((order, orderIndex) => {
+  const base = new Date(order.createdAt).getTime()
+  const minutesLater = (minutes) => new Date(base + minutes * 60 * 1000).toISOString()
+  const rows = []
+  const push = (seq, payChannel, status, requestedAt, finishedAt, reason) => {
+    rows.push({
+      id: `PY${order.id.slice(2)}${String(seq).padStart(2, '0')}`,
+      orderId: order.id,
+      payChannel,
+      amount: order.totalAmount,
+      status,
+      tradeNo: status === '支付成功' ? `42${order.id.slice(-8)}${String(seq).padStart(2, '0')}` : '',
+      requestedAt,
+      finishedAt,
+      reason,
+    })
+  }
+  const retryChannel = payChannels[(orderIndex + 1) % payChannels.length]
+  const failReason = payFailReasons[orderIndex % payFailReasons.length]
+  if (order.status === '已取消') {
+    push(1, retryChannel, '支付失败', minutesLater(1), minutesLater(11), failReason)
+    push(2, order.payMethod, '已关闭', minutesLater(20), minutesLater(21), '订单超时未付款，支付已关闭')
+    return rows
+  }
+  if (!order.paidAt) {
+    push(1, retryChannel, '支付失败', minutesLater(1), minutesLater(11), failReason)
+    push(2, order.payMethod, '支付中', minutesLater(15), '', '等待用户在收银台完成付款')
+    return rows
+  }
+  const paidAt = new Date(order.paidAt).getTime()
+  const retried = orderIndex % 3 === 0
+  if (retried) {
+    push(1, retryChannel, '支付失败', new Date(paidAt - 9 * 60 * 1000).toISOString(), new Date(paidAt - 4 * 60 * 1000).toISOString(), failReason)
+  }
+  push(retried ? 2 : 1, order.payMethod, '支付成功', new Date(paidAt - 3 * 60 * 1000).toISOString(), order.paidAt, '付款成功，资金已进入平台账户')
+  return rows
+})
+mock.seed('salePayments', salePayments)
 
 const afterSaleSeed = [
   { orderIndex: 9, type: '仅退款', status: '待审核', reason: '商品价格问题', description: '下单后发现同款价格调整，申请退还差额。' },
@@ -947,8 +1095,39 @@ function summarizeMember(member, salesOrders = [], verifyRecords = [], now = new
     latestVerifyRecord,
   }
 }
+/**
+ * 销售订单日志：按订单当前状态还原完整流转轨迹
+ * 创建 → 支付成功 → 订单发货 → 确认收货（已取消订单止于取消，售后订单追加发起售后）
+ */
+function buildSalesOrderLogs(order) {
+  const afterSale = afterSales.find((item) => item.orderId === order.id)
+  const hoursLater = (base, hours) => new Date(new Date(base).getTime() + hours * 60 * 60 * 1000).toISOString()
+  const logs = []
+  const push = (createdAt, action, beforeStatus, afterStatus, reason, operator) => {
+    logs.push({ id: `TL-S-${order.id}-${logs.length}`, bizType: '销售订单', bizId: order.id, action, beforeStatus, afterStatus, reason, operator, createdAt })
+  }
+  push(order.createdAt, '订单创建', '-', '待支付', '用户端提交订单，等待付款', '用户')
+  if (order.status === '已取消') {
+    push(hoursLater(order.createdAt, 0.5), '订单取消', '待支付', '已取消', '超时未付款，系统自动取消订单', '系统')
+    return logs
+  }
+  if (!order.paidAt) return logs
+  push(order.paidAt, '支付成功', '待支付', '待发货', `${order.payMethod}付款成功，实付 ¥${Number(order.totalAmount).toFixed(2)}`, '系统')
+  if (order.logistics?.shippedAt) {
+    push(order.logistics.shippedAt, '订单发货', '待发货', '待收货', `${order.logistics.carrier} ${order.logistics.trackingNo} 已出库，等待收货`, '仓库管理员')
+  }
+  if (order.status === '已完成' && order.logistics?.shippedAt) {
+    push(hoursLater(order.logistics.shippedAt, 3), '确认收货', '待收货', '已完成', '用户确认收货，订单交易完成', '用户')
+  }
+  if (order.aftersaleStatus && order.aftersaleStatus !== '无') {
+    const base = order.logistics?.shippedAt || order.createdAt
+    push(hoursLater(base, 5), '发起售后', order.status, '售后中', afterSale ? `${afterSale.type}：${afterSale.reason}` : '用户提交售后申请', '用户')
+  }
+  return logs
+}
+
 const tradeLogs = [
-  ...salesOrders.map((order, index) => ({ id: `TL-S-${index}`, bizType: '销售订单', bizId: order.id, action: '订单创建', beforeStatus: '-', afterStatus: order.status, reason: '用户端提交订单', operator: '系统', createdAt: order.createdAt })),
+  ...salesOrders.flatMap(buildSalesOrderLogs),
   ...afterSales.map((item, index) => ({ id: `TL-A-${index}`, bizType: '售后单', bizId: item.id, action: '提交售后申请', beforeStatus: '-', afterStatus: item.status, reason: item.reason, operator: '用户', createdAt: item.appliedAt })),
   ...members.filter((member) => member.accountStatus !== 'normal').map((member, index) => ({
     id: `TL-M-${index}`,
@@ -1256,6 +1435,23 @@ const dictionarySeed = [
       { id: 5, label: '售后中', value: 'aftersale', sort: 5, status: '启用', remark: '' },
       { id: 6, label: '已取消', value: 'cancelled', sort: 6, status: '启用', remark: '' },
     ],
+  },
+  {
+    id: 'DICT004',
+    name: '可售克重',
+    code: 'dict.weight',
+    status: '启用',
+    remark: '商品规格可选克重（单位：克）',
+    updatedBy: '系统管理员',
+    updatedAt: daysAgo(4),
+    items: [1, 2, 5, 10, 20, 30, 50, 100, 200, 500, 1000].map((grams, index) => ({
+      id: index + 1,
+      label: `${grams} 克`,
+      value: String(grams),
+      sort: index + 1,
+      status: '启用',
+      remark: '',
+    })),
   },
   {
     id: 'DICT005',

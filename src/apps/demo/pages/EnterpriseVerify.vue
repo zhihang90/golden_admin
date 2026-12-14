@@ -34,7 +34,7 @@
       </template>
     </ListPage>
 
-    <ProModal v-model:visible="detailVisible" title="企业认证详情" width="860px" :show-footer="false">
+    <ProModal v-model:visible="detailVisible" title="企业认证详情" width="860px" :show-footer="false" height="min(calc(100vh - 48px), 760px)">
       <div v-if="detail" class="detail-stack">
         <div class="detail-title">
           <div><strong>{{ detail.id }}</strong><span>{{ detail.enterpriseName }}</span></div>

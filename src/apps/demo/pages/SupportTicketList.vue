@@ -32,7 +32,7 @@
       </template>
     </ListPage>
 
-    <ProModal v-model:visible="detailVisible" title="工单详情" width="600px" :show-footer="false">
+    <ProModal v-model:visible="detailVisible" title="工单详情" width="600px" :show-footer="false" height="min(calc(100vh - 48px), 560px)">
       <div v-if="target" class="detail-stack">
         <div class="detail-grid">
           <div><span>工单编号</span><strong>{{ target.id }}</strong></div>

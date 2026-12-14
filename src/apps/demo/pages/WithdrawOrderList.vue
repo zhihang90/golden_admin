@@ -28,7 +28,7 @@
       </template>
     </ListPage>
 
-    <ProModal v-model:visible="detailVisible" title="提现单详情" width="700px" :show-footer="false">
+    <ProModal v-model:visible="detailVisible" title="提现单详情" width="700px" :show-footer="false" height="min(calc(100vh - 48px), 560px)">
       <div v-if="detail" class="detail-stack">
         <div class="detail-title">
           <div><strong>{{ detail.id }}</strong><span>{{ detail.memberName }} · {{ detail.phone }}</span></div>

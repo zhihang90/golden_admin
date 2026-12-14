@@ -57,6 +57,7 @@
     <!-- 新建 / 编辑规则 -->
     <ProModal
       v-model:visible="editorVisible"
+      height="min(calc(100vh - 48px), 760px)"
       :title="form.id ? '编辑提醒规则' : '新增提醒规则'"
       width="920px"
       :confirm-loading="saving"
@@ -213,6 +214,7 @@
     <!-- 触发记录 -->
     <ProModal
       v-model:visible="triggerVisible"
+      height="min(calc(100vh - 48px), 760px)"
       :title="triggerRuleId ? '规则触发记录' : '全部触发记录'"
       width="980px"
       :show-footer="false"
