@@ -67,9 +67,9 @@
           </div>
           <div class="form-item">
             <label class="form-label">触发场景</label>
-            <select v-model="form.scene" class="form-control">
+            <ProSelect v-model="form.scene" class="form-control">
               <option v-for="scene in ruleScenes" :key="scene" :value="scene">{{ scene }}</option>
-            </select>
+            </ProSelect>
           </div>
           <div class="form-item">
             <label class="form-label">触发条件</label>
@@ -77,9 +77,9 @@
           </div>
           <div class="form-item">
             <label class="form-label">处置动作</label>
-            <select v-model="form.action" class="form-control">
+            <ProSelect v-model="form.action" class="form-control">
               <option v-for="action in ruleActions" :key="action" :value="action">{{ action }}</option>
-            </select>
+            </ProSelect>
           </div>
           <div class="form-item">
             <label class="form-label">优先级</label>

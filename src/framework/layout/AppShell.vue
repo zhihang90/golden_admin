@@ -2,6 +2,10 @@
   <div class="shell">
     <aside class="shell-sidebar" :class="{ collapsed }">
       <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <span class="brand-logo" aria-hidden="true">金</span>
+          <span class="brand-name">金亥投资金</span>
+        </div>
         <button
           class="sidebar-toggle"
           type="button"
@@ -29,7 +33,7 @@
               <span class="primary-label">{{ tab.label }}</span>
             </button>
 
-            <div v-if="expandedTab === tab.key && groupsFor(tab.key).length" class="subtree">
+            <div v-if="expandedTab === tab.key && !isLeafTab(tab.key) && groupsFor(tab.key).length" class="subtree">
               <template v-for="(group, groupIndex) in groupsFor(tab.key)" :key="`${tab.key}:${groupIndex}`">
                 <button
                   v-if="groupsFor(tab.key).length > 1"
@@ -137,7 +141,6 @@ const TAB_ICONS = {
   trade: 'shopping-cart',
   member: 'users',
   funds: 'wallet',
-  marketing: 'megaphone',
   risk: 'shield-check',
   system: 'settings',
 }
@@ -174,6 +177,20 @@ const activeTab = ref(fallbackTab.value)
 const expandedTab = ref('')
 function groupsFor(key) {
   return visibleNav.value.menus[key]?.groups || []
+}
+
+/**
+ * 一级菜单下只有一个分组、且该分组只有一个页面时，视为“叶子一级菜单”：
+ * 侧栏不展开二级子项，点击一级菜单直接进入该页面。
+ */
+function leafPageOf(key) {
+  const groups = groupsFor(key)
+  if (groups.length !== 1) return ''
+  const items = groups[0].items || []
+  return items.length === 1 ? (items[0].page || '') : ''
+}
+function isLeafTab(key) {
+  return Boolean(leafPageOf(key))
 }
 
 const collapsedGroups = ref(new Set())
@@ -216,6 +233,13 @@ function switchTab(key) {
     router.push(`${props.basePath}/${page}`)
     return
   }
+  const leafPage = leafPageOf(key)
+  if (leafPage) {
+    activeTab.value = key
+    expandedTab.value = ''
+    router.push(`${props.basePath}/${leafPage}`)
+    return
+  }
   const sameTab = activeTab.value === key
   activeTab.value = key
   expandedTab.value = sameTab && expandedTab.value === key ? '' : key
@@ -255,7 +279,7 @@ watch(
       )
       if (hit) {
         activeTab.value = tab.key
-        expandedTab.value = tab.key
+        expandedTab.value = isLeafTab(tab.key) ? '' : tab.key
         break
       }
     }
@@ -402,9 +426,48 @@ watch(
 .sidebar-top {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  padding: 10px 10px 4px;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: 12px 10px 6px;
   flex-shrink: 0;
+}
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+/* logo 占位：圆角方块 + 品牌字，后续替换为正式 logo 图片 */
+.brand-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f2cd7c 0%, #c8922f 100%);
+  color: #fff;
+  font-size: var(--fs-14);
+  font-weight: 700;
+  line-height: 1;
+}
+.brand-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-main);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.shell-sidebar.collapsed .sidebar-top {
+  justify-content: center;
+  padding: 12px 0 6px;
+}
+.shell-sidebar.collapsed .sidebar-brand {
+  display: none;
 }
 .sidebar-toggle {
   display: flex;
@@ -648,16 +711,16 @@ watch(
 }
 .shell-topbar {
   display: flex;
-  align-items: center;
-  height: 48px;
-  flex: 0 0 48px;
-  padding: 0 12px 0 var(--content-gutter);
+  align-items: flex-end;
+  height: 52px;
+  flex: 0 0 52px;
+  padding: 8px 12px 0 var(--content-gutter);
   background: var(--bg-page);
 }
 .topbar-tabs {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: flex-end;
+  gap: 6px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -665,15 +728,16 @@ watch(
 .topbar-tabs::-webkit-scrollbar {
   display: none;
 }
+/* 浏览器式页签：非激活为灰底胶囊，激活为白底页签向下与内容衔接，底角大弧度过渡 */
 .topbar-tab {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-lighter);
+  border-radius: 10px;
+  background: var(--bg-muted);
   color: var(--text-secondary);
   font-size: var(--fs-13);
   white-space: nowrap;
@@ -685,11 +749,16 @@ watch(
   color: var(--text-main);
 }
 .topbar-tab.active {
+  position: relative;
+  z-index: 1;
+  height: 40px;
   background: var(--bg-card);
   border-color: var(--border-light);
+  border-bottom-color: var(--bg-card);
+  border-radius: 10px 10px 0 0;
   color: var(--text-main);
   font-weight: 500;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 -1px 3px rgba(15, 23, 42, 0.06);
 }
 .topbar-tab-title {
   max-width: 180px;

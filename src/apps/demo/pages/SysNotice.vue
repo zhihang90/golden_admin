@@ -125,24 +125,24 @@
       <div class="form-row">
         <div class="form-item">
           <label class="form-label">通知类型</label>
-          <select v-model="form.type" class="form-control">
+          <ProSelect v-model="form.type" class="form-control">
             <option v-for="item in TYPE_OPTIONS" :key="item" :value="item">{{ item }}</option>
-          </select>
+          </ProSelect>
         </div>
         <div class="form-item">
           <label class="form-label">发送渠道</label>
-          <select v-model="form.channel" class="form-control">
+          <ProSelect v-model="form.channel" class="form-control">
             <option v-for="item in CHANNEL_OPTIONS" :key="item" :value="item" :disabled="item === '邮件'">{{ item === '邮件' ? '邮件（未接入）' : item }}</option>
-          </select>
+          </ProSelect>
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-item">
           <label class="form-label">接收对象</label>
-          <select v-model="form.audience" class="form-control">
+          <ProSelect v-model="form.audience" class="form-control">
             <option v-for="item in AUDIENCE_OPTIONS" :key="item" :value="item">{{ item }}</option>
-          </select>
+          </ProSelect>
         </div>
         <div class="form-item">
           <label class="form-label">发送状态</label>

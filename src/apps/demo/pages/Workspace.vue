@@ -15,8 +15,8 @@
 
       <MetricStrip :items="metricViews" />
 
-      <div v-if="auth.state.role !== 'management'" class="overview-grid">
-        <GoldPriceCard :rates="data.goldRates || []" :points="data.goldRatePoints || []" />
+      <div v-if="auth.state.role !== 'management'" class="overview-grid" :class="{ 'overview-grid-full': auth.state.role === 'operations' }">
+        <GoldPriceCard v-if="auth.state.role !== 'operations'" :rates="data.goldRates || []" :points="data.goldRatePoints || []" />
         <TodoBoard
           :items="realtimeTodos"
           :summary="todoSummary"
@@ -26,6 +26,8 @@
       </div>
 
       <EmployeeBacklog :items="backlogViews" />
+
+      <BusinessAnalytics v-if="auth.state.role === 'management'" class="management-analytics" />
 
       <section v-if="auth.state.role !== 'operations'" class="workspace-section analysis-section">
         <SectionHead title="高频分析" tip="趋势和分布可下钻到对应业务页面">
@@ -94,6 +96,7 @@
 import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PortalPage from '../../../framework/layout/PortalPage.vue'
+import BusinessAnalytics from '../../../framework/layout/BusinessAnalytics.vue'
 import OperationsCharts from '../workspace/OperationsCharts.vue'
 import GoldPriceCard from '../workspace/GoldPriceCard.vue'
 import MetricStrip from '../workspace/MetricStrip.vue'
@@ -151,31 +154,17 @@ function waitingText(rows, field) {
 }
 
 function decorateTodo(item) {
-  const selected = selectedRows(item)
-  const count = selected.length
+  const count = selectedRows(item).length
   return {
     ...item,
     count,
     countText: loading.value && !lastUpdated.value ? '—' : String(count),
-    overdue: selected.filter((row) => waitHours(row, item.dateField) >= 24).length,
-    waitingText: waitingText(selected, item.dateField),
   }
 }
 
 const todoViews = computed(() => config.value ? config.value.todos.map(decorateTodo) : [])
 const realtimeTodos = todoViews
 const totalCount = computed(() => todoViews.value.reduce((total, item) => total + item.count, 0))
-const totalOverdue = computed(() => todoViews.value.reduce((total, item) => total + item.overdue, 0))
-const longestWaiting = computed(() => {
-  if (!todoViews.value.some((item) => item.count)) return '—'
-  return todoViews.value
-    .filter((item) => item.count)
-    .map((item) => item.waitingText)
-    .sort((a, b) => {
-      const toHours = (text) => text.includes('天') ? parseFloat(text) * 24 : text.includes('小时') ? parseFloat(text) : parseFloat(text) / 60
-      return toHours(b) - toHours(a)
-    })[0] || '—'
-})
 
 const metricViews = computed(() => {
   if (!config.value) return []
@@ -200,8 +189,6 @@ const backlogViews = computed(() => {
 
 const todoSummary = computed(() => ({
   total: loading.value && !lastUpdated.value ? '—' : totalCount.value,
-  overdue: loading.value && !lastUpdated.value ? '—' : totalOverdue.value,
-  longest: longestWaiting.value,
 }))
 
 function inSelectedRange(row) {
@@ -379,6 +366,9 @@ onActivated(() => {
 .workspace-section {
   margin-top: var(--space-xl);
 }
+.management-analytics {
+  margin-top: var(--space-xl);
+}
 .overview-grid {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
@@ -386,6 +376,8 @@ onActivated(() => {
   align-items: stretch;
   margin-top: var(--space-lg);
 }
+/* 运营角色不展示实时金价卡片，待办区占满整行 */
+.overview-grid-full { grid-template-columns: minmax(0, 1fr); }
 .range-control {
   display: flex;
   padding: 2px;

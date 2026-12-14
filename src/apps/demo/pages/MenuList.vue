@@ -61,22 +61,22 @@
         </div>
         <div class="form-item">
           <label class="form-label">菜单类型</label>
-          <select v-model="form.type" class="form-control">
+          <ProSelect v-model="form.type" class="form-control">
             <option value="目录">目录</option>
             <option value="菜单">菜单</option>
             <option value="按钮">按钮</option>
-          </select>
+          </ProSelect>
         </div>
       </div>
 
       <div class="form-item">
         <label class="form-label">上级菜单</label>
-        <select v-model="form.parentId" class="form-control">
+        <ProSelect v-model="form.parentId" class="form-control">
           <option :value="0">无（顶级目录）</option>
           <option v-for="item in formParentOptions" :key="item.id" :value="item.id">
             {{ item.name }}（{{ item.type }}）
           </option>
-        </select>
+        </ProSelect>
         <p v-if="errors.parentId" class="fs-12 text-red">{{ errors.parentId }}</p>
       </div>
 

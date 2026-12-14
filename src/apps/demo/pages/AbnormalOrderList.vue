@@ -59,10 +59,10 @@
         <div class="notice-box">异常单处理结果为「已退回」或「已补登」，提交后异常单关闭，资金流水仅新增不修改。</div>
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>处理结果</label>
-          <select v-model="handleForm.result" class="form-control">
+          <ProSelect v-model="handleForm.result" class="form-control">
             <option value="已退回">已退回</option>
             <option value="已补登">已补登</option>
-          </select>
+          </ProSelect>
         </div>
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>处理说明</label>

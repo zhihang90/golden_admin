@@ -59,7 +59,7 @@ const THEME_MODES = [
 const state = reactive({
   mode: 'light', // 管理端固定浅色
   resolved: 'light', // 实际生效的主题
-  brand: 'blue',
+  brand: 'orange',
 })
 
 let mediaQuery = null

@@ -107,15 +107,15 @@
       <div class="form-row">
         <div class="form-item">
           <label class="form-label">协议类型</label>
-          <select v-model="form.type" class="form-control">
+          <ProSelect v-model="form.type" class="form-control">
             <option v-for="item in TYPE_OPTIONS" :key="item" :value="item">{{ item }}</option>
-          </select>
+          </ProSelect>
         </div>
         <div class="form-item">
           <label class="form-label">适用端</label>
-          <select v-model="form.platform" class="form-control">
+          <ProSelect v-model="form.platform" class="form-control">
             <option v-for="item in PLATFORM_OPTIONS" :key="item" :value="item">{{ item }}</option>
-          </select>
+          </ProSelect>
         </div>
       </div>
 

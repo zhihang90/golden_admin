@@ -56,15 +56,15 @@
         <div class="form-row">
           <div class="form-item">
             <label class="form-label">券类型</label>
-            <select v-model="form.type" class="form-control">
+            <ProSelect v-model="form.type" class="form-control">
               <option v-for="type in couponTypes" :key="type" :value="type">{{ type }}</option>
-            </select>
+            </ProSelect>
           </div>
           <div class="form-item">
             <label class="form-label">适用范围</label>
-            <select v-model="form.scope" class="form-control">
+            <ProSelect v-model="form.scope" class="form-control">
               <option v-for="scope in scopes" :key="scope" :value="scope">{{ scope }}</option>
-            </select>
+            </ProSelect>
           </div>
         </div>
 

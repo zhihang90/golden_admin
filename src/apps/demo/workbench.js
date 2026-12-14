@@ -2,7 +2,6 @@ const rows = (data, key) => data[key] || []
 const byStatus = (data, key, status) => rows(data, key).filter((row) => row.status === status)
 const sum = (list, key) => list.reduce((total, row) => total + Number(row[key] || 0), 0)
 const isToday = (value) => value && String(value).slice(0, 10) === new Date().toISOString().slice(0, 10)
-const lowStock = (row) => Number(row.stock || 0) <= Number(row.threshold ?? 5)
 
 function groupByDate(list, field, value) {
   const map = new Map()
@@ -74,24 +73,26 @@ const ticketRows = (data, filter) => rows(data, 'supportTickets').filter(filter)
 export const ROLE_WORKSPACES = {
   operations: {
     todos: [
-      { key: 'product-profile', label: '商品资料待完善', page: 'product-list', query: { status: '下架' }, dateField: 'updatedAt', select: (data) => rows(data, 'products').filter((row) => !row.caption || !row.image || !(row.gallery || []).length) },
-      { key: 'stock-warning', label: '库存预警与调整', page: 'product-stock', query: { stockStatus: '库存预警' }, dateField: 'updatedAt', select: (data) => rows(data, 'productVariants').filter(lowStock) },
-      { key: 'order-cooperation', label: '订单异常协同', page: 'logistics-track', query: { status: '异常' }, dateField: 'shippedAt', select: (data) => byStatus(data, 'deliveries', '异常') },
-      { key: 'reconcile-material', label: '对账材料待补充', page: 'reconcile-diff', query: { status: '有差异' }, dateField: 'createdAt', select: (data) => byStatus(data, 'saleReconciles', '有差异') },
+      { key: 'pending-auth', label: '待审核认证', page: 'member-verify', query: { status: '认证中' }, dateField: 'submittedAt', select: (data) => byStatus(data, 'memberVerifyRecords', '认证中') },
+      { key: 'pending-complaint', label: '待处理客诉', page: 'support-ticket-list', query: { status: '待回复' }, dateField: 'updatedAt', select: (data) => rows(data, 'supportTickets').filter((row) => ['待回复', '待升级'].includes(row.status)) },
+      { key: 'pending-return', label: '待审核退货退款订单', page: 'sale-aftersale', query: { status: '待审核' }, dateField: 'appliedAt', select: (data) => rows(data, 'afterSales').filter((row) => row.type === '退货退款' && row.status === '待审核') },
+      { key: 'large-payment', label: '大额付款审核', page: 'risk-order', query: { status: '待处理' }, dateField: 'createdAt', viewOnly: true, select: (data) => rows(data, 'riskOrders').filter((row) => row.status === '待处理' && String(row.hitRule || '').includes('大额')) },
+      { key: 'pending-withdraw', label: '待审核提现单数', page: 'withdraw-order-list', query: { status: '处理中' }, dateField: 'applyAt', select: (data) => byStatus(data, 'withdrawOrders', '处理中') },
+      { key: 'pending-refund', label: '待审核退款单数', page: 'finance-refund', query: { status: '待处理' }, dateField: 'createdAt', select: (data) => byStatus(data, 'refundFlows', '待处理') },
+      { key: 'pending-settle', label: '待结算单数', page: 'reconcile-settled', query: { status: '待对账' }, dateField: 'createdAt', select: (data) => byStatus(data, 'saleReconciles', '待对账') },
+      { key: 'abnormal-order', label: '异常单数', page: 'abnormal-order-list', query: { status: '待处理' }, dateField: 'createdAt', select: (data) => byStatus(data, 'abnormalOrders', '待处理') },
+      { key: 'pending-delivery', label: '待发货单数', page: 'delivery-pending', query: { status: '待发货' }, dateField: 'createdAt', select: (data) => byStatus(data, 'salesOrders', '待发货') },
+      { key: 'pending-invoice', label: '待开票单数', page: 'invoice-list', query: { status: '开票中' }, dateField: 'appliedAt', select: (data) => byStatus(data, 'invoices', '开票中') },
+      { key: 'pending-pickup', label: '待提货单数', page: 'enterprise-order-list', query: { status: '待提货' }, dateField: 'createdAt', viewOnly: true, select: (data) => byStatus(data, 'enterpriseOrders', '待提货') },
     ],
-    collaborations: [
-      { key: 'pending-delivery', label: '个人订单待发货', owner: '仓库专员', page: 'delivery-pending', query: { status: '待发货' }, select: (data) => byStatus(data, 'salesOrders', '待发货') },
-      { key: 'delivery-exception', label: '物流异常', owner: '仓库专员', page: 'logistics-track', query: { status: '异常' }, select: (data) => byStatus(data, 'deliveries', '异常') },
-      { key: 'enterprise-pickup', label: '企业订单待提货', owner: '门店业务员', page: 'enterprise-order-list', query: { status: '待提货' }, select: (data) => byStatus(data, 'enterpriseOrders', '待提货') },
-      { key: 'aftersale-progress', label: '售后处理进度', owner: '客服专员', page: 'sale-aftersale', query: { status: '处理中' }, select: (data) => byStatus(data, 'afterSales', '处理中') },
-    ],
+    collaborations: [],
     metrics: [
-      { key: 'today-orders', label: '今日提交订单数', unit: '笔', value: (data) => rows(data, 'salesOrders').filter((row) => isToday(row.createdAt)).length },
-      { key: 'today-paid', label: '今日支付成功订单数', unit: '笔', value: (data) => rows(data, 'salesOrders').filter((row) => isToday(row.paidAt)).length },
-      { key: 'today-sales', label: '今日销售额', unit: '元', format: 'money', value: (data) => sum(rows(data, 'salesOrders').filter((row) => isToday(row.paidAt)), 'totalAmount') },
-      { key: 'today-verified', label: '今日新增认证客户', unit: '人', value: (data) => rows(data, 'members').filter((row) => isToday(row.realNameAuth?.verifiedAt || row.enterpriseAuth?.approvedAt)).length },
-      { key: 'on-sale', label: '当前在售商品数', unit: '个', value: (data) => byStatus(data, 'products', '上架').length },
-      { key: 'stock-count', label: '当前库存预警数', unit: '项', value: (data) => rows(data, 'productVariants').filter(lowStock).length },
+      { key: 'today-orders', label: '今日订单总数', unit: '笔', value: (data) => rows(data, 'salesOrders').filter((row) => isToday(row.createdAt)).length },
+      { key: 'today-deals', label: '今日成交笔数', unit: '笔', value: (data) => rows(data, 'salesOrders').filter((row) => isToday(row.paidAt)).length },
+      { key: 'today-members', label: '今日新增用户', unit: '人', value: (data) => rows(data, 'members').filter((row) => isToday(row.registeredAt)).length },
+      { key: 'today-verified', label: '今日新认证用户', unit: '人', value: (data) => rows(data, 'memberVerifyRecords').filter((row) => row.status === '已认证' && isToday(row.verifiedAt)).length },
+      { key: 'today-wallet', label: '今日新开钱包用户', unit: '人', value: (data) => rows(data, 'walletAccounts').filter((row) => row.openedAt && isToday(row.openedAt)).length },
+      { key: 'today-sales', label: '今日销售总额', unit: '元', format: 'money', value: (data) => sum(rows(data, 'salesOrders').filter((row) => isToday(row.paidAt)), 'totalAmount') },
     ],
     quickLinks: [
       { label: '商品管理', page: 'product-list' }, { label: '库存管理', page: 'product-stock' },
@@ -157,7 +158,7 @@ export const ROLE_WORKSPACES = {
       { key: 'enterprise-verify', label: '企业认证待审核', page: 'enterprise-verify', query: { status: '待初审' }, dateField: 'submittedAt', select: (data) => byStatus(data, 'enterpriseVerifyRecords', '待初审') },
       { key: 'risk-order', label: '风险订单待审核', page: 'risk-order', query: { status: '待处理' }, dateField: 'createdAt', select: (data) => byStatus(data, 'riskOrders', '待处理') },
       { key: 'aftersale-risk', label: '异常售后待复核', page: 'sale-aftersale', query: { status: '待审核' }, dateField: 'appliedAt', select: (data) => byStatus(data, 'afterSales', '待审核') },
-      { key: 'mis-verify', label: '误核销待复核', page: 'enterprise-mis-verify', query: { status: '误核销' }, dateField: 'misRegisteredAt', select: (data) => byStatus(data, 'enterpriseVerifications', '误核销') },
+      { key: 'mis-verify', label: '误核销待复核', page: 'enterprise-verify-record', query: { status: '误核销' }, dateField: 'misRegisteredAt', select: (data) => byStatus(data, 'enterpriseVerifications', '误核销') },
       { key: 'sensitive-operation', label: '敏感账务操作待复核', page: 'risk-audit', query: { result: '失败' }, dateField: 'time', select: (data) => rows(data, 'riskAuditLogs').filter((row) => row.result === '失败') },
     ],
     collaborations: [
@@ -274,7 +275,7 @@ export const ROLE_WORKSPACES = {
   store: {
     todos: [
       { key: 'pickup-verify', label: '待提货核销', page: 'enterprise-order-list', query: { status: '待提货' }, dateField: 'paidAt', select: (data) => byStatus(data, 'enterpriseOrders', '待提货') },
-      { key: 'mis-verify', label: '误核销待登记／补证', page: 'enterprise-mis-verify', query: { status: '误核销' }, dateField: 'misRegisteredAt', select: (data) => byStatus(data, 'enterpriseVerifications', '误核销') },
+      { key: 'mis-verify', label: '误核销待登记／补证', page: 'enterprise-verify-record', query: { status: '误核销' }, dateField: 'misRegisteredAt', select: (data) => byStatus(data, 'enterpriseVerifications', '误核销') },
       { key: 'verify-material', label: '核销材料待补充', page: 'reconcile-diff', query: { status: '有差异' }, dateField: 'createdAt', select: (data) => byStatus(data, 'saleReconciles', '有差异') },
     ],
     metrics: [
@@ -286,7 +287,7 @@ export const ROLE_WORKSPACES = {
     ],
     quickLinks: [
       { label: '提货核销', page: 'enterprise-verify-record' }, { label: '企业订单', page: 'enterprise-order-list' },
-      { label: '核销记录', page: 'enterprise-verify-record' }, { label: '核销纠错', page: 'enterprise-mis-verify' },
+      { label: '核销记录', page: 'enterprise-verify-record' },
       { label: '差异处理', page: 'reconcile-diff' },
     ],
     trendTitle: '核销量与核销时效趋势',
@@ -295,9 +296,9 @@ export const ROLE_WORKSPACES = {
     trendUnit: '笔',
     trend: (data) => groupByDate(byStatus(data, 'enterpriseVerifications', '正常'), 'verifiedAt', () => 1),
     distributionTitle: '提货码异常与误核销原因',
-    distributionCaption: '按核销记录状态统计，点击进入核销纠错',
+    distributionCaption: '按核销记录状态统计，点击进入核销记录',
     distributionUnit: '笔',
-    distributionPage: 'enterprise-mis-verify',
+    distributionPage: 'enterprise-verify-record',
     distribution: (data) => {
       const map = new Map()
       rows(data, 'enterpriseVerifications').forEach((row) => {
@@ -353,5 +354,5 @@ export const WORKSPACE_DATASETS = [
   'products', 'productVariants', 'salesOrders', 'enterpriseOrders', 'afterSales', 'deliveries', 'members',
   'memberVerifyRecords', 'dashboardDaily', 'saleReportDaily', 'saleReconciles', 'refundFlows', 'abnormalOrders',
   'invoices', 'goldRates', 'goldRatePoints', 'salePremiumRules', 'riskOrders', 'enterpriseVerifyRecords', 'enterpriseVerifications',
-  'riskFreezeRecords', 'riskAuditLogs', 'riskRules', 'supportTickets',
+  'riskFreezeRecords', 'riskAuditLogs', 'riskRules', 'supportTickets', 'walletAccounts', 'withdrawOrders',
 ]

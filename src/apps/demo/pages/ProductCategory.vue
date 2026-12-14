@@ -29,10 +29,10 @@
       </div>
       <div class="form-item">
         <label class="form-label">上级分类</label>
-        <select v-model="form.parentId" class="form-control">
+        <ProSelect v-model="form.parentId" class="form-control">
           <option :value="0">无（顶级分类）</option>
           <option v-for="item in formParentOptions" :key="item.id" :value="item.id">{{ item.label }}</option>
-        </select>
+        </ProSelect>
       </div>
       <div class="form-item"><label class="form-label">分类说明</label><textarea v-model="form.description" class="form-control" placeholder="说明该分类包含的商品范围"></textarea></div>
       <div class="form-row">

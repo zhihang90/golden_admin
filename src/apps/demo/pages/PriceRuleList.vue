@@ -47,13 +47,13 @@
         <div class="form-item"><label class="form-label"><span class="required">*</span>规则编码</label><input v-model="form.code" class="form-control" :disabled="formMode === 'edit'" placeholder="例如：SPR-BAR-10G" /></div>
       </div>
       <div class="form-row">
-        <div class="form-item"><label class="form-label"><span class="required">*</span>商品分类</label><select v-model="form.category" class="form-control" :disabled="formMode === 'edit'"><option v-for="item in categories" :key="item.code" :value="item.code">{{ item.name }}</option></select><p class="form-tip">{{ formMode === 'edit' ? '分类创建后不可修改' : '商品规格只能关联同分类的规则' }}</p></div>
+        <div class="form-item"><label class="form-label"><span class="required">*</span>商品分类</label><ProSelect v-model="form.category" class="form-control" :disabled="formMode === 'edit'"><option v-for="item in categories" :key="item.code" :value="item.code">{{ item.name }}</option></ProSelect><p class="form-tip">{{ formMode === 'edit' ? '分类创建后不可修改' : '商品规格只能关联同分类的规则' }}</p></div>
         <div class="form-item"><label class="form-label">状态</label><RadioGroup v-model="form.status" :options="['启用', '停用']" /></div>
       </div>
       <div class="form-section-title">个人用户价</div>
       <div class="form-row">
         <div class="form-item"><label class="form-label">工费（元/克）</label><input v-model.number="form.craftFee" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">按商品实际克重计入售价</p></div>
-        <div class="form-item"><label class="form-label">溢价方式</label><select v-model="form.premiumType" class="form-control"><option value="rate">按比例</option><option value="amount">按金额</option></select></div>
+        <div class="form-item"><label class="form-label">溢价方式</label><ProSelect v-model="form.premiumType" class="form-control"><option value="rate">按比例</option><option value="amount">按金额</option></ProSelect></div>
       </div>
       <div class="form-item"><label class="form-label">{{ form.premiumType === 'amount' ? '溢价金额（元/克）' : '溢价比例（%）' }}</label><input v-model.number="form.premiumValue" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">{{ form.premiumType === 'amount' ? '每克固定加价，按商品实际克重计入售价' : '例如 5 表示在基础金价上增加 5%' }}</p></div>
       <div class="form-section-title price-title">
@@ -64,7 +64,7 @@
       <template v-else>
         <div class="form-row">
           <div class="form-item"><label class="form-label">企业工费（元/克）</label><input v-model.number="form.enterpriseCraftFee" type="number" min="0" step="0.01" class="form-control" /></div>
-          <div class="form-item"><label class="form-label">企业溢价方式</label><select v-model="form.enterprisePremiumType" class="form-control"><option value="rate">按比例</option><option value="amount">按金额</option></select></div>
+          <div class="form-item"><label class="form-label">企业溢价方式</label><ProSelect v-model="form.enterprisePremiumType" class="form-control"><option value="rate">按比例</option><option value="amount">按金额</option></ProSelect></div>
         </div>
         <div class="form-item"><label class="form-label">{{ form.enterprisePremiumType === 'amount' ? '企业溢价金额（元/克）' : '企业溢价比例（%）' }}</label><input v-model.number="form.enterprisePremiumValue" type="number" min="0" step="0.01" class="form-control" /></div>
       </template>
@@ -107,11 +107,11 @@
       <div class="form-row">
         <div class="form-item">
           <label class="form-label">调整方式</label>
-          <select v-model="batchForm.mode" class="form-control">
+          <ProSelect v-model="batchForm.mode" class="form-control">
             <option value="rate">按比例浮动（%）</option>
             <option value="amount">按固定金额加减（元/克）</option>
             <option value="set">统一设为</option>
-          </select>
+          </ProSelect>
         </div>
         <div class="form-item">
           <label class="form-label">调整数值</label>

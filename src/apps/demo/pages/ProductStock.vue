@@ -29,7 +29,7 @@
         <div class="current-stock"><span>当前库存</span><strong>{{ target.stock }}</strong></div>
       </div>
       <div class="form-row">
-        <div class="form-item"><label class="form-label"><span class="required">*</span>调整方式</label><select v-model="adjustForm.type" class="form-control"><option value="采购入库">采购入库</option><option value="人工出库">人工出库</option><option value="盘点调整">盘点调整</option></select></div>
+        <div class="form-item"><label class="form-label"><span class="required">*</span>调整方式</label><ProSelect v-model="adjustForm.type" class="form-control"><option value="采购入库">采购入库</option><option value="人工出库">人工出库</option><option value="盘点调整">盘点调整</option></ProSelect></div>
         <div class="form-item"><label class="form-label"><span class="required">*</span>{{ adjustForm.type === '盘点调整' ? '盘点后库存' : '调整数量' }}</label><input v-model.number="adjustForm.quantity" type="number" min="0" step="1" class="form-control" /></div>
       </div>
       <div class="form-item"><label class="form-label"><span class="required">*</span>调整原因</label><textarea v-model="adjustForm.reason" class="form-control" placeholder="请填写补货、出库或盘点原因"></textarea></div>

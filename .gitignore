@@ -8,3 +8,5 @@ npm-debug.log*
 .hsk
 .trae
 .screenshots
+.trae-html-share-packages
+public/__seed.html

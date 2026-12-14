@@ -8,7 +8,7 @@ import { demoNav } from './nav.js'
  * 之后导航以菜单的启用 / 停用状态为准，停用的目录连同子项整体不展示。
  */
 
-const STORAGE_KEY = 'anshenghua-gold-admin:menus:v29'
+const STORAGE_KEY = 'anshenghua-gold-admin:menus:v40'
 
 /** 本期停用的页面菜单：无 */
 const DISABLED_PAGES = []
@@ -31,7 +31,10 @@ const MENU_BUTTONS = {
   'delivery-pending': [{ name: '确认发货', permission: 'logistics:ship' }],
   'abnormal-order-list': [{ name: '处理异常单', permission: 'trade:edit' }],
   'enterprise-order-list': [{ name: '查看详情', permission: 'enterprise:view' }],
-  'enterprise-mis-verify': [{ name: '登记误核销', permission: 'enterprise:misverify' }],
+  'enterprise-verify-record': [
+    { name: '查看详情', permission: 'enterprise:view' },
+    { name: '登记误核销', permission: 'enterprise:misverify' },
+  ],
   'enterprise-verify': [
     { name: '受理', permission: 'enterprise:verify' },
     { name: '初审通过', permission: 'enterprise:verify' },

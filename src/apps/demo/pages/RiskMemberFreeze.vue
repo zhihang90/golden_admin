@@ -98,29 +98,29 @@
       <div class="form-stack">
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>选择会员</label>
-          <select v-model="freezeForm.memberId" class="form-control">
+          <ProSelect v-model="freezeForm.memberId" class="form-control">
             <option value="">请选择需要冻结的会员</option>
             <option v-for="member in freezableMembers" :key="member.id" :value="member.id">
               {{ member.name }} · {{ maskPhone(member.phone) }} · {{ member.id }}
             </option>
-          </select>
+          </ProSelect>
         </div>
         <div class="form-grid">
           <div class="form-item">
             <label class="form-label">冻结来源</label>
-            <select v-model="freezeForm.source" class="form-control">
+            <ProSelect v-model="freezeForm.source" class="form-control">
               <option value="人工冻结">人工冻结</option>
               <option value="风险举报">风险举报</option>
               <option value="客服工单">客服工单</option>
-            </select>
+            </ProSelect>
           </div>
           <div class="form-item">
             <label class="form-label">风险等级</label>
-            <select v-model="freezeForm.riskLevel" class="form-control">
+            <ProSelect v-model="freezeForm.riskLevel" class="form-control">
               <option value="高">高</option>
               <option value="中">中</option>
               <option value="低">低</option>
-            </select>
+            </ProSelect>
           </div>
         </div>
         <div class="form-item">

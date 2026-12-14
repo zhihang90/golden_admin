@@ -24,6 +24,7 @@ import {
   // 物流中心
   Truck,
   ScanLine,
+  Store,
   // 会员中心
   BadgeCheck,
   AlertTriangle,
@@ -69,6 +70,7 @@ export const menuIcons = {
   // 物流中心
   truck: Truck,
   'scan-line': ScanLine,
+  store: Store,
   // 会员中心
   'badge-check': BadgeCheck,
   'alert-triangle': AlertTriangle,

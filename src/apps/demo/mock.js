@@ -49,6 +49,7 @@ const roles = [
       'enterprise:view', 'enterprise:verify', 'enterprise:misverify',
       'marketing:view', 'marketing:create', 'marketing:edit', 'marketing:publish',
       'market:view', 'market:edit', 'invoice:view', 'invoice:redflush',
+      'finance:view', 'wallet:view', 'service:view',
       'risk:view', 'risk:edit', 'notice:view', 'notice:create', 'notice:edit', 'notice:send',
     ],
     createdAt: daysAgo(410),
@@ -347,6 +348,71 @@ const goldRateRecords = [
 ]
 mock.seed('goldRateRecords', goldRateRecords)
 
+/* ---------- 商品中心：基础金价策略（休盘 / 接口异常 / 临时锁价） ---------- */
+
+// 交易时段默认与 A 股一致：09:30–11:30、13:00–15:00，时段之外按休盘处理
+const baseRateConfig = [
+  {
+    id: 'global',
+    scope: '全局',
+    scopeNote: '个人用户、企业用户与全部渠道商品统一生效',
+    // 按天配置开盘时段：数组为空表示当天休盘；结束时间早于开始时间表示跨天（夜盘）
+    schedule: {
+      mon: [{ start: '09:30', end: '11:30' }, { start: '13:00', end: '15:00' }],
+      tue: [{ start: '09:30', end: '11:30' }, { start: '13:00', end: '15:00' }],
+      wed: [{ start: '09:30', end: '11:30' }, { start: '13:00', end: '15:00' }],
+      thu: [{ start: '09:30', end: '11:30' }, { start: '13:00', end: '15:00' }],
+      fri: [{ start: '09:30', end: '11:30' }, { start: '13:00', end: '15:00' }],
+      sat: [],
+      sun: [],
+    },
+    maxAdjust: 100,
+    fallbackMaxHours: 2,
+    deviationAlert: 10,
+    lastPrice: 759.8,
+    lastPriceAt: hoursAgo(0.5),
+    currentPrice: 759.8,
+    currentSource: 'market',
+    lockedPrice: 0,
+    lockStartAt: '',
+    lockUntil: '',
+    updatedAt: hoursAgo(0.5),
+    operator: '系统',
+  },
+]
+mock.seed('baseRateConfig', baseRateConfig)
+
+const baseRateStrategies = [
+  {
+    id: 'BRS-01', name: '交易时段跟随上金所实时价', triggerType: 'trading', trigger: '交易时段',
+    valueMode: 'realtime', ratio: 0, offset: 0, fixedPrice: 0,
+    remark: '行情正常时直接取上金所 Au99.99 实时价，溢价与工费照常叠加',
+    updatedAt: hoursAgo(3), operator: '林晓',
+  },
+  {
+    id: 'BRS-02', name: '休盘时段兜底', triggerType: 'closed', trigger: '休盘时段',
+    valueMode: 'recentOffset', ratio: 0, offset: 0, fixedPrice: 0,
+    remark: '休盘期间以最近有效价 ± 金额作为基础金价，保障平台可继续销售',
+    updatedAt: hoursAgo(8), operator: '林晓',
+  },
+  {
+    id: 'BRS-03', name: '接口异常兜底', triggerType: 'error', trigger: '接口异常',
+    valueMode: 'recentOffset', ratio: 0, offset: 0, fixedPrice: 0,
+    remark: '上金所行情接口连续失败时自动切换到兜底价，接口恢复后自动切回实时价',
+    updatedAt: hoursAgo(8), operator: '林晓',
+  },
+]
+mock.seed('baseRateStrategies', baseRateStrategies)
+
+const baseRateEvents = [
+  { id: 'BRE20261211005', changeType: '自动跟随', triggerType: '交易时段', oldPrice: 759.62, newPrice: 759.8, valueText: '上金所实时价', reason: '交易时段自动拉取上金所 Au99.99', operator: '系统', createdAt: hoursAgo(0.5) },
+  { id: 'BRE20261210103', changeType: '兜底生效', triggerType: '休盘时段', oldPrice: 758.9, newPrice: 758.9, valueText: '最近有效价 +0.00 元/克', reason: '15:00 收盘进入休盘，按兜底策略取值', operator: '系统', createdAt: daysAgo(1) },
+  { id: 'BRE20261210102', changeType: '恢复跟随', triggerType: '交易时段', oldPrice: 758.9, newPrice: 759.2, valueText: '上金所实时价', reason: '09:30 开盘，切回上金所实时价', operator: '系统', createdAt: daysAgo(1) },
+  { id: 'BRE20261209104', changeType: '临时锁价', triggerType: '人工锁定', oldPrice: 758.2, newPrice: 757.2, valueText: '临时锁价', reason: '行情接口异常，临时锁价保障销售', operator: '林晓', createdAt: daysAgo(2) },
+  { id: 'BRE20261208101', changeType: '参数调整', triggerType: '休盘时段', oldPrice: 0, newPrice: 0, valueText: '系数 +2.00 → +0.00 元/克', reason: '休盘兜底系数按财务测算调整', operator: '林晓', createdAt: daysAgo(3) },
+]
+mock.seed('baseRateEvents', baseRateEvents)
+
 const barTiers = [[1, 41], [2, 25], [5, 19], [10, 13], [20, 12], [30, 12], [50, 11], [100, 11], [200, 11], [500, 10.5], [1000, 8]]
 const zodiacTiers = [1, 20, 30, 50, 100, 200]
 const salePremiumRules = [
@@ -417,6 +483,11 @@ const salesOrders = salesStatusSeed.map((status, index) => {
     remark: index % 4 === 0 ? '请使用礼盒包装' : '', internalRemark: index === 4 ? '大客户订单，优先拣货' : '',
     previousStatus: [9, 10, 11].includes(index) ? (index === 11 ? '待收货' : '已完成') : '',
   }
+})
+// 当日成交：让工作台「今日成交笔数 / 今日销售总额」有当日数据
+;[3, 5].forEach((index, offset) => {
+  salesOrders[index].createdAt = hoursAgo(offset + 4)
+  salesOrders[index].paidAt = hoursAgo(offset + 2)
 })
 mock.seed('salesOrders', salesOrders)
 
@@ -698,7 +769,49 @@ const enterpriseMembers = [
   },
 ]
 
-const members = [...individualMembers, ...enterpriseMembers]
+/* 会员标签：标签库 + 会员标签关联，用于分群筛选与提醒触达 */
+const memberTags = [
+  { id: 'TAG-01', name: '高意向客户', color: 'orange', description: '近 30 天多次咨询或加购未下单', status: '启用', createdAt: daysAgo(60) },
+  { id: 'TAG-02', name: '企业采购', color: 'blue', description: '企业会员中发生过对公采购的客户', status: '启用', createdAt: daysAgo(58) },
+  { id: 'TAG-03', name: '已复购', color: 'green', description: '累计完成 2 笔及以上有效订单', status: '启用', createdAt: daysAgo(45) },
+  { id: 'TAG-04', name: '待激活', color: 'gray', description: '注册超过 7 天但无任何订单', status: '启用', createdAt: daysAgo(40) },
+  { id: 'TAG-05', name: '风控关注', color: 'red', description: '存在异常登录或退款争议记录', status: '启用', createdAt: daysAgo(30) },
+  { id: 'TAG-06', name: '金价敏感', color: 'blue', description: '订阅过金价提醒或频繁查看行情', status: '启用', createdAt: daysAgo(20) },
+]
+mock.seed('memberTags', memberTags)
+
+const memberTagPresets = [
+  ['TAG-01', 'TAG-03'],
+  ['TAG-02'],
+  ['TAG-06'],
+  [],
+  ['TAG-04'],
+  ['TAG-01', 'TAG-06'],
+  ['TAG-05'],
+  ['TAG-02', 'TAG-03'],
+]
+
+const members = [...individualMembers, ...enterpriseMembers].map((member, index) => ({
+  ...member,
+  tagIds: [...memberTagPresets[index % memberTagPresets.length]],
+}))
+// 当日新增会员：供运营工作台「今日新增用户」及客户列表展示
+const todaySignupMembers = [['周子墨', 2], ['何嘉宁', 5], ['林雨桐', 9]].map(([name, hours], index) => {
+  const phone = String(13920000001 + index)
+  return {
+    id: `M${String(8001 + index).padStart(6, '0')}`,
+    name,
+    nickname: `黄金用户${phone.slice(-4)}`,
+    phone,
+    customerType: 'individual',
+    registeredAt: hoursAgo(hours),
+    loginAt: hoursAgo(hours),
+    accountStatus: 'normal',
+    address: { id: `ADDR80${String(index + 1).padStart(2, '0')}`, name, phone, region: memberRegions[index % memberRegions.length], detail: '详细地址 *** 号' },
+    tagIds: ['TAG-04'],
+  }
+})
+members.push(...todaySignupMembers)
 mock.seed('members', members)
 
 const memberVerifyRecords = individualMembers.filter((member, index) => memberVerifyKind(index) !== 'unverified').map((member) => {
@@ -720,6 +833,21 @@ const memberVerifyRecords = individualMembers.filter((member, index) => memberVe
     submittedAt,
     verifiedAt: verified ? member.realNameAuth.verifiedAt : '',
   }
+})
+// 当日认证通过：与当日新增会员对应，供工作台「今日新认证用户」展示
+todaySignupMembers.slice(0, 2).forEach((member, index) => {
+  memberVerifyRecords.unshift({
+    id: `RV9000${index + 1}`,
+    memberId: member.id,
+    phone: member.phone,
+    name: member.name,
+    idNo: `11010119900101${String(8800 + index)}`,
+    status: '已认证',
+    faceStatus: '已通过',
+    eSignStatus: '已开通',
+    submittedAt: hoursAgo(6 + index * 3),
+    verifiedAt: hoursAgo(3 + index * 2),
+  })
 })
 mock.seed('memberVerifyRecords', memberVerifyRecords)
 
@@ -807,11 +935,13 @@ function summarizeMember(member, salesOrders = [], verifyRecords = [], now = new
     .sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime())[0] || null
   const realNameStatus = getMemberRealNameStatus(member, verifyRecords)
   const totalSalesAmount = roundMoney(countedSales.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0))
+  const totalGrams = roundMoney(countedSales.reduce((sum, order) => sum + (order.items || []).reduce((itemSum, item) => itemSum + Number(item.grams || 0) * Number(item.quantity || 0), 0), 0))
   return {
     ...member,
     realNameStatus,
     totalSalesOrders: countedSales.length,
     totalSalesAmount,
+    totalGrams,
     monthSalesAmount: roundMoney(monthSales.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0)),
     memberLevel: resolveMemberLevel(member, realNameStatus, totalSalesAmount),
     latestVerifyRecord,
@@ -1199,25 +1329,24 @@ const marketingCovers = [
 ]
 
 const marketingContentSeed = [
-  ['丁未羊年生肖金条首发', 'Banner', '首页轮播', '已发布', '生肖金条限量首发，传递新年祝福与收藏价值', 1, '平台运营 林晓', 28640],
-  ['投资金条限时工费减免', 'Banner', '首页轮播', '已发布', '投资金条工费 5 折，适合长期配置的实物黄金', 2, '平台运营 林晓', 24318],
-  ['黄金配送服务升级', '公告', '会员中心', '已发布', '覆盖 12 个城市的保价配送服务已上线', 3, '客服服务 何峰', 8652],
-  ['金价波动风险提示', '公告', '帮助中心', '已发布', '近期金价波动较大，请理性判断交易时机', 4, '风控合规 赵磊', 5127],
-  ['会员积分兑换商城上线', '资讯', '会员中心', '已发布', '积分可兑换优惠券、红绳手链与物流券', 5, '平台运营 林晓', 9310],
-  ['双十二黄金专场预告', 'Banner', '首页轮播', '已发布', '双十二黄金专场即将开启，限量金条抢先看', 6, '平台运营 林晓', 18726],
-  ['春节发货安排公告', '公告', '帮助中心', '草稿', '春节期间物流停发时间与恢复安排说明', 7, '客服服务 何峰', 0],
-  ['新会员首单礼遇', '资讯', '会员中心', '草稿', '新会员首单可领取专属立减券与积分奖励', 8, '平台运营 林晓', 0],
-  ['旧版积分规则下线说明', '公告', '帮助中心', '已下线', '旧版积分获取与抵扣规则已于上月停止使用', 9, '平台运营 林晓', 3421],
-  ['双十一战报', '资讯', '首页轮播', '已下线', '双十一期间销售额创季度新高', 10, '平台运营 林晓', 14208],
-  ['会员日专属权益', '公告', '会员中心', '草稿', '每月 18 日会员日专属折扣与双倍积分', 11, '平台运营 林晓', 0],
-  ['黄金知识小课堂', '资讯', '帮助中心', '已发布', '足金、K 金与投资金条的区别与选购建议', 12, '平台运营 林晓', 7245],
+  ['丁未羊年生肖金条首发', 'Banner', '已发布', '生肖金条限量首发，传递新年祝福与收藏价值', 1, '平台运营 林晓', 28640],
+  ['投资金条限时工费减免', 'Banner', '已发布', '投资金条工费 5 折，适合长期配置的实物黄金', 2, '平台运营 林晓', 24318],
+  ['双十二黄金专场预告', 'Banner', '已发布', '双十二黄金专场即将开启，限量金条抢先看', 3, '平台运营 林晓', 18726],
+  ['黄金配送服务升级', '公告', '已发布', '覆盖 12 个城市的保价配送服务已上线', 4, '客服服务 何峰', 8652],
+  ['会员积分兑换商城上线', '公告', '已发布', '积分可兑换优惠券、红绳手链与物流券', 5, '平台运营 林晓', 9310],
+  ['春节发货安排公告', '公告', '草稿', '春节期间物流停发时间与恢复安排说明', 6, '客服服务 何峰', 0],
+  ['新会员首单礼遇', '公告', '草稿', '新会员首单可领取专属立减券与积分奖励', 7, '平台运营 林晓', 0],
+  ['会员日专属权益', '公告', '草稿', '每月 18 日会员日专属折扣与双倍积分', 8, '平台运营 林晓', 0],
+  ['金价波动风险提示', '帮助中心', '已发布', '近期金价波动较大，请理性判断交易时机', 9, '风控合规 赵磊', 5127],
+  ['黄金知识小课堂', '帮助中心', '已发布', '足金、K 金与投资金条的区别与选购建议', 10, '平台运营 林晓', 7245],
+  ['旧版积分规则下线说明', '帮助中心', '已下线', '旧版积分获取与抵扣规则已于上月停止使用', 11, '平台运营 林晓', 3421],
+  ['双十一战报', '帮助中心', '已下线', '双十一期间销售额创季度新高', 12, '平台运营 林晓', 14208],
 ]
 
-const marketingContents = marketingContentSeed.map(([title, type, position, status, summary, sort, author, views], index) => ({
+const marketingContents = marketingContentSeed.map(([title, type, status, summary, sort, author, views], index) => ({
   id: `MC20261122${String(index + 1).padStart(3, '0')}`,
   title,
   type,
-  position,
   status,
   summary,
   cover: marketingCovers[index % marketingCovers.length],
@@ -1230,6 +1359,44 @@ const marketingContents = marketingContentSeed.map(([title, type, position, stat
   updatedAt: daysAgo(index + 1),
 }))
 mock.seed('marketingContents', marketingContents)
+
+/* ---------- 金价·行情：资讯与快讯 ---------- */
+
+const newsCovers = [
+  marketingImage('financial market crash visual, red falling arrow over trading screen, dramatic, no text, no watermark'),
+  marketingImage('gold bars on dark trading chart background, cinematic lighting, no text, no watermark'),
+  marketingImage('single gold ingot beside price chart curve, warm light, no text, no watermark'),
+  marketingImage('stacked gold bars in bank vault, warm golden light, no text, no watermark'),
+  marketingImage('gold jewelry market counter with customers, warm light, no text, no watermark'),
+  marketingImage('gold bullion bars arranged with stock charts, business mood, no text, no watermark'),
+]
+
+function newsBody(lead) {
+  return `<p>${lead}</p><p>风险偏好再度降温。北京时间 12 月 10 日晚间，美股股指期货延续跌势，纳指期货跌 1.36%，标普 500 指数期货与道指期货均跌 0.85%。</p><p>与此同时，在美联储加息预期升温的压制下，贵金属价格大幅跳水：现货黄金跌 1.90%，报 3759 美元/盎司；现货白银大跌超 4%，报 45.08 美元/盎司。</p><p>盘前交易时段，存储、光通信等 AI 硬件股多数跳水，闪迪、西部数据、希捷科技跌超 3.5%，美光科技、超威半导体、SK 海力士跌近 3%。</p>`
+}
+
+const newsArticleSeed = [
+  ['刚刚，全线跳水！两则消息突袭！美股、黄金、白银、原油集体下挫', '快讯', '证券时报网', '已上架', '2026-12-11T09:13:22+08:00', 0, '两则重磅消息同时落地，风险资产与贵金属同步走弱。'],
+  ['美联储加息最新消息！黄金跳水，白银重挫', '快讯', '财联社', '已上架', '2026-12-11T08:47:46+08:00', 1, '加息预期升温，贵金属短线承压，白银跌幅居前。'],
+  ['现货黄金失守 3730 美元/盎司', '资讯', '华尔街见闻', '已上架', '2026-12-10T09:18:41+08:00', 2, '金价跌破关键支撑位，市场关注晚间美国通胀数据。'],
+  ['黄金走出“保险柜”：金条可拆分抵押，将如何改写市场格局', '资讯', '21 世纪经济报道', '已上架', '2026-12-10T09:15:25+08:00', 3, '金条拆分抵押业务试点扩围，实物黄金流动性有望提升。'],
+  ['金价反弹，记者实探水贝黄金市场：有人一次性买走两公斤', '资讯', '证券时报', '已上架', '2026-12-09T08:48:34+08:00', 4, '实体门店客流回升，投资金条与大克重饰品成交活跃。'],
+  ['36 只概念股前三季业绩高增，一大波机构看好黄金开启新一轮行情', '资讯', '中国证券报', '已下架', '2026-12-09T08:43:37+08:00', 5, '机构认为实际利率见顶回落，黄金中长期配置价值凸显。'],
+]
+
+const newsArticles = newsArticleSeed.map(([title, kind, source, status, publishAt, coverIndex, lead], index) => ({
+  id: `NA20261211${String(index + 1).padStart(3, '0')}`,
+  title,
+  kind,
+  source,
+  status,
+  cover: newsCovers[coverIndex],
+  content: newsBody(lead),
+  publishAt,
+  createdAt: publishAt,
+  updatedAt: publishAt,
+}))
+mock.seed('newsArticles', newsArticles)
 
 const couponSeed = [
   ['全场满 5000 减 100', '满减券', 5000, 100, '全场通用', 2000, 1642, 856, 18, -21, '启用'],
@@ -1717,6 +1884,39 @@ const enterpriseVerifications = enterpriseVerificationSeed.map((item, index) => 
 })
 mock.seed('enterpriseVerifications', enterpriseVerifications)
 
+/* ---------- 提货核销：门店 ---------- */
+const storeSeed = [
+  ['上海南京东路旗舰店', '上海市黄浦区南京东路 588 号 1 层', '021-6322 8890', '张伟', '周一至周日 10:00-21:00', 'gold jewelry flagship storefront on Nanjing East Road, warm window lighting, elegant entrance'],
+  ['北京国贸商城店', '北京市朝阳区建国门外大街 1 号国贸商城 B1 层', '010-6505 2218', '李娜', '周一至周日 10:00-22:00', 'luxury jewelry boutique storefront inside a premium shopping mall, polished glass facade'],
+  ['深圳福田中心店', '深圳市福田区福华三路 88 号中心四路 1 层', '0755-8290 6612', '陈浩', '周一至周日 10:00-20:00', 'modern gold jewelry showroom storefront in Shenzhen CBD, clean minimal facade'],
+  ['杭州武林银泰店', '杭州市下城区延安路 98 号银泰百货 2 层', '0571-8506 7733', '王芳', '周一至周日 10:00-22:00', 'refined jewelry counter storefront in a department store, warm golden lighting'],
+  ['成都春熙路店', '成都市锦江区春熙路北段 15 号 1 层', '028-8666 3321', '赵磊', '周一至周日 10:00-21:30', 'gold jewelry retail storefront on a lively pedestrian street, festive window display'],
+  ['南京新街口店', '南京市秦淮区中山南路 1 号 1 层', '025-8471 5588', '刘洋', '周一至周日 10:00-21:00', 'premium gold shop storefront on a main shopping street, evening lit signage'],
+  ['苏州观前街店', '苏州市姑苏区观前街 168 号 1 层', '0512-6522 4401', '孙洁', '周一至周日 10:00-20:30', 'elegant jewelry storefront with traditional Chinese architectural details, warm lighting'],
+]
+const storeIntros = [
+  '位于南京东路核心商圈，支持企业客户自提与现场验金，配备独立洽谈区。',
+  '国贸商圈旗舰网点，提供大克重金条提货与证书核验服务。',
+  '福田 CBD 服务点，支持预约自提、现场称重与保价配送。',
+  '银泰百货内服务点，工作日与周末均可办理提货核销。',
+  '春熙路步行街服务点，节假日正常营业，支持企业团购自提。',
+  '新街口商圈服务点，提供提货、验金与售后咨询一站式服务。',
+  '观前街服务点，支持企业客户预约提货，周边停车便利。',
+]
+const stores = storeSeed.map(([name, address, phone, contact, businessHours, coverPrompt], index) => ({
+  id: `ST202611${String(22001 + index)}`,
+  name,
+  address,
+  phone,
+  contact,
+  businessHours,
+  cover: marketingImage(coverPrompt),
+  intro: storeIntros[index],
+  createdAt: daysAgo(index + 30),
+  updatedAt: daysAgo(index + 2),
+}))
+mock.seed('stores', stores)
+
 const ENTERPRISE_VERIFY_STATUS_SEED = ['待初审', '初审中', '待打款验证', '已驳回', '待打款验证', '已通过', '草稿']
 const ENTERPRISE_PAYMENT_SEED = ['待发起', '待发起', '待发起', '待发起', '已失败', '已验证', '待发起']
 const enterpriseVerifyRecords = ENTERPRISE_COMPANIES.map((company, index) => {
@@ -2057,33 +2257,116 @@ const enterpriseWalletAccounts = enterpriseVerifyRecords.map((verification, inde
   frozenReason: '',
   updatedAt: verification.submittedAt || daysAgo(30),
 }, verification))
-mock.seed('walletAccounts', [unopenedWalletAccount, ...personalWalletAccounts, ...enterpriseWalletAccounts])
+// 当日新开钱包：供工作台「今日新开钱包用户」展示
+const todayWalletAccounts = todaySignupMembers.slice(0, 2).map((member, index) => ({
+  id: `WA2026129000${index + 1}`,
+  customerType: 'personal',
+  customerTypeText: '个人',
+  subjectId: member.id,
+  subjectName: maskMemberName(member.name),
+  phone: maskMemberPhone(member.phone),
+  ...getWalletOpeningView('opened'),
+  applicationId: '',
+  idNo: `11010119900101${String(8800 + index)}`,
+  balance: index === 0 ? 12000 : 8600,
+  institutionCustomerNo: `IPC2026129000${index + 1}`,
+  usageStatus: 'normal',
+  openedAt: hoursAgo(index * 2 + 2),
+  frozenReason: '',
+  updatedAt: hoursAgo(index * 2 + 2),
+}))
+mock.seed('walletAccounts', [unopenedWalletAccount, ...personalWalletAccounts, ...enterpriseWalletAccounts, ...todayWalletAccounts])
 
 /* ---------- 行情中心：金价提醒 / 用户订阅 / 推送记录 ---------- */
 
-const PRICE_ALERT_SEED = [
-  { direction: '涨破', targetPrice: 625.0, pushTarget: '已订阅提醒会员', effectiveTime: '交易日 09:00-18:00', status: '启用' },
-  { direction: '跌破', targetPrice: 590.0, pushTarget: '全部实名会员', effectiveTime: '交易日 09:00-18:00', status: '启用' },
-  { direction: '涨破', targetPrice: 640.0, pushTarget: '指定会员等级', effectiveTime: '交易日 09:00-15:30', status: '停用' },
-  { direction: '跌破', targetPrice: 580.0, pushTarget: '已订阅提醒会员', effectiveTime: '全时段', status: '启用' },
-  { direction: '涨破', targetPrice: 618.0, pushTarget: '已订阅提醒会员', effectiveTime: '交易日 09:00-18:00', status: '停用' },
+// 提醒规则：运营配置的主动提醒（推给平台员工或客户），与用户自建订阅分开
+const PRICE_ALERT_RULE_SEED = [
+  {
+    name: '金价涨破 790 元提醒运营复核售价',
+    conditions: [{ type: 'price', direction: 'up', value: 790 }],
+    staffEnabled: true, staffRoles: ['运营', '财务'], staffChannels: ['站内信', '企微'],
+    customerEnabled: false, customerScope: '全部客户', customerChannels: ['APP推送'],
+    cooldownMinutes: 30, dailyLimit: 5,
+    quietStart: '22:00', quietEnd: '08:00', validFrom: '', validTo: '',
+    status: '启用', lastHitHoursAgo: 2, hitCount: 6,
+  },
+  {
+    name: '金价跌破 740 元提醒客服与运营',
+    conditions: [{ type: 'price', direction: 'down', value: 740 }],
+    staffEnabled: true, staffRoles: ['运营', '客服'], staffChannels: ['站内信'],
+    customerEnabled: false, customerScope: '全部客户', customerChannels: ['APP推送'],
+    cooldownMinutes: 60, dailyLimit: 3,
+    quietStart: '22:00', quietEnd: '08:00', validFrom: '', validTo: '',
+    status: '启用', lastHitHoursAgo: 20, hitCount: 3,
+  },
+  {
+    name: '单日涨跌幅超 1% 通知运营与全部客户',
+    conditions: [{ type: 'percent', direction: 'up', value: 1 }],
+    staffEnabled: true, staffRoles: ['运营'], staffChannels: ['站内信', '企微'],
+    customerEnabled: true, customerScope: '全部客户', customerChannels: ['APP推送'],
+    cooldownMinutes: 1440, dailyLimit: 2,
+    quietStart: '22:00', quietEnd: '08:00', validFrom: '', validTo: '',
+    status: '启用', lastHitHoursAgo: 8, hitCount: 2,
+  },
+  {
+    name: '30 分钟波动超 5 元提醒运营',
+    conditions: [{ type: 'change', window: 30, value: 5 }],
+    staffEnabled: true, staffRoles: ['运营', '风控'], staffChannels: ['站内信', '短信'],
+    customerEnabled: false, customerScope: '全部客户', customerChannels: ['APP推送'],
+    cooldownMinutes: 30, dailyLimit: 5,
+    quietStart: '', quietEnd: '', validFrom: '', validTo: '',
+    status: '停用', lastHitHoursAgo: 0, hitCount: 0,
+  },
+  {
+    name: '每日 09:00 / 15:00 金价播报',
+    conditions: [{ type: 'daily', times: ['09:00', '15:00'] }],
+    staffEnabled: false, staffRoles: [], staffChannels: [],
+    customerEnabled: true, customerScope: '企业客户', customerChannels: ['APP推送', '短信'],
+    cooldownMinutes: 0, dailyLimit: 2,
+    quietStart: '', quietEnd: '', validFrom: '', validTo: '',
+    status: '启用', lastHitHoursAgo: 6, hitCount: 12,
+  },
 ]
-const priceAlertStrategies = PRICE_ALERT_SEED.map((item, index) => ({
+const priceAlertStrategies = PRICE_ALERT_RULE_SEED.map((item, index) => ({
   id: `PA202611${String(22001 + index)}`,
-  name: `金价${item.direction}${item.targetPrice}元提醒`,
-  direction: item.direction,
-  targetPrice: item.targetPrice,
-  pushTarget: item.pushTarget,
-  memberLevel: item.pushTarget === '指定会员等级' ? 'L3 及以上' : '',
-  effectiveTime: item.effectiveTime,
-  status: item.status,
-  lastHitAt: index < 3 ? daysAgo(index) : '',
-  hitCount: [6, 3, 0, 2, 0][index],
+  ...item,
+  lastHitAt: item.lastHitHoursAgo ? hoursAgo(item.lastHitHoursAgo) : '',
   updatedBy: '运营专员',
-  updatedAt: daysAgo(index + 2),
+  updatedAt: daysAgo(index + 1),
   createdAt: daysAgo(index + 20),
 }))
 mock.seed('priceAlertStrategies', priceAlertStrategies)
+
+// 规则触发与推送记录
+const priceAlertTriggers = Array.from({ length: 11 }, (_, index) => {
+  const rule = priceAlertStrategies[index % 5]
+  const condition = rule.conditions[0]
+  const price = 759.8 + (index % 4) * 3.2 - (index % 3) * 1.6
+  const conditionText = condition.type === 'price'
+    ? `金价${condition.direction === 'up' ? '涨到' : '跌到'} ¥${condition.value}`
+    : condition.type === 'percent'
+      ? `单日${condition.direction === 'up' ? '上涨' : '下跌'}超 ${condition.value}%`
+      : condition.type === 'change'
+        ? `${condition.window} 分钟波动超 ${condition.value} 元/克`
+        : `定时播报 ${condition.times.join('、')}`
+  const result = index % 7 === 0 ? '未开启推送权限' : index % 6 === 0 ? '失败' : '成功'
+  return {
+    id: `PT202612${String(44001 + index)}`,
+    ruleId: rule.id,
+    ruleName: rule.name,
+    hitCondition: conditionText,
+    hitPrice: Math.round((price + Number.EPSILON) * 100) / 100,
+    targetCount: rule.staffEnabled && rule.customerEnabled ? 1286 : rule.customerEnabled ? 1280 : 6,
+    targetText: rule.staffEnabled && rule.customerEnabled
+      ? `员工 ${rule.staffRoles.length} 个角色 + 客户 1280 人`
+      : rule.customerEnabled ? `客户 1280 人` : `员工 ${rule.staffRoles.length} 个角色`,
+    channels: [...new Set([...(rule.staffChannels || []), ...(rule.customerChannels || [])])].join('、'),
+    result,
+    failReason: result === '未开启推送权限' ? '客户未开启 APP 推送权限' : result === '失败' ? '短信通道额度不足' : '',
+    triggeredAt: hoursAgo(index * 3 + 1),
+  }
+})
+mock.seed('priceAlertTriggers', priceAlertTriggers)
 
 const priceAlertSmartConfig = {
   id: 'PASMART202612',

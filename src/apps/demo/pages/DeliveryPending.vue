@@ -95,9 +95,9 @@
 
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>承运商</label>
-          <select v-model="shipForm.carrier" class="form-control">
+          <ProSelect v-model="shipForm.carrier" class="form-control">
             <option v-for="carrier in carriers" :key="carrier" :value="carrier">{{ carrier }}</option>
-          </select>
+          </ProSelect>
         </div>
         <div v-if="shipTargets.length === 1" class="form-item">
           <label class="form-label"><span class="required">*</span>运单号</label>

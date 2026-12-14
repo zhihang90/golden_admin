@@ -120,10 +120,10 @@
       <div class="form-row">
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>商品分类</label>
-          <select v-model="form.category" class="form-control" @change="onCategoryChange">
+          <ProSelect v-model="form.category" class="form-control" @change="onCategoryChange">
             <option value="">请选择分类</option>
             <option v-for="item in categoryOptions" :key="item.id" :value="item.code">{{ item.name }}</option>
-          </select>
+          </ProSelect>
         </div>
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>销售对象</label>
@@ -180,10 +180,10 @@
         </div>
         <div v-for="(item, index) in form.variants" :key="item.key || item.id || index" class="variant-row">
           <input v-model.number="item.grams" class="form-control" type="number" min="0.01" step="0.01" placeholder="克重" />
-          <select v-model="item.ruleId" class="form-control">
+          <ProSelect v-model="item.ruleId" class="form-control">
             <option value="">请选择规则</option>
             <option v-for="rule in rulesFor(form.category)" :key="rule.id" :value="rule.id">{{ rule.name }}{{ rule.status === '停用' ? '（停用）' : '' }}</option>
-          </select>
+          </ProSelect>
           <div class="variant-price">
             <strong class="variant-price-value">¥{{ money(variantPrice(item, form.audience === 'enterprise' ? 'enterprise' : 'individual')) }}</strong>
             <small v-if="form.audience === 'all'">企业 ¥{{ money(variantPrice(item, 'enterprise')) }}</small>
@@ -210,11 +210,11 @@
       <div class="form-row">
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>调整方式</label>
-          <select v-model="stockForm.type" class="form-control">
+          <ProSelect v-model="stockForm.type" class="form-control">
             <option value="采购入库">采购入库</option>
             <option value="人工出库">人工出库</option>
             <option value="盘点调整">盘点调整</option>
-          </select>
+          </ProSelect>
         </div>
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>{{ stockForm.type === '盘点调整' ? '盘点后库存' : '调整数量' }}</label>

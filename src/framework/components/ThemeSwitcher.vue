@@ -1,14 +1,14 @@
 <template>
   <div class="theme-switcher">
-    <select
+    <ProSelect
       v-if="showMode"
       class="mode-select"
-      :value="state.mode"
+      :model-value="state.mode"
       title="外观模式"
-      @change="setMode($event.target.value)"
+      @update:model-value="setMode"
     >
       <option v-for="mode in modeOptions" :key="mode.key" :value="mode.key">{{ mode.label }}</option>
-    </select>
+    </ProSelect>
     <div v-if="showBrand" class="brand-dots" title="品牌色">
       <button
         v-for="option in brandOptions"

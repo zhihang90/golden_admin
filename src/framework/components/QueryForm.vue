@@ -10,7 +10,7 @@
         >
         <label class="qf-label">{{ field.label }}</label>
         <div class="qf-control">
-          <select
+          <ProSelect
             v-if="field.type === 'select'"
             v-model="model[field.key]"
             class="form-control"
@@ -20,7 +20,7 @@
             <option v-for="option in field.options || []" :key="option.value" :value="option.value">
               {{ option.label }}
             </option>
-          </select>
+          </ProSelect>
 
           <div v-else-if="field.type === 'dateRange'" class="qf-range">
             <input v-model="model[field.key][0]" type="date" class="form-control" :disabled="loading" />

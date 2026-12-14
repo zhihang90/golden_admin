@@ -141,9 +141,9 @@
       </div>
       <div class="pager-size">
         <span>每页</span>
-        <select class="page-size" :value="pageSize" @change="changePageSize">
+        <ProSelect class="page-size" :model-value="pageSize" @update:model-value="changePageSize">
           <option v-for="size in pageSizes" :key="size" :value="size">{{ size }}</option>
-        </select>
+        </ProSelect>
         <span>条</span>
       </div>
     </div>
@@ -328,8 +328,8 @@ function goToPage(next) {
   if (target !== props.page) emit('update:page', target)
 }
 
-function changePageSize(event) {
-  emit('update:pageSize', Number(event.target.value))
+function changePageSize(value) {
+  emit('update:pageSize', Number(value))
   emit('update:page', 1)
 }
 </script>

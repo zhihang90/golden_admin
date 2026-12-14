@@ -10,8 +10,8 @@
     <div class="card-body">
       <div class="calculator-body">
         <div class="calculator-inputs">
-          <div class="form-item"><label class="form-label">销售定价规则</label><select v-model="calculator.ruleId" class="form-control"><option v-for="item in rules" :key="item.id" :value="item.id">{{ item.name }}{{ item.status === '停用' ? '（停用）' : '' }}</option></select></div>
-          <div class="form-item"><label class="form-label">用户类型</label><select v-model="calculator.audience" class="form-control"><option value="individual">个人用户</option><option value="enterprise">企业用户</option></select></div>
+          <div class="form-item"><label class="form-label">销售定价规则</label><ProSelect v-model="calculator.ruleId" class="form-control"><option v-for="item in rules" :key="item.id" :value="item.id">{{ item.name }}{{ item.status === '停用' ? '（停用）' : '' }}</option></ProSelect></div>
+          <div class="form-item"><label class="form-label">用户类型</label><ProSelect v-model="calculator.audience" class="form-control"><option value="individual">个人用户</option><option value="enterprise">企业用户</option></ProSelect></div>
           <div class="form-item"><label class="form-label">规格克重（g）</label><input v-model.number="calculator.grams" type="number" min="0.01" step="0.01" class="form-control" /></div>
         </div>
         <div v-if="calcRule" class="calculation">

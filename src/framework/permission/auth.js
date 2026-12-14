@@ -21,6 +21,7 @@ const ROLE_PRESETS = {
       'member:view', 'member:edit', 'member:verify', 'member:freeze', 'member:export',
       'enterprise:view', 'enterprise:verify', 'enterprise:misverify',
       'wallet:view',
+      'finance:view', 'service:view',
       'marketing:view', 'marketing:create', 'marketing:edit', 'marketing:publish',
       'market:view', 'market:edit',
       'invoice:view', 'invoice:redflush',

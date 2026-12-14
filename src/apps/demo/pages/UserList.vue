@@ -72,10 +72,10 @@
       <div class="form-row">
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>所属部门</label>
-          <select v-model="form.deptName" class="form-control">
+          <ProSelect v-model="form.deptName" class="form-control">
             <option value="">请选择所属部门</option>
             <option v-for="item in deptOptions" :key="item.id" :value="item.name">{{ item.name }}</option>
-          </select>
+          </ProSelect>
           <p v-if="errors.deptName" class="fs-12 text-red">{{ errors.deptName }}</p>
         </div>
         <div class="form-item">

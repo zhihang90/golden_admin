@@ -57,10 +57,10 @@
         <div class="target-card"><strong>{{ auditTarget.id }}</strong><span>¥{{ money(auditTarget.amount) }} · {{ auditTarget.bankName }}</span></div>
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>出款结果</label>
-          <select v-model="auditForm.result" class="form-control">
+          <ProSelect v-model="auditForm.result" class="form-control">
             <option value="成功">确认成功</option>
             <option value="失败">补登记失败</option>
-          </select>
+          </ProSelect>
         </div>
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>核对说明</label>

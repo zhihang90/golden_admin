@@ -56,19 +56,19 @@
         </div>
         <div class="form-item">
           <label class="form-label">组织类型</label>
-          <select v-model="form.type" class="form-control">
+          <ProSelect v-model="form.type" class="form-control">
             <option value="部门">部门</option>
             <option value="公司">公司</option>
-          </select>
+          </ProSelect>
         </div>
       </div>
 
       <div class="form-item">
         <label class="form-label">上级组织</label>
-        <select v-model="form.parentId" class="form-control">
+        <ProSelect v-model="form.parentId" class="form-control">
           <option :value="0">无（作为顶级组织）</option>
           <option v-for="item in formParentOptions" :key="item.id" :value="item.id">{{ item.name }}</option>
-        </select>
+        </ProSelect>
       </div>
 
       <div class="form-row">

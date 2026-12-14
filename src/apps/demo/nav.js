@@ -6,8 +6,8 @@
  * 导航结构会在启动时同步到「系统管理 → 菜单管理」，
  * 之后左侧导航以菜单管理中的启用 / 停用状态为准，这里只作为初始结构。
  *
- * 一级按业务域重组：金价·行情 / 商品与定价 / 交易中心 / 客户管理 / 资金与财务 /
- * 运营中心 / 风控中心 / 系统管理；原企业中心、财务中心、运营报表不再单独
+ * 一级按业务域重组：金价·行情 / 商品中心 / 交易中心 / 客户·服务 / 财务·报表 /
+ * 风控中心 / 系统管理；原企业中心、财务中心、运营中心、运营报表不再单独
  * 成一级，页面按业务归属并入对应域。
  */
 export const demoNav = {
@@ -24,12 +24,11 @@ export const demoNav = {
   },
   tabs: [
     { key: 'market', label: '金价·行情' },
-    { key: 'product', label: '商品' },
+    { key: 'product', label: '商品中心' },
     { key: 'trade', label: '订单·履约' },
-    { key: 'member', label: '客户' },
-    { key: 'funds', label: '财务' },
-    { key: 'marketing', label: '运营' },
-    { key: 'risk', label: '风控' },
+    { key: 'member', label: '客户·服务' },
+    { key: 'funds', label: '财务·报表' },
+    { key: 'risk', label: '风控中心' },
     { key: 'system', label: '设置' },
   ],
   menus: {
@@ -37,10 +36,23 @@ export const demoNav = {
       title: '金价·行情',
       groups: [
         {
-          label: '市场行情',
+          label: '行情管理',
           items: [
             { page: 'market-quote', label: '市场行情', icon: 'trending-up', permission: 'market:view' },
-            { page: 'market-monitor', label: '行情监测', icon: 'activity', permission: 'market:view' },
+            { page: 'base-rate-strategy', label: '基础金价策略', icon: 'sliders', permission: 'market:view' },
+          ],
+        },
+      ],
+    },
+    product: {
+      title: '商品中心',
+      groups: [
+        {
+          label: '商品资料',
+          items: [
+            { page: 'product-list', label: '商品管理', icon: 'package', permission: 'product:view' },
+            { page: 'product-category', label: '商品分类', icon: 'tags', permission: 'product:view' },
+            { page: 'product-stock', label: '库存管理', icon: 'box', permission: 'product:view' },
           ],
         },
         {
@@ -49,19 +61,6 @@ export const demoNav = {
             { page: 'price-rule-list', label: '定价管理', icon: 'percent', permission: 'product:view' },
             { page: 'price-calculator', label: '售价试算', icon: 'file-text', permission: 'product:view' },
             { page: 'price-change-log', label: '调价记录', icon: 'scroll-text', permission: 'product:view' },
-          ],
-        },
-      ],
-    },
-    product: {
-      title: '商品',
-      groups: [
-        {
-          label: '商品资料',
-          items: [
-            { page: 'product-list', label: '商品管理', icon: 'package', permission: 'product:view' },
-            { page: 'product-category', label: '商品分类', icon: 'tags', permission: 'product:view' },
-            { page: 'product-stock', label: '库存管理', icon: 'box', permission: 'product:view' },
           ],
         },
       ],
@@ -89,27 +88,48 @@ export const demoNav = {
         {
           label: '提货核销',
           items: [
-            { page: 'enterprise-verify-record', label: '核销记录', icon: 'scan-line', permission: 'enterprise:view' },
-            { page: 'enterprise-mis-verify', label: '核销纠错', icon: 'alert-triangle', permission: 'enterprise:misverify' },
+            { page: 'enterprise-verify-record', label: '门店管理', icon: 'store', permission: 'enterprise:view' },
           ],
         },
       ],
     },
     member: {
-      title: '客户',
+      title: '客户·服务',
       groups: [
         {
           label: '会员',
           items: [
             { page: 'member-list', label: '客户列表', icon: 'users', permission: 'member:view' },
-            { page: 'member-level-individual', component: 'MemberLevelManage', label: '个人用户等级', icon: 'trophy', permission: 'member:view' },
-            { page: 'member-level-enterprise', component: 'MemberLevelManage', label: '企业用户等级', icon: 'building', permission: 'member:view' },
+            { page: 'customer-level', label: '客户等级', icon: 'trophy', permission: 'member:view' },
+          ],
+        },
+        {
+          label: '金价提醒',
+          items: [
+            { page: 'price-alert-overview', label: '提醒概览', icon: 'bell', permission: 'market:view' },
+            { page: 'price-alert-rule', label: '提醒规则', icon: 'bell-ring', permission: 'market:view' },
+            { page: 'price-alert-subscription', label: '用户订阅', icon: 'users', permission: 'market:view' },
+          ],
+        },
+        {
+          label: '营销工具',
+          items: [
+            { page: 'marketing-coupon', label: '优惠券发放', icon: 'tags', permission: 'marketing:view' },
+            { page: 'marketing-points', label: '会员积分', icon: 'trending-up', permission: 'marketing:view' },
+            { page: 'marketing-campaign', label: '营销活动', icon: 'megaphone', permission: 'marketing:view' },
+          ],
+        },
+        {
+          label: '内容与通知',
+          items: [
+            { page: 'marketing-content', label: '营销内容', icon: 'megaphone', permission: 'marketing:view' },
+            { page: 'sys-notice', label: '消息通知', icon: 'message-square', permission: 'notice:view' },
           ],
         },
       ],
     },
     funds: {
-      title: '财务',
+      title: '财务·报表',
       groups: [
         {
           label: '客户资金',
@@ -145,36 +165,8 @@ export const demoNav = {
         },
       ],
     },
-    marketing: {
-      title: '运营',
-      groups: [
-        {
-          label: '内容与通知',
-          items: [
-            { page: 'marketing-content', label: '营销内容', icon: 'megaphone', permission: 'marketing:view' },
-            { page: 'sys-notice', label: '消息通知', icon: 'message-square', permission: 'notice:view' },
-            { page: 'sys-agreement', label: '协议文案', icon: 'file-text', permission: 'agreement:view' },
-          ],
-        },
-        {
-          label: '金价提醒',
-          items: [
-            { page: 'price-alert-overview', label: '提醒概览', icon: 'bell', permission: 'market:view' },
-            { page: 'price-alert-subscription', label: '用户订阅', icon: 'users', permission: 'market:view' },
-          ],
-        },
-        {
-          label: '营销工具',
-          items: [
-            { page: 'marketing-coupon', label: '优惠券发放', icon: 'tags', permission: 'marketing:view' },
-            { page: 'marketing-points', label: '会员积分', icon: 'trending-up', permission: 'marketing:view' },
-            { page: 'marketing-campaign', label: '营销活动', icon: 'megaphone', permission: 'marketing:view' },
-          ],
-        },
-      ],
-    },
     risk: {
-      title: '风控',
+      title: '风控中心',
       groups: [
         {
           label: '风险处置',
@@ -190,6 +182,12 @@ export const demoNav = {
           items: [
             { page: 'member-verify', label: '个人客户认证', icon: 'badge-check', permission: 'member:view' },
             { page: 'enterprise-verify', label: '企业客户认证', icon: 'badge-check', permission: 'enterprise:view' },
+          ],
+        },
+        {
+          label: '合规与协议',
+          items: [
+            { page: 'sys-agreement', label: '协议文案', icon: 'file-text', permission: 'agreement:view' },
           ],
         },
         {
