@@ -79,7 +79,7 @@ export const demoNav = {
           label: '发货管理',
           items: [
             { page: 'delivery-pending', label: '待发货订单', icon: 'truck', permission: 'logistics:view' },
-            { page: 'delivery-record', label: '物流快递', icon: 'package-check', permission: 'logistics:view' },
+            { page: 'delivery-record', label: '物流记录', icon: 'package-check', permission: 'logistics:view' },
           ],
         },
         {
@@ -160,6 +160,12 @@ export const demoNav = {
             { page: 'reconcile-settled', label: '结算记录', icon: 'receipt', permission: 'finance:view' },
           ],
         },
+        {
+          label: '报表统计',
+          items: [
+            { page: 'data-sale-report', label: '销售报表', icon: 'file-text', permission: 'data:view' },
+          ],
+        },
       ],
     },
     risk: {
@@ -185,13 +191,6 @@ export const demoNav = {
           label: '合规与协议',
           items: [
             { page: 'sys-agreement', label: '协议文案', icon: 'file-text', permission: 'agreement:view' },
-          ],
-        },
-        {
-          label: '报表与审计',
-          items: [
-            { page: 'data-sale-report', label: '销售报表', icon: 'file-text', permission: 'data:view' },
-            { page: 'risk-audit', label: '操作审计', icon: 'scroll-text', permission: 'risk:view' },
           ],
         },
       ],

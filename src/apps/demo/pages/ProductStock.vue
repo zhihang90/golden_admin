@@ -1,6 +1,4 @@
 <template>
-  <SummaryBar :items="summaryItems" />
-
   <div class="tabs-bar">
     <button class="tabs-item" :class="{ active: activeTab === 'stock' }" @click="activeTab = 'stock'">库存明细</button>
     <button class="tabs-item" :class="{ active: activeTab === 'records' }" @click="activeTab = 'records'; recordRef?.refresh()">调整记录</button>
@@ -35,6 +33,15 @@
     </div>
 
     <aside class="stock-aside">
+      <div class="aside-stats">
+        <div v-for="item in summaryItems" :key="item.label" class="stat-card" :class="item.tone">
+          <span class="stat-label">
+            {{ item.label }}
+            <span v-if="item.tip" class="stat-tip" tabindex="0" :aria-label="item.tip">i<span class="stat-tip-text">{{ item.tip }}</span></span>
+          </span>
+          <strong class="stat-value">{{ item.value }}</strong>
+        </div>
+      </div>
       <div class="aside-card">
         <div class="aside-head">
           <strong>调整规格库存</strong>
@@ -84,7 +91,6 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
-import SummaryBar from '../../../framework/components/SummaryBar.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows, summarizeProduct } from '../mock.js'
@@ -102,7 +108,6 @@ const summaryItems = computed(() => [
 const weightOptions = ref([])
 const stockFields = computed(() => [
   { key: 'kwName', label: '商品名称', placeholder: '请输入商品名称' },
-  { key: 'kwProductNo', label: '商品编号', placeholder: '请输入商品编号' },
   { key: 'grams', label: '克重规格', type: 'select', options: weightOptions.value.map((item) => ({ label: item.label, value: item.value })) },
   { key: 'category', label: '商品分类', type: 'select', options: [{ label: '金条', value: 'bar' }, { label: '生肖金条', value: 'zodiac' }, { label: '金币', value: 'coin' }] },
   { key: 'status', label: '规格状态', type: 'select', options: [{ label: '上架', value: '上架' }, { label: '下架', value: '下架' }] },
@@ -145,7 +150,7 @@ function stockClass(row) { return Number(row.stock) === 0 ? 'text-red' : Number(
 
 /** 按商品聚合为树形行：商品行为父级，克重规格（SKU）为子级 */
 async function stockRequest(params) {
-  const { page = 1, pageSize = 10, kwName = '', kwProductNo = '', grams = '', category = '', status = '' } = params
+  const { page = 1, pageSize = 10, kwName = '', grams = '', category = '', status = '' } = params
   const [productsResult, variantsResult] = await Promise.all([
     mock.query('products', { page: 1, pageSize: 1000 }),
     mock.query('productVariants', { page: 1, pageSize: 10000 }),
@@ -155,8 +160,7 @@ async function stockRequest(params) {
     (!grams || String(item.grams) === String(grams)) &&
     (!category || item.category === category) &&
     (!status || item.status === status) &&
-    (!kwName || lower(item.productName).includes(lower(kwName))) &&
-    (!kwProductNo || lower(item.productId).includes(lower(kwProductNo)))
+    (!kwName || lower(item.productName).includes(lower(kwName)))
   )
   const grouped = new Map()
   matched.forEach((item) => {
@@ -263,10 +267,21 @@ onMounted(() => { loadSummary(); loadWeights() })
 .tree-sku { display: flex; align-items: center; padding-left: 18px; }
 .tree-branch { width: 12px; height: 1px; margin-right: 6px; background: var(--border-color); }
 .change-arrow { margin: 0 var(--space-sm); color: var(--text-muted); }
-/* 左列表 + 右调整表单：点击规格行后自动填充并保持选中态 */
-.stock-layout { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: var(--space-lg); align-items: start; }
+/* 左调整表单 + 右列表：点击规格行后自动填充并保持选中态 */
+.stock-layout { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
 .stock-list { min-width: 0; }
-.stock-aside { position: sticky; top: var(--space-lg); }
+.stock-aside { order: -1; position: sticky; top: var(--space-lg); }
+/* 汇总指标：右侧栏顶部 2×2 小卡片，跟随调整表单一起吸顶 */
+.aside-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); margin-bottom: var(--space-md); }
+.stat-card { display: flex; flex-direction: column; gap: 2px; padding: var(--space-md); border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-card); }
+.stat-label { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--text-secondary); font-size: var(--fs-12); white-space: nowrap; }
+.stat-value { color: var(--text-main); font-size: var(--fs-20); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.stat-card.warning .stat-value { color: var(--color-warning); }
+.stat-card.danger .stat-value { color: var(--color-danger); }
+.stat-tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; flex: 0 0 auto; border: 1px solid currentColor; border-radius: 50%; color: var(--text-muted); font-size: 10px; font-style: normal; line-height: 1; cursor: help; }
+.stat-tip-text { position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 10; width: max-content; max-width: 200px; padding: 5px 8px; border-radius: var(--radius-sm); background: var(--text-main); color: var(--bg-card); font-size: var(--fs-12); line-height: 1.5; white-space: normal; transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity 0.15s ease; }
+.stat-tip:hover .stat-tip-text,
+.stat-tip:focus .stat-tip-text { opacity: 1; visibility: visible; }
 .aside-card { display: flex; flex-direction: column; gap: var(--space-lg); padding: var(--space-lg); border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--bg-card); }
 .aside-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 .aside-head strong { font-size: var(--fs-14); }

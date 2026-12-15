@@ -21,7 +21,7 @@
 
       <section class="card dist-card">
         <div class="card-head">
-          <span class="card-title">支付渠道结构</span>
+          <span class="card-title">支付方式结构</span>
           <span class="card-caption">净销售额占比</span>
         </div>
         <div class="card-body">

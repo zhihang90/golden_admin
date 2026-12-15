@@ -28,7 +28,7 @@
         </div>
       </template>
       <template #cell-receiver="{ row }">
-        <div class="goods-cell"><span>{{ row.receiver }}</span><span class="goods-sku">{{ maskPhone(row.phone) }}</span></div>
+        <div class="goods-cell"><span>{{ row.receiver }}</span><span class="goods-sku">{{ row.phone }}</span></div>
       </template>
       <template #cell-totalAmount="{ value }"><strong class="price-text">¥{{ money(value) }}</strong></template>
       <template #cell-paidAt="{ value }">{{ formatDateTime(value) }}</template>
@@ -62,7 +62,7 @@
         <section class="detail-section">
           <h3>收货信息</h3>
           <div class="desc-grid">
-            <div class="desc-item"><span class="desc-label">用户</span><span class="desc-value">{{ detail.userName }} · {{ maskPhone(detail.phone) }}</span></div>
+            <div class="desc-item"><span class="desc-label">用户</span><span class="desc-value">{{ detail.userName }} · {{ detail.phone }}</span></div>
             <div class="desc-item"><span class="desc-label">收货人</span><span class="desc-value">{{ detail.receiver }}</span></div>
             <div class="desc-item desc-wide"><span class="desc-label">收货地址</span><span class="desc-value">{{ detail.address }}</span></div>
             <div class="desc-item desc-wide"><span class="desc-label">用户备注</span><span class="desc-value">{{ detail.remark || '无' }}</span></div>
@@ -86,7 +86,7 @@
     >
       <div class="form-stack">
         <div v-if="shipTargets.length === 1" class="target-card">
-          <div><strong>{{ shipTargets[0].id }}</strong><span>{{ shipTargets[0].receiver }} · {{ maskPhone(shipTargets[0].phone) }}</span></div>
+          <div><strong>{{ shipTargets[0].id }}</strong><span>{{ shipTargets[0].receiver }} · {{ shipTargets[0].phone }}</span></div>
           <div class="target-amount"><StatusTag :status="shipTargets[0].status" /><strong>¥{{ money(shipTargets[0].totalAmount) }}</strong></div>
         </div>
         <div v-else class="notice-box">
@@ -123,7 +123,7 @@
 </template>
 
 <script setup>
-import { computed, onActivated, onDeactivated, reactive, ref } from 'vue'
+import { computed, onActivated, onDeactivated, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
@@ -131,20 +131,21 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { addTradeLog, mock, paginateRows } from '../mock.js'
+import { loadDictOptions } from '../dicts.js'
 
 const carriers = ['顺丰速运', '京东物流', '中国邮政']
 const carrierPrefix = { 顺丰速运: 'SF', 京东物流: 'JD', 中国邮政: 'EMS' }
-const payMethods = ['微信支付', '支付宝', '银行转账']
+const payMethodOptions = ref([])
 const listRef = ref(null)
 
-const fields = [
+const fields = computed(() => [
   { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
   { key: 'kwPhone', label: '手机号', placeholder: '请输入手机号' },
   { key: 'kwReceiver', label: '收货人', placeholder: '请输入收货人' },
-  { key: 'payMethod', label: '支付方式', type: 'select', options: payMethods.map((value) => ({ label: value, value })) },
+  { key: 'payMethod', label: '支付方式', type: 'select', options: payMethodOptions.value },
   { key: 'createdAt', label: '下单时间', type: 'dateRange', width: 320 },
   { key: 'abnormal', label: '异常订单', type: 'select', options: [{ label: '仅看异常订单', value: '1' }] },
-]
+])
 const columns = [
   { key: 'id', label: '订单号', width: 165 },
   { key: 'items', label: '商品快照', minWidth: 260 },
@@ -154,10 +155,6 @@ const columns = [
   { key: 'actions', label: '操作', width: 130, align: 'right' },
 ]
 
-function maskPhone(value) {
-  const phone = String(value || '')
-  return /^\d{11}$/.test(phone) ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : phone
-}
 function inDateRange(value, range) {
   if (!range?.[0] && !range?.[1]) return true
   const date = String(value || '').slice(0, 10)
@@ -310,6 +307,9 @@ async function submitShip() {
   }
 }
 
+onMounted(() => {
+  loadDictOptions('dict.pay_method').then((options) => { payMethodOptions.value = options })
+})
 onActivated(() => {
   listRef.value?.refresh()
 })

@@ -139,7 +139,7 @@ const columns = [
   { key: 'subscribeType', label: '提醒类型', width: 110 },
   { key: 'direction', label: '方向', width: 80 },
   { key: 'targetPrice', label: '目标价', width: 120 },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '订阅状态', width: 90 },
   { key: 'lastPushResult', label: '最近推送', width: 100 },
   { key: 'subscribedAt', label: '订阅时间', width: 150 },
   { key: 'triggeredAt', label: '触发时间', width: 150 },

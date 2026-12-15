@@ -108,7 +108,7 @@
             <input v-model="editForm.monthlyLimit" type="number" min="0.01" step="0.01" class="form-control" :disabled="saving" />
           </div>
           <div class="form-item">
-            <label class="form-label">状态</label>
+            <label class="form-label">等级状态</label>
             <RadioGroup v-model="editForm.status" :options="['启用', '停用']" :disabled="saving" />
           </div>
         </div>

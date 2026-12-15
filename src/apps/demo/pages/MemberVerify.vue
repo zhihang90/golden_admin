@@ -14,9 +14,9 @@
     >
       <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
       <template #cell-memberId="{ value }"><span class="mono">{{ value }}</span></template>
-      <template #cell-phone="{ value }">{{ maskMemberPhone(value) }}</template>
-      <template #cell-name="{ value }">{{ maskMemberName(value) }}</template>
-      <template #cell-idNo="{ value }"><span class="mono">{{ maskMemberIdNo(value) }}</span></template>
+      <template #cell-phone="{ value }">{{ value }}</template>
+      <template #cell-name="{ value }">{{ value }}</template>
+      <template #cell-idNo="{ value }"><span class="mono">{{ value }}</span></template>
       <template #cell-status="{ value }"><StatusTag :status="value" /></template>
       <template #cell-faceStatus="{ value }"><StatusTag :status="value" /></template>
       <template #cell-eSignStatus="{ value }"><StatusTag :status="value" /></template>
@@ -41,7 +41,7 @@
           <div class="detail-heading">
             <div>
               <strong>{{ detail.id }}</strong>
-              <span>{{ detail.memberId }} · {{ maskMemberName(detail.name) }} · {{ maskMemberPhone(detail.phone) }}</span>
+              <span>{{ detail.memberId }} · {{ detail.name }} · {{ detail.phone }}</span>
               <span>提交于 {{ formatDateTime(detail.submittedAt) }}</span>
             </div>
             <StatusTag :status="detail.status" />
@@ -54,9 +54,9 @@
           <div class="desc-grid">
             <div class="desc-item"><span class="desc-label">记录编号</span><span class="desc-value mono">{{ detail.id }}</span></div>
             <div class="desc-item"><span class="desc-label">会员编号</span><span class="desc-value mono">{{ detail.memberId }}</span></div>
-            <div class="desc-item"><span class="desc-label">手机号</span><span class="desc-value">{{ maskMemberPhone(detail.phone) }}</span></div>
-            <div class="desc-item"><span class="desc-label">姓名</span><span class="desc-value">{{ maskMemberName(detail.name) }}</span></div>
-            <div class="desc-item"><span class="desc-label">身份证号</span><span class="desc-value mono">{{ maskMemberIdNo(detail.idNo) }}</span></div>
+            <div class="desc-item"><span class="desc-label">手机号</span><span class="desc-value">{{ detail.phone }}</span></div>
+            <div class="desc-item"><span class="desc-label">姓名</span><span class="desc-value">{{ detail.name }}</span></div>
+            <div class="desc-item"><span class="desc-label">身份证号</span><span class="desc-value mono">{{ detail.idNo }}</span></div>
             <div class="desc-item"><span class="desc-label">实名状态</span><span class="desc-value"><StatusTag :status="detail.status" /></span></div>
             <div class="desc-item"><span class="desc-label">人脸核验</span><span class="desc-value"><StatusTag :status="detail.faceStatus" /></span></div>
             <div class="desc-item"><span class="desc-label">电子签</span><span class="desc-value"><StatusTag :status="detail.eSignStatus" /></span></div>
@@ -97,7 +97,7 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import StatusTabs from '../../../framework/components/StatusTabs.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
-import { maskMemberIdNo, maskMemberName, maskMemberPhone, mock, paginateRows } from '../mock.js'
+import { mock, paginateRows } from '../mock.js'
 
 const router = useRouter()
 const route = useRoute()

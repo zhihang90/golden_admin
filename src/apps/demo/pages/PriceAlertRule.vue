@@ -300,7 +300,7 @@ const columns = [
   { key: 'control', label: '推送限制', minWidth: 140 },
   { key: 'quiet', label: '免打扰', width: 120 },
   { key: 'lastHitAt', label: '最近触发', width: 140 },
-  { key: 'status', label: '状态', width: 100 },
+  { key: 'status', label: '规则状态', width: 100 },
   { key: 'actions', label: '操作', width: 190, align: 'right' },
 ]
 

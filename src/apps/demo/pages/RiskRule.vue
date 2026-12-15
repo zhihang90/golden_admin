@@ -86,7 +86,7 @@
             <input v-model.number="form.priority" class="form-control" type="number" min="1" step="1" placeholder="数值越大越优先" />
           </div>
           <div class="form-item">
-            <label class="form-label">状态</label>
+            <label class="form-label">规则状态</label>
             <RadioGroup v-model="form.status" :options="['启用', '停用']" />
           </div>
         </div>
@@ -133,7 +133,7 @@ const columns = [
   { key: 'action', label: '处置动作', width: 110 },
   { key: 'priority', label: '优先级', width: 90, align: 'center' },
   { key: 'hitCount', label: '命中次数', width: 100, align: 'right' },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '规则状态', width: 90 },
   { key: 'updatedAt', label: '更新时间', width: 150 },
   { key: 'actions', label: '操作', width: 140, align: 'right' },
 ]

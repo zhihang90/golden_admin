@@ -188,7 +188,7 @@
           <span class="col-tip align-right" data-tip="按关联规则与实时金价自动计算，个人价与企业价分别核算">售价（元）<Info class="tip-icon" /></span>
           <span class="col-tip" data-tip="该规格当前可售库存，库存为 0 时用户端该规格不可选">库存<Info class="tip-icon" /></span>
           <span class="col-tip" data-tip="库存低于或等于该值时触发低库存预警">预警阈值<Info class="tip-icon" /></span>
-          <span class="col-tip align-right" data-tip="下架的规格不在用户端展示，也无法下单">状态<Info class="tip-icon" /></span>
+          <span class="col-tip align-right" data-tip="下架的规格不在用户端展示，也无法下单">规格状态<Info class="tip-icon" /></span>
           <span></span>
         </div>
         <div v-for="(item, index) in form.variants" :key="item.key || item.id || index" class="variant-row">
@@ -240,7 +240,7 @@
       <p class="form-tip">{{ rulePickerTip }}</p>
       <div class="rule-picker-list">
         <div class="rule-picker-head">
-          <span>规则</span><span>个人用户价格</span><span>企业用户价格</span><span>状态</span>
+          <span>规则</span><span>个人用户价格</span><span>企业用户价格</span><span>规则状态</span>
         </div>
         <button
           v-for="rule in rulePickerRules"
@@ -362,7 +362,7 @@ const columns = [
   { key: 'variantCount', label: '规格', width: 100 },
   { key: 'firstPrice', label: '首档售价', align: 'right' },
   { key: 'totalStock', label: '总库存', width: 130 },
-  { key: 'status', label: '状态', width: 80 },
+  { key: 'status', label: '商品状态', width: 80 },
   { key: 'updatedAt', label: '更新时间', width: 150 },
   { key: 'actions', label: '操作', width: 130, align: 'right' },
 ]

@@ -24,7 +24,7 @@
           <div class="desc-item"><span class="desc-label">工费</span><span class="desc-value">¥{{ money(order.laborFee) }}/g</span></div>
           <div class="desc-item"><span class="desc-label">应付金额</span><span class="desc-value price">¥{{ money(order.totalAmount) }}</span></div>
           <div class="desc-item"><span class="desc-label">统一社会信用代码</span><span class="desc-value mono">{{ order.creditCode }}</span></div>
-          <div class="desc-item"><span class="desc-label">联系人</span><span class="desc-value">{{ order.contact }} · {{ maskPhone(order.phone) }}</span></div>
+          <div class="desc-item"><span class="desc-label">联系人</span><span class="desc-value">{{ order.contact }} · {{ order.phone }}</span></div>
         </div>
       </section>
 
@@ -97,10 +97,6 @@ const misVerify = computed(() => {
   return record ? { status: '已登记', reason: record.misReason } : { status: '无', reason: '' }
 })
 
-function maskPhone(value) {
-  const phone = String(value || '')
-  return /^\d{11}$/.test(phone) ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : phone
-}
 function back() {
   router.push('/admin/enterprise-order-list')
 }

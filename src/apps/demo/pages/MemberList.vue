@@ -33,7 +33,7 @@
           <span v-if="!memberTagsOf(row).length" class="text-muted">-</span>
         </div>
       </template>
-      <template #cell-phone="{ value }">{{ maskMemberPhone(value) }}</template>
+      <template #cell-phone="{ value }">{{ value }}</template>
       <template #cell-realNameStatus="{ value }"><StatusTag :status="value" /></template>
       <template #cell-accountStatus="{ value }"><StatusTag :status="accountStatusName(value)" /></template>
       <template #cell-registeredAt="{ value }">{{ formatDateTime(value) }}</template>
@@ -107,7 +107,7 @@
             <div class="desc-item"><span class="desc-label">会员 ID</span><span class="desc-value mono">{{ detail.id }}</span></div>
             <div class="desc-item"><span class="desc-label">会员类型</span><span class="desc-value">{{ customerTypeName(detail.customerType) }}</span></div>
             <div class="desc-item"><span class="desc-label">{{ isEnterprise(detail) ? '企业名称' : '会员姓名' }}</span><span class="desc-value">{{ displayName(detail) }}</span></div>
-            <div class="desc-item"><span class="desc-label">手机号</span><span class="desc-value">{{ maskMemberPhone(detail.phone) }}</span></div>
+            <div class="desc-item"><span class="desc-label">手机号</span><span class="desc-value">{{ detail.phone }}</span></div>
             <div class="desc-item"><span class="desc-label">账号状态</span><span class="desc-value"><StatusTag :status="accountStatusName(detail.accountStatus)" /></span></div>
             <div class="desc-item"><span class="desc-label">实名状态</span><span class="desc-value"><StatusTag :status="detail.realNameStatus" /></span></div>
             <div class="desc-item"><span class="desc-label">会员等级</span><span class="desc-value">{{ detail.memberLevel ? detail.memberLevel.label : '无' }}</span></div>
@@ -125,7 +125,7 @@
             <div class="desc-grid">
               <div class="desc-item"><span class="desc-label">实名状态</span><span class="desc-value"><StatusTag :status="detail.realNameStatus" /></span></div>
               <div class="desc-item"><span class="desc-label">姓名</span><span class="desc-value">{{ detail.realNameAuth?.name || detail.latestVerifyRecord?.name || '-' }}</span></div>
-              <div class="desc-item"><span class="desc-label">身份证号</span><span class="desc-value mono">{{ maskMemberIdNo(detail.realNameAuth?.idNo || detail.latestVerifyRecord?.idNo) || '-' }}</span></div>
+              <div class="desc-item"><span class="desc-label">身份证号</span><span class="desc-value mono">{{ (detail.realNameAuth?.idNo || detail.latestVerifyRecord?.idNo) || '-' }}</span></div>
               <div class="desc-item"><span class="desc-label">认证时间</span><span class="desc-value">{{ formatDateTime(detail.realNameAuth?.verifiedAt) }}</span></div>
               <div class="desc-item"><span class="desc-label">人脸识别</span><span class="desc-value">{{ detail.realNameAuth?.faceVerifiedAt ? '已核验' : '未核验' }}</span></div>
               <div class="desc-item"><span class="desc-label">电子签名</span><span class="desc-value">{{ detail.realNameAuth?.eSignOpenedAt ? '已开通' : '未开通' }}</span></div>
@@ -209,8 +209,8 @@
         <section v-else-if="detailTab === '地址'" class="detail-panel">
           <h3>收货地址</h3>
           <div v-if="detail.address" class="address-card">
-            <div><strong>{{ maskMemberName(detail.address.name) }}</strong><span>{{ maskMemberPhone(detail.address.phone) }}</span></div>
-            <p>{{ maskMemberAddress(detail.address) }}</p>
+            <div><strong>{{ detail.address.name }}</strong><span>{{ detail.address.phone }}</span></div>
+            <p>{{ detail.address.region }} {{ detail.address.detail }}</p>
             <small>地址 ID：{{ detail.address.id || '-' }}</small>
           </div>
           <div v-else class="empty-line">暂无收货地址</div>
@@ -243,7 +243,7 @@
       <div v-if="tagAssignTarget" class="form-stack">
         <div class="target-card">
           <strong>{{ tagAssignTarget.id }}</strong>
-          <span>{{ memberName(tagAssignTarget) || '未实名' }} · {{ maskMemberPhone(tagAssignTarget.phone) }}</span>
+          <span>{{ memberName(tagAssignTarget) || '未实名' }} · {{ tagAssignTarget.phone }}</span>
         </div>
         <div class="tag-pick">
           <label v-for="tag in enabledTags" :key="tag.id" class="form-check">
@@ -315,10 +315,6 @@ import { showToast } from '../../../framework/utils/toast.js'
 import {
   MEMBER_ACCOUNT_STATUS_NAMES,
   MEMBER_REAL_NAME_STATUSES,
-  maskMemberAddress,
-  maskMemberIdNo,
-  maskMemberName,
-  maskMemberPhone,
   memberLevels,
   mock,
   paginateRows,
@@ -405,7 +401,7 @@ function isEnterprise(row) {
   return row?.customerType === 'enterprise'
 }
 function displayName(row) {
-  return isEnterprise(row) ? row.enterpriseKyc?.companyName || row.name : maskMemberName(row.name)
+  return isEnterprise(row) ? row.enterpriseKyc?.companyName || row.name : row.name
 }
 /** 用户名称：企业取企业名称，个人取实名姓名；未实名返回空，由列表显示「未实名」 */
 function memberName(row) {
@@ -479,7 +475,7 @@ const tagColumns = [
   { key: 'name', label: '标签名称', width: 160 },
   { key: 'description', label: '说明', minWidth: 240 },
   { key: 'memberCount', label: '覆盖会员', width: 110 },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '标签状态', width: 90 },
   { key: 'actions', label: '操作', width: 150, align: 'right' },
 ]
 const tagRows = computed(() => tagList.value.map((tag) => ({

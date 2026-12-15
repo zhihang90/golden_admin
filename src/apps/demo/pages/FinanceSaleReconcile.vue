@@ -80,7 +80,7 @@
             <div class="desc-item"><span class="desc-label">退款金额</span><span class="desc-value text-red">¥{{ money(detail.refundAmount) }}</span></div>
             <div class="desc-item"><span class="desc-label">平台服务费</span><span class="desc-value">-¥{{ money(detail.platformFee) }}</span></div>
             <div class="desc-item"><span class="desc-label">应结金额</span><span class="desc-value amount">¥{{ money(detail.settleAmount) }}</span></div>
-            <div class="desc-item"><span class="desc-label">支付渠道</span><span class="desc-value">{{ detail.channel }}</span></div>
+            <div class="desc-item"><span class="desc-label">支付方式</span><span class="desc-value">{{ detail.channel }}</span></div>
           </div>
         </section>
 
@@ -146,6 +146,7 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { loadDictOptions } from '../dicts.js'
 
 const props = defineProps({
   statusScope: { type: String, default: '' },
@@ -155,7 +156,7 @@ const props = defineProps({
 const scoped = computed(() => Boolean(props.statusScope))
 
 const listRef = ref(null)
-const channels = ['微信支付', '支付宝', '银行转账']
+const channelOptions = ref([])
 const tabs = [
   { label: '全部', value: '全部' },
   { label: '待对账', value: '待对账' },
@@ -172,22 +173,22 @@ const activeTab = ref(props.statusScope || routeStatus() || '全部')
 const counts = reactive({ 全部: 0, 待对账: 0, 有差异: 0, 已结算: 0 })
 const summary = reactive({ count: 0, goods: 0, refund: 0, settle: 0 })
 
-const fields = [
+const fields = computed(() => [
   { key: 'kwReconcileNo', label: '对账编号', placeholder: '请输入对账编号' },
   { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
   { key: 'kwCustomer', label: '客户', placeholder: '请输入客户姓名或手机号' },
-  { key: 'channel', label: '支付渠道', type: 'select', options: channels.map((value) => ({ label: value, value })) },
+  { key: 'channel', label: '支付方式', type: 'select', options: channelOptions.value },
   { key: 'paidAt', label: '支付时间', type: 'dateRange', width: 320 },
-]
+])
 const columns = [
   { key: 'id', label: '对账编号 / 订单号', minWidth: 190 },
   { key: 'userName', label: '客户', width: 130 },
-  { key: 'channel', label: '支付渠道', width: 100 },
+  { key: 'channel', label: '支付方式', width: 100 },
   { key: 'goodsAmount', label: '订单金额', width: 120, align: 'right' },
   { key: 'refundAmount', label: '退款金额', width: 110, align: 'right' },
   { key: 'platformFee', label: '平台服务费', width: 110, align: 'right' },
   { key: 'settleAmount', label: '应结金额', width: 120, align: 'right' },
-  { key: 'status', label: '状态', width: 130 },
+  { key: 'status', label: '对账状态', width: 130 },
   { key: 'paidAt', label: '支付时间', width: 150 },
   { key: 'actions', label: '操作', width: 165, align: 'right' },
 ]
@@ -310,6 +311,7 @@ async function submitAction() {
 }
 
 onMounted(() => {
+  loadDictOptions('dict.pay_method').then((options) => { channelOptions.value = options })
   if (!scoped.value) loadCounts()
 })
 onActivated(() => {

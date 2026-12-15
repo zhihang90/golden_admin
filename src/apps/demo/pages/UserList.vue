@@ -144,7 +144,7 @@ const fields = computed(() => [
   },
   {
     key: 'status',
-    label: '状态',
+    label: '账号状态',
     type: 'select',
     options: [
       { label: '启用', value: '启用' },
@@ -159,7 +159,7 @@ const columns = [
   { key: 'phone', label: '手机号', width: 130 },
   { key: 'deptName', label: '所属部门', minWidth: 160 },
   { key: 'roles', label: '角色', minWidth: 160 },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '账号状态', width: 90 },
   { key: 'lastLoginAt', label: '最近登录', width: 150 },
   { key: 'actions', label: '操作', width: 180, align: 'right' },
 ]

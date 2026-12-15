@@ -60,7 +60,7 @@ const fields = [
   { key: 'kwName', label: '分类名称', placeholder: '请输入分类名称' },
   { key: 'kwCode', label: '分类编码', placeholder: '请输入分类编码' },
   { key: 'kwDesc', label: '说明', placeholder: '请输入说明关键词' },
-  { key: 'status', label: '状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
+  { key: 'status', label: '分类状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
 ]
 const columns = [
   { key: 'name', label: '分类名称', minWidth: 200 },
@@ -68,7 +68,7 @@ const columns = [
   { key: 'code', label: '分类编码', width: 130 },
   { key: 'sort', label: '排序', width: 80, align: 'center' },
   { key: 'productCount', label: '关联商品', width: 120 },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '分类状态', width: 90 },
   { key: 'updatedAt', label: '更新时间', width: 150 },
   { key: 'actions', label: '操作', width: 210, align: 'right' },
 ]

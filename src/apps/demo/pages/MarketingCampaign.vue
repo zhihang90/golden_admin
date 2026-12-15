@@ -145,7 +145,7 @@ const columns = [
   { key: 'period', label: '活动时间', width: 150 },
   { key: 'effect', label: '活动效果', width: 130 },
   { key: 'priority', label: '优先级', width: 80, align: 'center' },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '活动状态', width: 90 },
   { key: 'actions', label: '操作', width: 185, align: 'right' },
 ]
 

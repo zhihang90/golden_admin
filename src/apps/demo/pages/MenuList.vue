@@ -99,7 +99,7 @@
           <input v-model.number="form.sort" type="number" min="1" class="form-control" />
         </div>
         <div class="form-item">
-          <label class="form-label">状态</label>
+          <label class="form-label">菜单状态</label>
           <RadioGroup v-model="form.status" :options="['启用', '停用']" />
         </div>
       </div>
@@ -152,7 +152,7 @@ const fields = [
   },
   {
     key: 'status',
-    label: '状态',
+    label: '菜单状态',
     type: 'select',
     options: [
       { label: '启用', value: '启用' },
@@ -167,7 +167,7 @@ const columns = [
   { key: 'permission', label: '权限标识', minWidth: 160 },
   { key: 'path', label: '路由路径', minWidth: 160 },
   { key: 'sort', label: '排序', width: 70, align: 'center' },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '菜单状态', width: 90 },
   { key: 'createdAt', label: '创建时间', width: 150, formatter: (value) => formatDateTime(value) },
   { key: 'actions', label: '操作', width: 220, align: 'right' },
 ]

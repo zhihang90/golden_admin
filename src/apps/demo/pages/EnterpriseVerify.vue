@@ -49,7 +49,7 @@
             <div class="desc-item"><span class="desc-label">法人</span><span class="desc-value">{{ detail.legalPerson }}</span></div>
             <div class="desc-item"><span class="desc-label">法人证件号</span><span class="desc-value mono">{{ detail.legalIdNo || '-' }}</span></div>
             <div class="desc-item"><span class="desc-label">人脸核验</span><span class="desc-value">{{ detail.faceResult || '-' }}</span></div>
-            <div class="desc-item"><span class="desc-label">联系人</span><span class="desc-value">{{ detail.contact }} · {{ maskPhone(detail.phone) }}</span></div>
+            <div class="desc-item"><span class="desc-label">联系人</span><span class="desc-value">{{ detail.contact }} · {{ detail.phone }}</span></div>
             <div class="desc-item"><span class="desc-label">对公开户行</span><span class="desc-value">{{ detail.bankName }}</span></div>
             <div class="desc-item"><span class="desc-label">对公账号</span><span class="desc-value mono">{{ detail.bankAccount }}</span></div>
             <div class="desc-item"><span class="desc-label">协议签署</span><span class="desc-value">{{ detail.agreementSigned ? '已签署' : '未签署' }}</span></div>
@@ -166,10 +166,6 @@ const columns = [
   { key: 'actions', label: '操作', width: 300, align: 'right' },
 ]
 
-function maskPhone(value) {
-  const phone = String(value || '')
-  return /^\d{11}$/.test(phone) ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : phone
-}
 function money(value) {
   return Number(value || 0).toFixed(2)
 }

@@ -83,7 +83,7 @@
       </div>
 
       <div class="form-item">
-        <label class="form-label">状态</label>
+        <label class="form-label">组织状态</label>
         <RadioGroup v-model="form.status" :options="['启用', '停用']" />
       </div>
     </div>
@@ -132,7 +132,7 @@ const fields = [
   },
   {
     key: 'status',
-    label: '状态',
+    label: '组织状态',
     type: 'select',
     options: [
       { label: '启用', value: '启用' },
@@ -149,7 +149,7 @@ const columns = [
   { key: 'leader', label: '负责人', width: 100 },
   { key: 'memberCount', label: '成员数', width: 80, align: 'right' },
   { key: 'sort', label: '排序', width: 70, align: 'center' },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '组织状态', width: 90 },
   { key: 'createdAt', label: '创建时间', width: 150, formatter: (value) => formatDateTime(value) },
   { key: 'actions', label: '操作', width: 230, align: 'right' },
 ]

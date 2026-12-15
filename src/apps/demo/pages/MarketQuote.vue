@@ -22,7 +22,7 @@
             <span class="num">涨跌值</span>
             <span class="num">涨跌幅</span>
             <span class="num hl-head"><span>高</span><span>低</span></span>
-            <span class="num">状态</span>
+            <span class="num">交易状态</span>
           </div>
           <div v-for="group in quoteGroups" :key="group.key" class="quote-group">
             <div class="row-channel quote-group-label" :class="{ spanned: group.rows.length > 1 }">
@@ -698,7 +698,7 @@ const newsFilters = [
 const newsColumns = [
   { key: 'title', label: '标题', minWidth: 380 },
   { key: 'kind', label: '类型', width: 90 },
-  { key: 'status', label: '状态', width: 100 },
+  { key: 'status', label: '资讯状态', width: 100 },
   { key: 'actions', label: '操作', width: 130, align: 'right' },
 ]
 

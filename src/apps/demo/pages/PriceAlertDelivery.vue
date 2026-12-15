@@ -102,7 +102,7 @@ const columns = [
   { key: 'triggerPrice', label: '触发金价', width: 120 },
   { key: 'template', label: '通知模板', width: 130 },
   { key: 'channel', label: '渠道', width: 100 },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '推送状态', width: 90 },
   { key: 'failReason', label: '失败原因', minWidth: 180 },
   { key: 'triggeredAt', label: '触发时间', width: 150 },
   { key: 'actions', label: '操作', width: 130, align: 'right' },

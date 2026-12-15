@@ -150,11 +150,11 @@ const roles = [
 mock.seed('roles', roles)
 
 const users = [
-  { id: 1, name: '系统管理员', account: 'admin', phone: '138****0001', email: 'admin@anshenghua.cn', deptName: '平台运营部', roles: ['超级管理员'], status: '启用', lastLoginAt: daysAgo(0), createdAt: daysAgo(420) },
-  { id: 2, name: '运营专员', account: 'operations', phone: '136****2210', email: 'operations@anshenghua.cn', deptName: '平台运营部', roles: ['运营'], status: '启用', lastLoginAt: daysAgo(0), createdAt: daysAgo(412) },
-  { id: 3, name: '客服专员', account: 'service', phone: '135****6638', email: 'service@anshenghua.cn', deptName: '客服服务部', roles: ['客服专员'], status: '启用', lastLoginAt: daysAgo(1), createdAt: daysAgo(405) },
-  { id: 4, name: '财务专员', account: 'finance', phone: '137****9042', email: 'finance@anshenghua.cn', deptName: '财务结算部', roles: ['财务'], status: '启用', lastLoginAt: daysAgo(1), createdAt: daysAgo(400) },
-  { id: 5, name: '风控专员', account: 'risk', phone: '138****5521', email: 'risk@anshenghua.cn', deptName: '风控合规部', roles: ['风控'], status: '启用', lastLoginAt: daysAgo(1), createdAt: daysAgo(395) },
+  { id: 1, name: '系统管理员', account: 'admin', phone: '13800000001', email: 'admin@anshenghua.cn', deptName: '平台运营部', roles: ['超级管理员'], status: '启用', lastLoginAt: daysAgo(0), createdAt: daysAgo(420) },
+  { id: 2, name: '运营专员', account: 'operations', phone: '13600002210', email: 'operations@anshenghua.cn', deptName: '平台运营部', roles: ['运营'], status: '启用', lastLoginAt: daysAgo(0), createdAt: daysAgo(412) },
+  { id: 3, name: '客服专员', account: 'service', phone: '13500006638', email: 'service@anshenghua.cn', deptName: '客服服务部', roles: ['客服专员'], status: '启用', lastLoginAt: daysAgo(1), createdAt: daysAgo(405) },
+  { id: 4, name: '财务专员', account: 'finance', phone: '13700009042', email: 'finance@anshenghua.cn', deptName: '财务结算部', roles: ['财务'], status: '启用', lastLoginAt: daysAgo(1), createdAt: daysAgo(400) },
+  { id: 5, name: '风控专员', account: 'risk', phone: '13800005521', email: 'risk@anshenghua.cn', deptName: '风控合规部', roles: ['风控'], status: '启用', lastLoginAt: daysAgo(1), createdAt: daysAgo(395) },
 ]
 mock.seed('users', users)
 
@@ -557,13 +557,13 @@ function paginateRows(rows, page = 1, pageSize = 20) {
 
 const salesStatusSeed = ['待支付', '待支付', '待支付', '待发货', '待发货', '待发货', '待收货', '待收货', '已完成', '已完成', '已完成', '待收货', '已取消', '已取消']
 const saleCustomers = [
-  ['张*', '138****6621', '上海市浦东新区世纪大道 100 号'],
-  ['李*', '139****1806', '北京市朝阳区建国路 88 号'],
-  ['王*', '136****7302', '深圳市福田区福华三路 16 号'],
-  ['陈*', '137****4519', '杭州市西湖区文三路 90 号'],
-  ['刘*', '135****9027', '成都市锦江区红星路三段 1 号'],
-  ['赵*', '188****3156', '南京市玄武区中山路 18 号'],
-  ['周*', '186****0473', '苏州市工业园区苏州大道 9 号'],
+  ['张晨', '13800006621', '上海市浦东新区世纪大道 100 号'],
+  ['李萌', '13900001806', '北京市朝阳区建国路 88 号'],
+  ['王磊', '13600007302', '深圳市福田区福华三路 16 号'],
+  ['陈晨', '13700004519', '杭州市西湖区文三路 90 号'],
+  ['刘洋', '13500009027', '成都市锦江区红星路三段 1 号'],
+  ['赵敏', '18800003156', '南京市玄武区中山路 18 号'],
+  ['周杰', '18600000473', '苏州市工业园区苏州大道 9 号'],
 ]
 const salesOrders = salesStatusSeed.map((status, index) => {
   const product = products[(index * 3 + 1) % products.length]
@@ -581,7 +581,7 @@ const salesOrders = salesStatusSeed.map((status, index) => {
     items: [{ productId: product.id, variantId: variant.id, productName: product.name, variantLabel: variant.label, grams: variant.grams, image: product.image, price: variant.price, quantity }],
     userName: customer[0], phone: customer[1], receiver: customer[0], address: customer[2],
     goodsAmount, freightAmount: 0, totalAmount: goodsAmount,
-    payMethod: ['微信支付', '支付宝', '银行转账'][index % 3], status,
+    payMethod: ['微信支付', '支付宝', '银行卡', '电子钱包', '云闪付'][index % 5], status,
     aftersaleStatus: [9, 10, 11].includes(index) ? '售后中' : '无',
     createdAt, paidAt: paid ? new Date(new Date(createdAt).getTime() + 10 * 60 * 1000).toISOString() : '',
     logistics: shipped ? { carrier: '顺丰速运', trackingNo: `SF1440${String(66210000 + index)}`, shippedAt: hoursAgo(index * 4 + 1) } : null,
@@ -597,7 +597,7 @@ const salesOrders = salesStatusSeed.map((status, index) => {
 mock.seed('salesOrders', salesOrders)
 
 /* ---------- 销售订单：支付流水（同一订单可多次发起支付，每次发起产生一条记录） ---------- */
-const payChannels = ['微信支付', '支付宝', '银行转账']
+const payChannels = ['微信支付', '支付宝', '银行卡', '电子钱包', '云闪付']
 const payFailReasons = ['支付超时未完成', '用户主动取消支付', '银行卡余额不足', '银行系统繁忙，请稍后重试']
 
 const salePayments = salesOrders.flatMap((order, orderIndex) => {
@@ -784,6 +784,7 @@ const memberNames = [
 const linkedMemberPhones = ['13800006621', '13900001806', '13600007302', '13700004519', '13500009027', '18800003156', '18600000473']
 const memberVerifyKindSeed = ['pending', 'pending', 'pending', 'pending', 'unverified', 'verified', 'verified', 'pending', 'unverified', 'verified', 'pending', 'unverified', 'verified', 'verified', 'unverified', 'verified', 'pending', 'verified', 'verified', 'unverified', 'verified']
 const memberRegions = ['上海市 上海市 浦东新区', '北京市 北京市 朝阳区', '广东省 深圳市 福田区', '浙江省 杭州市 西湖区', '四川省 成都市 锦江区', '江苏省 南京市 玄武区', '江苏省 苏州市 工业园区']
+const memberAddressDetails = ['世纪大道 100 号 3 栋 1201 室', '建国路 88 号 SOHO 现代城 A 座 1806 室', '福华三路 16 号中心商务大厦 2503 室', '文三路 90 号东部软件园 6 号楼 902 室', '红星路三段 1 号国际金融中心 2 座 1508 室', '中山路 18 号新街口大厦 1 单元 1102 室', '苏州大道 9 号工业园区星海国际 3 栋 706 室']
 function memberVerifyKind(index) {
   return index < linkedMemberPhones.length ? 'verified' : memberVerifyKindSeed[index - linkedMemberPhones.length]
 }
@@ -808,7 +809,7 @@ const individualMembers = memberNames.map((name, index) => {
     registeredAt: daysAgo(420 - index * 11),
     loginAt: hoursAgo(index * 7 + 2),
     accountStatus: index === 1 ? 'frozen' : index === 26 ? 'cancelled' : 'normal',
-    address: { id: `ADDR${String(index + 1).padStart(4, '0')}`, name, phone, region: memberRegions[index % memberRegions.length], detail: '详细地址 *** 号' },
+    address: { id: `ADDR${String(index + 1).padStart(4, '0')}`, name, phone, region: memberRegions[index % memberRegions.length], detail: memberAddressDetails[index % memberAddressDetails.length] },
     ...(verified
       ? {
           realNameAuth: {
@@ -955,7 +956,7 @@ const todaySignupMembers = [['周子墨', 2], ['何嘉宁', 5], ['林雨桐', 9]
     registeredAt: hoursAgo(hours),
     loginAt: hoursAgo(hours),
     accountStatus: 'normal',
-    address: { id: `ADDR80${String(index + 1).padStart(2, '0')}`, name, phone, region: memberRegions[index % memberRegions.length], detail: '详细地址 *** 号' },
+    address: { id: `ADDR80${String(index + 1).padStart(2, '0')}`, name, phone, region: memberRegions[index % memberRegions.length], detail: memberAddressDetails[index % memberAddressDetails.length] },
     tagIds: ['TAG-04'],
   }
 })
@@ -1015,25 +1016,6 @@ const memberLevels = [
 ]
 mock.seed('memberLevels', memberLevels)
 
-function maskMemberPhone(value) {
-  const phone = String(value || '')
-  return /^\d{11}$/.test(phone) ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : phone
-}
-function maskMemberName(value) {
-  const name = String(value || '')
-  if (!name || name.includes('*') || name.length <= 1) return name
-  return `${name.slice(0, 1)}${'*'.repeat(name.length - 1)}`
-}
-function maskMemberIdNo(value) {
-  const idNo = String(value || '')
-  if (!idNo || idNo.includes('*') || idNo.length < 10) return idNo
-  return `${idNo.slice(0, 4)}**********${idNo.slice(-4)}`
-}
-function maskMemberAddress(address) {
-  if (!address) return '-'
-  if (typeof address === 'string') return address.includes('*') ? address : `${address.slice(0, 6)}****`
-  return `${address.region || ''} ${address.detail || '***'}`.trim()
-}
 function getMemberRealNameStatus(member, verifyRecords = []) {
   if (member?.customerType === 'enterprise') {
     const status = member.enterpriseKyc?.status
@@ -1196,7 +1178,7 @@ const agreements = [
       '二、信息使用',
       '上述信息仅用于身份核验、订单履约、售后处理及风险控制，不用于与服务无关的用途。',
       '三、信息展示',
-      '管理端仅展示脱敏后的手机号与证件信息，完整信息按权限分级受控访问。',
+      '管理端按权限分级展示会员手机号与证件信息，访问行为全程留痕。',
       '四、信息删除',
       '会员注销后，交易与合规留痕信息按监管要求保留，其余信息按规则处理。',
     ].join('\n'),
@@ -1458,14 +1440,16 @@ const dictionarySeed = [
     name: '支付方式',
     code: 'dict.pay_method',
     status: '启用',
-    remark: '销售订单可用支付渠道',
+    remark: '销售订单可用支付方式',
     updatedBy: '财务结算 李静',
     updatedAt: daysAgo(26),
     items: [
       { id: 1, label: '微信支付', value: 'wechat', sort: 1, status: '启用', remark: '' },
       { id: 2, label: '支付宝', value: 'alipay', sort: 2, status: '启用', remark: '' },
       { id: 3, label: '银行卡', value: 'bank_card', sort: 3, status: '启用', remark: '' },
-      { id: 4, label: '线下汇款', value: 'offline', sort: 4, status: '停用', remark: '仅大额订单人工开通' },
+      { id: 4, label: '电子钱包', value: 'ewallet', sort: 4, status: '启用', remark: '平台电子钱包余额支付' },
+      { id: 5, label: '云闪付', value: 'unionpay', sort: 5, status: '启用', remark: '' },
+      { id: 6, label: '线下汇款', value: 'offline', sort: 6, status: '停用', remark: '仅大额订单人工开通' },
     ],
   },
   {
@@ -1636,12 +1620,12 @@ const pointRules = [
 mock.seed('pointRules', pointRules)
 
 const pointLogMembers = [
-  ['周*', '186****0473'],
-  ['张*', '138****6621'],
-  ['李*', '139****1806'],
-  ['王*', '136****7302'],
-  ['陈*', '137****4519'],
-  ['刘*', '135****9027'],
+  ['周杰', '18600000473'],
+  ['张晨', '13800006621'],
+  ['李萌', '13900001806'],
+  ['王磊', '13600007302'],
+  ['陈晨', '13700004519'],
+  ['刘洋', '13500009027'],
 ]
 const pointLogSources = [
   ['购物返积分', '获得'],
@@ -1749,10 +1733,10 @@ const saleReconciles = saleReconcileSeed.map((item, seq) => {
 })
 
 const historicalSaleSeed = [
-  ['SO20261028001', '孙*', '137****8821', '微信支付', 25520, 0, '已结算', 26],
-  ['SO20261028002', '吴*', '135****4408', '支付宝', 12760, 0, '已结算', 27],
-  ['SO20261028003', '郑*', '188****9215', '银行转账', 31900, 500, '已结算', 29],
-  ['SO20261028004', '冯*', '186****7703', '支付宝', 6380, 0, '有差异', 31],
+  ['SO20261028001', '孙悦', '13700008821', '微信支付', 25520, 0, '已结算', 26],
+  ['SO20261028002', '吴迪', '13500004408', '支付宝', 12760, 0, '已结算', 27],
+  ['SO20261028003', '郑凯', '18800009215', '银行卡', 31900, 500, '已结算', 29],
+  ['SO20261028004', '冯雪', '18600007703', '支付宝', 6380, 0, '有差异', 31],
 ]
 historicalSaleSeed.forEach(([orderId, userName, phone, channel, goodsAmount, refundAmount, status, days], index) => {
   const platformFee = roundMoney(Math.max(0, goodsAmount - refundAmount) * 0.006)
@@ -1772,7 +1756,7 @@ historicalSaleSeed.forEach(([orderId, userName, phone, channel, goodsAmount, ref
     settleAmount,
     status,
     diffAmount: status === '有差异' ? 12.76 : 0,
-    diffReason: status === '有差异' ? '支付渠道费率与合同约定不一致，差额待确认' : '',
+    diffReason: status === '有差异' ? '支付方式费率与合同约定不一致，差额待确认' : '',
     settleBatch: settled ? 'B20261031' : '',
     paidAt: daysAgo(days),
     createdAt: daysAgo(days),
@@ -1812,12 +1796,12 @@ const refundFlows = afterSales.map((item, index) => {
 })
 
 const extraRefundSeed = [
-  ['SO20261022001', '孙*', '137****8821', '仅退款', 6380, '微信支付', '已退款', '发货前取消订单', 3, ''],
-  ['SO20261022002', '吴*', '135****4408', '退货退款', 12760, '支付宝', '已退款', '商品与描述不符', 5, ''],
-  ['SO20261022003', '郑*', '188****9215', '取消退款', 31900, '银行转账', '已退款', '超时未发货用户取消', 7, ''],
-  ['SO20261022004', '冯*', '186****7703', '仅退款', 2552, '微信支付', '已失败', '商品价格问题', 9, '原支付渠道账户异常，退款未到账，请重新发起'],
-  ['SO20261022005', '褚*', '137****6612', '退货退款', 6380, '支付宝', '处理中', '商品破损', 2, ''],
-  ['SO20261022006', '卫*', '139****3307', '仅退款', 100, '微信支付', '待处理', '价格保护差额', 1, ''],
+  ['SO20261022001', '孙悦', '13700008821', '仅退款', 6380, '微信支付', '已退款', '发货前取消订单', 3, ''],
+  ['SO20261022002', '吴迪', '13500004408', '退货退款', 12760, '支付宝', '已退款', '商品与描述不符', 5, ''],
+  ['SO20261022003', '郑凯', '18800009215', '取消退款', 31900, '银行卡', '已退款', '超时未发货用户取消', 7, ''],
+  ['SO20261022004', '冯雪', '18600007703', '仅退款', 2552, '微信支付', '已失败', '商品价格问题', 9, '原支付方式账户异常，退款未到账，请重新发起'],
+  ['SO20261022005', '褚亮', '13700006612', '退货退款', 6380, '支付宝', '处理中', '商品破损', 2, ''],
+  ['SO20261022006', '卫宁', '13900003307', '仅退款', 100, '微信支付', '待处理', '价格保护差额', 1, ''],
 ]
 extraRefundSeed.forEach(([orderId, userName, phone, type, amount, channel, status, reason, days, failReason], index) => {
   const refunded = status === '已退款'
@@ -1833,7 +1817,7 @@ extraRefundSeed.forEach(([orderId, userName, phone, type, amount, channel, statu
     channel,
     status,
     reason,
-    description: '财务中心历史退款记录，用于对账与渠道核销。',
+    description: '财务中心历史退款记录，用于对账与支付核销。',
     applyAt: createdAt,
     createdAt,
     refundedAt: refunded ? hoursAgo(days * 12) : '',
@@ -1868,9 +1852,11 @@ const dashboardDaily = Array.from({ length: DASHBOARD_DAYS }, (_, index) => {
 mock.seed('dashboardDaily', dashboardDaily)
 
 const SALE_CHANNEL_SPLITS = [
-  { channel: '微信支付', share: 0.46, orderShare: 0.5, refundRate: 0.012 },
-  { channel: '支付宝', share: 0.38, orderShare: 0.36, refundRate: 0.008 },
-  { channel: '银行转账', share: 0.16, orderShare: 0.14, refundRate: 0.004 },
+  { channel: '微信支付', share: 0.4, orderShare: 0.42, refundRate: 0.012 },
+  { channel: '支付宝', share: 0.32, orderShare: 0.32, refundRate: 0.008 },
+  { channel: '银行卡', share: 0.14, orderShare: 0.13, refundRate: 0.004 },
+  { channel: '电子钱包', share: 0.08, orderShare: 0.08, refundRate: 0.006 },
+  { channel: '云闪付', share: 0.06, orderShare: 0.05, refundRate: 0.003 },
 ]
 const saleReportDaily = dashboardDaily.flatMap((day) => SALE_CHANNEL_SPLITS.map((item, index) => {
   const orderCount = Math.max(1, Math.round(day.saleOrders * item.orderShare))
@@ -1909,7 +1895,7 @@ mock.seed('riskRules', riskRules)
 const RISK_HIT_RULES = ['大额订单人工复核', '同一设备多账号下单', '夜间高频下单', '异地登录交易', '退款率异常']
 const RISK_RULE_MAP = Object.fromEntries(riskRules.map((rule) => [rule.name, rule]))
 const RISK_ORDER_STATUSES = ['待处理', '已拦截', '已放行', '待处理', '已冻结', '已放行', '已拦截', '待处理', '已放行', '已拦截', '待处理', '已冻结', '已放行', '待处理', '已拦截', '已放行', '待处理', '已放行']
-const RISK_ORDER_MEMBERS = ['张*', '李*', '王*', '陈*', '刘*', '赵*', '周*']
+const RISK_ORDER_MEMBERS = ['张晨', '李萌', '王磊', '陈晨', '刘洋', '赵敏', '周杰']
 const salesRiskOrders = salesOrders.slice(0, 10).map((order, index) => {
   const rule = RISK_RULE_MAP[RISK_HIT_RULES[index % RISK_HIT_RULES.length]]
   return {
@@ -1989,8 +1975,8 @@ const riskFreezeRecords = Array.from({ length: 7 }, (_, index) => {
   return {
     id: `FR202611${String(22001 + index)}`,
     memberId: member.id,
-    memberName: maskMemberName(member.name),
-    phone: maskMemberPhone(member.phone),
+    memberName: member.name,
+    phone: member.phone,
     reason: FREEZE_REASONS[index % FREEZE_REASONS.length],
     source: index % 3 === 0 ? '风控规则自动触发' : index % 3 === 1 ? '异常登录检测' : '人工冻结',
     relatedOrderId: salesOrders[(index * 2) % salesOrders.length].id,
@@ -2128,10 +2114,10 @@ const enterpriseVerifyRecords = ENTERPRISE_COMPANIES.map((company, index) => {
     contact: company.contact,
     phone: company.phone,
     legalPerson: ['周敏', '李静', '陈锋', '王琳', '赵磊', '刘洋', '孙洁'][index],
-    legalIdNo: ['310101********1234', '110105********5678', '440305********9012', '330106********3456', '510107********7890', '320102********2345', '320505********6789'][index],
+    legalIdNo: ['310101199001011234', '110105198803152216', '440305199205201012', '330106199508203456', '510107199210127890', '320102198706152345', '320505199309086789'][index],
     faceResult: status === '草稿' ? '待核验' : '已通过',
     bankName: ['招商银行上海分行', '工商银行北京分行', '建设银行深圳分行'][index % 3],
-    bankAccount: `6222 **** **** ${String(3200 + index)}`,
+    bankAccount: `622202123456${String(3200 + index)}`,
     status,
     submittedAt: status === '草稿' ? '' : daysAgo(index + 2),
     reviewer: reviewed ? '运营专员' : '',
@@ -2168,7 +2154,7 @@ const invoices = INVOICE_STATUS_SEED.map((status, index) => {
     orderId: order.id,
     bizType: index < 4 ? '个人订单' : '企业订单',
     titleType: personal ? '个人' : '企业',
-    title: personal ? (order.userName || '张*') : (order.enterpriseName || '上海金瑞珠宝有限公司'),
+    title: personal ? (order.userName || '张晨') : (order.enterpriseName || '上海金瑞珠宝有限公司'),
     taxNo: personal ? '' : (order.creditCode || '91310115MA1K4X8R2T'),
     type: index % 4 === 0 ? '纸质发票' : '电子发票',
     amount: order.totalAmount,
@@ -2204,8 +2190,8 @@ const rechargeOrders = RECHARGE_STATUS_SEED.map((status, index) => {
   return {
     id: `RC202611${String(22001 + index)}`,
     memberId: member.id,
-    memberName: maskMemberName(member.name),
-    phone: maskMemberPhone(member.phone),
+    memberName: member.name,
+    phone: member.phone,
     amount,
     receiveAccount: `6222 0212 3456 ${String(7800 + index)}`,
     channelNo: status === '待付款' ? '' : `WX${String(202611220001 + index)}`,
@@ -2213,7 +2199,7 @@ const rechargeOrders = RECHARGE_STATUS_SEED.map((status, index) => {
     callbackAt: ['成功', '失败'].includes(status) ? hoursAgo(index * 11 + 1) : '',
     confirmedAt: ['成功', '失败'].includes(status) ? hoursAgo(index * 11 + 1) : '',
     operator: ['成功', '失败'].includes(status) ? '财务结算 李静' : '',
-    failReason: status === '失败' ? '渠道明确退回，用户重复支付' : '',
+    failReason: status === '失败' ? '支付平台明确退回，用户重复支付' : '',
     abnormalId: index === 4 ? 'AB20261122005' : '',
     createdAt,
   }
@@ -2228,13 +2214,13 @@ const withdrawOrders = WITHDRAW_STATUS_SEED.map((status, index) => {
   return {
     id: `WD202611${String(22001 + index)}`,
     memberId: member.id,
-    memberName: maskMemberName(member.name),
-    phone: maskMemberPhone(member.phone),
+    memberName: member.name,
+    phone: member.phone,
     amount,
     fee: 0,
     arrivalAmount: amount,
     bankName: ['招商银行', '工商银行', '建设银行'][index % 3],
-    cardNo: `**** **** **** ${String(3200 + index)}`,
+    cardNo: `621700123456${String(3200 + index)}`,
     status,
     applyAt,
     doneAt: ['成功', '失败'].includes(status) ? hoursAgo(index * 9 + 1) : '',
@@ -2254,8 +2240,8 @@ const fundFlows = Array.from({ length: 14 }, (_, index) => {
   return {
     id: `FF202611${String(22001 + index)}`,
     memberId: member.id,
-    memberName: maskMemberName(member.name),
-    phone: maskMemberPhone(member.phone),
+    memberName: member.name,
+    phone: member.phone,
     scene,
     amount: outgoing ? -amount : amount,
     balance: roundMoney(32000 - index * 1200 + amount),
@@ -2271,9 +2257,9 @@ mock.seed('fundFlows', fundFlows)
 /* ---------- 平台资金：平台钱包账户 / 平台资金流水 ---------- */
 
 const platformWalletAccounts = [
-  { id: 'PWA001', name: '平台收款账户', bank: '招商银行深圳分行', accountNo: '**** **** 8801', balance: 3865200.5, scene: '客户充值与购金资金归集', status: '正常', updatedAt: hoursAgo(1) },
-  { id: 'PWA002', name: '平台结算账户', bank: '工商银行深圳分行', accountNo: '**** **** 6602', balance: 1286000, scene: '供应商货款与门店结算出款', status: '正常', updatedAt: hoursAgo(3) },
-  { id: 'PWA003', name: '手续费收入账户', bank: '招商银行深圳分行', accountNo: '**** **** 8802', balance: 96480.75, scene: '提现手续费、工费差价归集', status: '正常', updatedAt: hoursAgo(6) },
+  { id: 'PWA001', name: '平台收款账户', bank: '招商银行深圳分行', accountNo: '7559123456788801', balance: 3865200.5, scene: '客户充值与购金资金归集', status: '正常', updatedAt: hoursAgo(1) },
+  { id: 'PWA002', name: '平台结算账户', bank: '工商银行深圳分行', accountNo: '4000023409206602', balance: 1286000, scene: '供应商货款与门店结算出款', status: '正常', updatedAt: hoursAgo(3) },
+  { id: 'PWA003', name: '手续费收入账户', bank: '招商银行深圳分行', accountNo: '7559123456788802', balance: 96480.75, scene: '提现手续费、工费差价归集', status: '正常', updatedAt: hoursAgo(6) },
 ]
 mock.seed('platformWalletAccounts', platformWalletAccounts)
 
@@ -2359,7 +2345,7 @@ function mapEnterpriseWalletAccount(account, verification) {
     ...account,
     ...getWalletOpeningView(openingSummary),
     subjectName: verification.enterpriseName,
-    phone: maskMemberPhone(verification.phone),
+    phone: verification.phone,
     certificationStatus: verification.status,
     openingStatusText: verification.status,
     balance: opened ? Number(account.balance || 0) : 0,
@@ -2382,11 +2368,11 @@ const walletOpenApplications = PERSONAL_WALLET_APPLICATION_STATUS.map((status, i
     id: `WO202612${String(5001 + index).padStart(5, '0')}`,
     accountId: `WA202612${String(5002 + index).padStart(5, '0')}`,
     memberId: member.id,
-    memberName: maskMemberName(member.name),
-    phone: maskMemberPhone(member.phone),
-    idNo: maskMemberIdNo(member.realNameAuth?.idNo),
+    memberName: member.name,
+    phone: member.phone,
+    idNo: member.realNameAuth?.idNo,
     bankName: hasBank ? ['招商银行', '工商银行', '建设银行'][index % 3] : '',
-    bankCardNo: hasBank ? `**** **** **** ${String(5200 + index)}` : '',
+    bankCardNo: hasBank ? `621700123456${String(5200 + index)}` : '',
     ...getWalletOpeningView(status),
     institutionApplicationNo: status === 'identity' ? '' : `IA202612${String(88001 + index)}`,
     institutionStatus: status === 'face-verifying' ? 'opened' : status === 'signing' ? 'face-verifying' : status,
@@ -2411,8 +2397,8 @@ const unopenedWalletAccount = {
   customerType: 'personal',
   customerTypeText: '个人',
   subjectId: unopenedWalletMember.id,
-  subjectName: maskMemberName(unopenedWalletMember.name),
-  phone: maskMemberPhone(unopenedWalletMember.phone),
+  subjectName: unopenedWalletMember.name,
+  phone: unopenedWalletMember.phone,
   ...getWalletOpeningView('unopened'),
   applicationId: '',
   idNo: '',
@@ -2459,8 +2445,8 @@ const todayWalletAccounts = todaySignupMembers.slice(0, 2).map((member, index) =
   customerType: 'personal',
   customerTypeText: '个人',
   subjectId: member.id,
-  subjectName: maskMemberName(member.name),
-  phone: maskMemberPhone(member.phone),
+  subjectName: member.name,
+  phone: member.phone,
   ...getWalletOpeningView('opened'),
   applicationId: '',
   idNo: `11010119900101${String(8800 + index)}`,
@@ -2577,26 +2563,26 @@ const priceAlertSmartConfig = {
 mock.seed('priceAlertSmartConfig', [priceAlertSmartConfig])
 
 const PRICE_ALERT_SUBSCRIPTION_SEED = [
-  { memberName: '张*', phone: '138****6601', customerType: '个人', memberLevel: 'L3', direction: '跌破', targetPrice: 650.0, status: '待触发', subscribedDaysAgo: 2, triggeredHoursAgo: null, lastPushResult: '-' },
-  { memberName: '李*', phone: '139****2208', customerType: '个人', memberLevel: 'L2', direction: '涨破', targetPrice: 680.0, status: '待触发', subscribedDaysAgo: 3, triggeredHoursAgo: null, lastPushResult: '-' },
-  { memberName: '王*', phone: '136****7732', customerType: '个人', memberLevel: 'L1', direction: '跌破', targetPrice: 640.0, status: '已触发', subscribedDaysAgo: 5, triggeredHoursAgo: 3, lastPushResult: '成功' },
-  { memberName: '赵*', phone: '137****1180', customerType: '个人', memberLevel: 'L3', direction: '涨破', targetPrice: 672.0, status: '已触发', subscribedDaysAgo: 6, triggeredHoursAgo: 8, lastPushResult: '成功' },
-  { memberName: '陈*', phone: '135****9044', customerType: '个人', memberLevel: 'L2', direction: '跌破', targetPrice: 655.0, status: '待触发', subscribedDaysAgo: 1, triggeredHoursAgo: null, lastPushResult: '-' },
-  { memberName: '刘*', phone: '133****5521', customerType: '个人', memberLevel: 'L1', direction: '涨破', targetPrice: 690.0, status: '待触发', subscribedDaysAgo: 4, triggeredHoursAgo: null, lastPushResult: '-' },
-  { memberName: '周*', phone: '150****3367', customerType: '个人', memberLevel: 'L2', direction: '跌破', targetPrice: 645.0, status: '已取消', subscribedDaysAgo: 8, triggeredHoursAgo: null, lastPushResult: '-', cancelReason: '用户主动取消', cancelBy: '用户' },
-  { memberName: '吴*', phone: '151****8819', customerType: '个人', memberLevel: 'L3', direction: '涨破', targetPrice: 700.0, status: '待触发', subscribedDaysAgo: 2, triggeredHoursAgo: null, lastPushResult: '-' },
-  { memberName: '郑*', phone: '152****4470', customerType: '个人', memberLevel: 'L1', direction: '跌破', targetPrice: 635.0, status: '已触发', subscribedDaysAgo: 7, triggeredHoursAgo: 26, lastPushResult: '未授权' },
-  { memberName: '孙*', phone: '153****6628', customerType: '个人', memberLevel: 'L2', direction: '涨破', targetPrice: 675.0, status: '待触发', subscribedDaysAgo: 3, triggeredHoursAgo: null, lastPushResult: '-' },
-  { memberName: '马*', phone: '155****1103', customerType: '企业', memberLevel: '企业会员', direction: '跌破', targetPrice: 660.0, status: '待触发', subscribedDaysAgo: 1, triggeredHoursAgo: null, lastPushResult: '-' },
-  { memberName: '朱*', phone: '156****7735', customerType: '个人', memberLevel: 'L2', direction: '涨破', targetPrice: 685.0, status: '已触发', subscribedDaysAgo: 9, triggeredHoursAgo: 50, lastPushResult: '失败' },
-  { memberName: '胡*', phone: '157****2286', customerType: '个人', memberLevel: 'L1', direction: '跌破', targetPrice: 630.0, status: '已取消', subscribedDaysAgo: 10, triggeredHoursAgo: null, lastPushResult: '-', cancelReason: '风控处置', cancelBy: '运营' },
-  { memberName: '林*', phone: '158****9954', customerType: '个人', memberLevel: 'L3', direction: '涨破', targetPrice: 695.0, status: '待触发', subscribedDaysAgo: 2, triggeredHoursAgo: null, lastPushResult: '-' },
-  { memberName: '何*', phone: '159****3312', customerType: '个人', memberLevel: 'L2', direction: '跌破', targetPrice: 648.0, status: '待触发', subscribedDaysAgo: 4, triggeredHoursAgo: null, lastPushResult: '-' },
-  { memberName: '高*', phone: '130****7781', customerType: '企业', memberLevel: '企业会员', direction: '涨破', targetPrice: 682.0, status: '已触发', subscribedDaysAgo: 11, triggeredHoursAgo: 72, lastPushResult: '成功' },
-  { memberName: '罗*', phone: '131****4436', customerType: '个人', memberLevel: 'L1', direction: '跌破', targetPrice: 638.0, status: '待触发', subscribedDaysAgo: 5, triggeredHoursAgo: null, lastPushResult: '-' },
-  { memberName: '梁*', phone: '132****8802', customerType: '个人', memberLevel: 'L2', direction: '涨破', targetPrice: 668.0, status: '待触发', subscribedDaysAgo: 1, triggeredHoursAgo: null, lastPushResult: '-' },
-  { memberName: '宋*', phone: '186****5510', customerType: '个人', memberLevel: 'L3', direction: '跌破', targetPrice: 652.0, status: '已取消', subscribedDaysAgo: 12, triggeredHoursAgo: null, lastPushResult: '-', cancelReason: '重复订阅合并', cancelBy: '运营' },
-  { memberName: '唐*', phone: '187****2274', customerType: '个人', memberLevel: 'L1', direction: '涨破', targetPrice: 688.0, status: '待触发', subscribedDaysAgo: 3, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '张晨', phone: '13800006601', customerType: '个人', memberLevel: 'L3', direction: '跌破', targetPrice: 650.0, status: '待触发', subscribedDaysAgo: 2, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '李萌', phone: '13900002208', customerType: '个人', memberLevel: 'L2', direction: '涨破', targetPrice: 680.0, status: '待触发', subscribedDaysAgo: 3, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '王磊', phone: '13600007732', customerType: '个人', memberLevel: 'L1', direction: '跌破', targetPrice: 640.0, status: '已触发', subscribedDaysAgo: 5, triggeredHoursAgo: 3, lastPushResult: '成功' },
+  { memberName: '赵敏', phone: '13700001180', customerType: '个人', memberLevel: 'L3', direction: '涨破', targetPrice: 672.0, status: '已触发', subscribedDaysAgo: 6, triggeredHoursAgo: 8, lastPushResult: '成功' },
+  { memberName: '陈晨', phone: '13500009044', customerType: '个人', memberLevel: 'L2', direction: '跌破', targetPrice: 655.0, status: '待触发', subscribedDaysAgo: 1, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '刘洋', phone: '13300005521', customerType: '个人', memberLevel: 'L1', direction: '涨破', targetPrice: 690.0, status: '待触发', subscribedDaysAgo: 4, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '周杰', phone: '15000003367', customerType: '个人', memberLevel: 'L2', direction: '跌破', targetPrice: 645.0, status: '已取消', subscribedDaysAgo: 8, triggeredHoursAgo: null, lastPushResult: '-', cancelReason: '用户主动取消', cancelBy: '用户' },
+  { memberName: '吴迪', phone: '15100008819', customerType: '个人', memberLevel: 'L3', direction: '涨破', targetPrice: 700.0, status: '待触发', subscribedDaysAgo: 2, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '郑凯', phone: '15200004470', customerType: '个人', memberLevel: 'L1', direction: '跌破', targetPrice: 635.0, status: '已触发', subscribedDaysAgo: 7, triggeredHoursAgo: 26, lastPushResult: '未授权' },
+  { memberName: '孙悦', phone: '15300006628', customerType: '个人', memberLevel: 'L2', direction: '涨破', targetPrice: 675.0, status: '待触发', subscribedDaysAgo: 3, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '马会珍', phone: '15500001103', customerType: '企业', memberLevel: '企业会员', direction: '跌破', targetPrice: 660.0, status: '待触发', subscribedDaysAgo: 1, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '朱军', phone: '15600007735', customerType: '个人', memberLevel: 'L2', direction: '涨破', targetPrice: 685.0, status: '已触发', subscribedDaysAgo: 9, triggeredHoursAgo: 50, lastPushResult: '失败' },
+  { memberName: '胡可', phone: '15700002286', customerType: '个人', memberLevel: 'L1', direction: '跌破', targetPrice: 630.0, status: '已取消', subscribedDaysAgo: 10, triggeredHoursAgo: null, lastPushResult: '-', cancelReason: '风控处置', cancelBy: '运营' },
+  { memberName: '林慧', phone: '15800009954', customerType: '个人', memberLevel: 'L3', direction: '涨破', targetPrice: 695.0, status: '待触发', subscribedDaysAgo: 2, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '何静', phone: '15900003312', customerType: '个人', memberLevel: 'L2', direction: '跌破', targetPrice: 648.0, status: '待触发', subscribedDaysAgo: 4, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '高文博', phone: '13000007781', customerType: '企业', memberLevel: '企业会员', direction: '涨破', targetPrice: 682.0, status: '已触发', subscribedDaysAgo: 11, triggeredHoursAgo: 72, lastPushResult: '成功' },
+  { memberName: '罗敏', phone: '13100004436', customerType: '个人', memberLevel: 'L1', direction: '跌破', targetPrice: 638.0, status: '待触发', subscribedDaysAgo: 5, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '梁文', phone: '13200008802', customerType: '个人', memberLevel: 'L2', direction: '涨破', targetPrice: 668.0, status: '待触发', subscribedDaysAgo: 1, triggeredHoursAgo: null, lastPushResult: '-' },
+  { memberName: '宋雨', phone: '18600005510', customerType: '个人', memberLevel: 'L3', direction: '跌破', targetPrice: 652.0, status: '已取消', subscribedDaysAgo: 12, triggeredHoursAgo: null, lastPushResult: '-', cancelReason: '重复订阅合并', cancelBy: '运营' },
+  { memberName: '唐宁', phone: '18700002274', customerType: '个人', memberLevel: 'L1', direction: '涨破', targetPrice: 688.0, status: '待触发', subscribedDaysAgo: 3, triggeredHoursAgo: null, lastPushResult: '-' },
 ]
 const priceAlertSubscriptions = PRICE_ALERT_SUBSCRIPTION_SEED.map((item, index) => ({
   id: `PS202612${String(33001 + index)}`,
@@ -2659,12 +2645,12 @@ mock.seed('priceAlertDailyStats', priceAlertDailyStats)
 /* ---------- 交易中心：异常单（独立记录，不是订单状态） ---------- */
 
 const ABNORMAL_SEED = [
-  { type: '超时后到账', orderId: 'SO20261122009', payNo: 'PAY202611220091', memberName: '张*', amount: 12760, status: '待处理' },
-  { type: '多笔支付成功', orderId: 'SO20261122002', payNo: 'PAY202611220023', memberName: '李*', amount: 6380, status: '待处理' },
-  { type: '状态不一致', orderId: 'SO20261122006', payNo: 'PAY202611220061', memberName: '赵*', amount: 31900, status: '已处理', result: '已补登' },
-  { type: '超时后到账', orderId: 'SO20261122011', payNo: 'PAY202611220114', memberName: '刘*', amount: 728, status: '已处理', result: '已退回' },
-  { type: '重复支付', orderId: 'SO20261122004', payNo: 'PAY202611220042', memberName: '陈*', amount: 63800, status: '待处理' },
-  { type: '状态不一致', orderId: 'SO20261122013', payNo: 'PAY202611220131', memberName: '周*', amount: 19150, status: '已处理', result: '已补登' },
+  { type: '超时后到账', orderId: 'SO20261122009', payNo: 'PAY202611220091', memberName: '张晨', amount: 12760, status: '待处理' },
+  { type: '多笔支付成功', orderId: 'SO20261122002', payNo: 'PAY202611220023', memberName: '李萌', amount: 6380, status: '待处理' },
+  { type: '状态不一致', orderId: 'SO20261122006', payNo: 'PAY202611220061', memberName: '赵敏', amount: 31900, status: '已处理', result: '已补登' },
+  { type: '超时后到账', orderId: 'SO20261122011', payNo: 'PAY202611220114', memberName: '刘洋', amount: 728, status: '已处理', result: '已退回' },
+  { type: '重复支付', orderId: 'SO20261122004', payNo: 'PAY202611220042', memberName: '陈晨', amount: 63800, status: '待处理' },
+  { type: '状态不一致', orderId: 'SO20261122013', payNo: 'PAY202611220131', memberName: '周杰', amount: 19150, status: '已处理', result: '已补登' },
 ]
 const abnormalOrders = ABNORMAL_SEED.map((item, index) => ({
   id: `AB202611${String(22001 + index)}`,
@@ -2672,12 +2658,12 @@ const abnormalOrders = ABNORMAL_SEED.map((item, index) => ({
   orderId: item.orderId,
   payNo: item.payNo,
   memberName: item.memberName,
-  phone: `138****${String(6601 + index)}`,
+  phone: `1380000${String(6601 + index)}`,
   amount: item.amount,
   status: item.status,
   result: item.result || '',
   reason: item.type === '多笔支付成功' ? '同一订单产生两笔支付成功记录，需核对资金流水'
-    : item.type === '超时后到账' ? '订单关闭后渠道回调支付成功'
+    : item.type === '超时后到账' ? '订单关闭后支付回调成功'
       : item.type === '重复支付' ? '用户重复发起支付且均成功'
         : '订单状态与资金流水不一致',
   fundFlowId: `FF202611${String(22005 + index)}`,
@@ -2701,10 +2687,6 @@ export {
   MEMBER_REAL_NAME_STATUSES,
   MEMBER_ACCOUNT_STATUS_NAMES,
   memberLevels,
-  maskMemberPhone,
-  maskMemberName,
-  maskMemberIdNo,
-  maskMemberAddress,
   getMemberRealNameStatus,
   summarizeMember,
 }

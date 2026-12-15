@@ -75,7 +75,7 @@
       </div>
 
       <div class="form-item">
-        <label class="form-label">状态</label>
+        <label class="form-label">字典状态</label>
         <RadioGroup v-model="form.status" :options="['启用', '停用']" />
       </div>
       <p class="form-tip">停用后的字典不再支持业务选择，已有数据不受影响。</p>
@@ -111,7 +111,7 @@
           <span>显示名称</span>
           <span>字典值</span>
           <span>排序</span>
-          <span>状态</span>
+          <span>字典项状态</span>
           <span>备注</span>
           <span v-if="canEdit">操作</span>
         </div>
@@ -165,7 +165,7 @@ const fields = [
   { key: 'kwDesc', label: '说明', placeholder: '请输入字典说明' },
   {
     key: 'status',
-    label: '状态',
+    label: '字典状态',
     type: 'select',
     options: [
       { label: '启用', value: '启用' },
@@ -178,7 +178,7 @@ const columns = [
   { key: 'name', label: '字典名称', minWidth: 220 },
   { key: 'code', label: '字典编码', minWidth: 200 },
   { key: 'itemCount', label: '字典项', width: 90, align: 'right' },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '字典状态', width: 90 },
   { key: 'remark', label: '说明', minWidth: 200 },
   { key: 'updatedAt', label: '最近更新', width: 170 },
   { key: 'actions', label: '操作', width: 210, align: 'right' },

@@ -94,7 +94,7 @@ const columns = [
   { key: 'memberName', label: '会员', width: 140 },
   { key: 'amount', label: '提现金额', width: 120, align: 'right' },
   { key: 'bank', label: '到账卡', width: 190 },
-  { key: 'status', label: '状态', width: 95 },
+  { key: 'status', label: '提现状态', width: 95 },
   { key: 'applyAt', label: '申请时间', width: 150 },
   { key: 'actions', label: '操作', width: 140, align: 'right' },
 ]

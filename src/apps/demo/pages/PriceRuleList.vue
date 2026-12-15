@@ -48,7 +48,7 @@
       </div>
       <div class="form-row">
         <div class="form-item"><label class="form-label"><span class="required">*</span>商品分类</label><ProSelect v-model="form.category" class="form-control" :disabled="formMode === 'edit'"><option v-for="item in categories" :key="item.code" :value="item.code">{{ item.name }}</option></ProSelect><p class="form-tip">{{ formMode === 'edit' ? '分类创建后不可修改' : '商品规格只能关联同分类的规则' }}</p></div>
-        <div class="form-item"><label class="form-label">状态</label><RadioGroup v-model="form.status" :options="['启用', '停用']" /></div>
+        <div class="form-item"><label class="form-label">规则状态</label><RadioGroup v-model="form.status" :options="['启用', '停用']" /></div>
       </div>
       <div class="form-section-title">个人用户价</div>
       <div class="form-row">
@@ -77,7 +77,7 @@
   <ProModal v-model:visible="historyVisible" title="规则版本记录" width="820px" :show-footer="false" height="min(calc(100vh - 48px), 760px)">
     <div v-if="historyTarget" class="history-stack">
       <div class="history-head"><strong>{{ historyTarget.name }}</strong><span>{{ historyTarget.code }} · 历史版本只读</span></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>版本</th><th>溢价方式</th><th>个人溢价</th><th>企业溢价</th><th>工费</th><th>状态</th><th>操作人</th><th>生效 / 归档时间</th></tr></thead><tbody><tr v-for="item in historyRows" :key="item.id"><td><span class="tag tag-info">{{ item.version }}</span></td><td>{{ item.premiumType === 'amount' ? '按金额' : '按比例' }}</td><td>{{ premiumText(item) }}</td><td>{{ enterpriseText(item) }}</td><td>¥{{ money(item.craftFee) }}/g</td><td><StatusTag :status="item.version === historyTarget.version ? '当前版本' : '历史版本'" :type="item.version === historyTarget.version ? 'success' : 'gray'" /></td><td>{{ item.operator }}</td><td>{{ formatDateTime(item.createdAt || item.effectiveAt) }}</td></tr></tbody></table></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>版本</th><th>溢价方式</th><th>个人溢价</th><th>企业溢价</th><th>工费</th><th>版本状态</th><th>操作人</th><th>生效 / 归档时间</th></tr></thead><tbody><tr v-for="item in historyRows" :key="item.id"><td><span class="tag tag-info">{{ item.version }}</span></td><td>{{ item.premiumType === 'amount' ? '按金额' : '按比例' }}</td><td>{{ premiumText(item) }}</td><td>{{ enterpriseText(item) }}</td><td>¥{{ money(item.craftFee) }}/g</td><td><StatusTag :status="item.version === historyTarget.version ? '当前版本' : '历史版本'" :type="item.version === historyTarget.version ? 'success' : 'gray'" /></td><td>{{ item.operator }}</td><td>{{ formatDateTime(item.createdAt || item.effectiveAt) }}</td></tr></tbody></table></div>
     </div>
   </ProModal>
 
@@ -168,7 +168,7 @@ const fields = computed(() => [
   { key: 'kwName', label: '规则名称', placeholder: '请输入规则名称' },
   { key: 'kwCode', label: '规则编码', placeholder: '请输入规则编码' },
   { key: 'category', label: '商品分类', type: 'select', options: categories.value.map((item) => ({ label: item.name, value: item.code })) },
-  { key: 'status', label: '状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
+  { key: 'status', label: '规则状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
 ])
 const columns = [
   { key: 'info', label: '规则信息', minWidth: 260 },
@@ -176,7 +176,7 @@ const columns = [
   { key: 'individualPrice', label: '个人用户价格', width: 160 },
   { key: 'enterprisePrice', label: '企业用户价格', width: 180 },
   { key: 'linkedCount', label: '关联 SKU', width: 110 },
-  { key: 'status', label: '状态', width: 80 },
+  { key: 'status', label: '规则状态', width: 80 },
   { key: 'updatedAt', label: '更新时间', width: 150 },
   { key: 'createdAt', label: '创建时间', width: 150 },
   { key: 'effectiveAt', label: '生效时间', width: 150 },

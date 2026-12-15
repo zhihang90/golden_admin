@@ -98,7 +98,7 @@ const columns = [
   { key: 'title', label: '发票抬头', minWidth: 220 },
   { key: 'amount', label: '开票金额', width: 120, align: 'right' },
   { key: 'type', label: '发票类型', width: 100 },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '开票状态', width: 90 },
   { key: 'appliedAt', label: '申请时间', width: 150 },
   { key: 'actions', label: '操作', width: 260, align: 'right' },
 ]

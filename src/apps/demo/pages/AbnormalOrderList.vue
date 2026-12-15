@@ -98,7 +98,7 @@ const columns = [
   { key: 'orderId', label: '关联订单', width: 160 },
   { key: 'memberName', label: '会员', width: 100 },
   { key: 'amount', label: '涉及金额', width: 120, align: 'right' },
-  { key: 'status', label: '状态', width: 150 },
+  { key: 'status', label: '异常单状态', width: 150 },
   { key: 'createdAt', label: '生成时间', width: 150 },
   { key: 'actions', label: '操作', width: 130, align: 'right' },
 ]

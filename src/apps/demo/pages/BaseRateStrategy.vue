@@ -103,7 +103,7 @@
                 <span class="col-tip" data-tip="配合取值方式填写的浮动值：比例为 %，金额单位为元/克，支持负数">参数<Info class="tip-icon" /></span>
                 <span class="col-tip" data-tip="命中该区间时基础金价的计算说明，便于运营核对规则含义">说明<Info class="tip-icon" /></span>
                 <span class="col-tip align-right" data-tip="按当前实时金价折算出的基础金价，仅供配置时参考">折算价<Info class="tip-icon" /></span>
-                <span class="col-tip" data-tip="当前场景正在使用的规则；启用「所有价格区间」时其他区间不可用">状态<Info class="tip-icon" /></span>
+                <span class="col-tip" data-tip="当前场景正在使用的规则；启用「所有价格区间」时其他区间不可用">规则状态<Info class="tip-icon" /></span>
                 <span></span>
               </div>
               <div

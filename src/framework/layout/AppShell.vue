@@ -317,7 +317,7 @@ function goHome() {
 
 /* ---------- 页面级页签（multiTab） ---------- */
 
-const MAX_PAGE_TABS = 6
+const MAX_PAGE_TABS = 4
 const pageTabs = ref([])
 const activePageKey = ref('')
 

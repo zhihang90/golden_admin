@@ -26,7 +26,7 @@
     >
       <template #cell-id="{ row }"><span class="mono-text text-bold">{{ row.id }}</span></template>
       <template #cell-orderId="{ value }"><span class="mono-text">{{ value }}</span></template>
-      <template #cell-user="{ row }"><div class="goods-cell"><span>{{ row.userName }}</span><span class="goods-sku">{{ maskPhone(row.phone) }}</span></div></template>
+      <template #cell-user="{ row }"><div class="goods-cell"><span>{{ row.userName }}</span><span class="goods-sku">{{ row.phone }}</span></div></template>
       <template #cell-type="{ value }"><span class="tag tag-info">{{ value }}</span></template>
       <template #cell-reason="{ row }"><div class="goods-cell"><span class="text-bold">{{ row.reason }}</span><span class="goods-sku reason-preview">{{ row.description }}</span></div></template>
       <template #cell-applyAmount="{ value }"><strong class="price-text">¥{{ money(value) }}</strong></template>
@@ -53,7 +53,7 @@
           <h3>申请信息</h3>
           <div class="desc-grid">
             <div class="desc-item"><span class="desc-label">关联订单</span><span class="desc-value mono-text">{{ detail.orderId }}</span></div>
-            <div class="desc-item"><span class="desc-label">申请用户</span><span class="desc-value">{{ detail.userName }} · {{ maskPhone(detail.phone) }}</span></div>
+            <div class="desc-item"><span class="desc-label">申请用户</span><span class="desc-value">{{ detail.userName }} · {{ detail.phone }}</span></div>
             <div class="desc-item"><span class="desc-label">售后类型</span><span class="desc-value">{{ detail.type }}</span></div>
             <div class="desc-item"><span class="desc-label">申请金额</span><span class="desc-value">¥{{ money(detail.applyAmount) }}</span></div>
             <div class="desc-item"><span class="desc-label">售后原因</span><span class="desc-value">{{ detail.reason }}</span></div>
@@ -196,15 +196,11 @@ const columns = [
   { key: 'type', label: '类型', width: 100 },
   { key: 'reason', label: '售后原因', minWidth: 220 },
   { key: 'applyAmount', label: '申请金额', width: 120, align: 'right' },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '售后状态', width: 90 },
   { key: 'appliedAt', label: '申请时间', width: 150 },
   { key: 'actions', label: '操作', width: 170, align: 'right' },
 ]
 
-function maskPhone(value) {
-  const phone = String(value || '')
-  return /^\d{11}$/.test(phone) ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : phone
-}
 function inDateRange(value, range) {
   if (!range?.[0] && !range?.[1]) return true
   const date = String(value || '').slice(0, 10)

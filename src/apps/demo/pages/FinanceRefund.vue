@@ -16,7 +16,7 @@
     <ListPage
       ref="listRef"
       title="退款流水"
-      description="跟踪售后退款审核、渠道退款进度与失败重试"
+      description="跟踪售后退款审核、支付方式退款进度与失败重试"
       :fields="fields"
       :columns="columns"
       :request="request"
@@ -45,7 +45,7 @@
       <template #cell-status="{ row }">
         <div class="status-cell">
           <StatusTag :status="row.status" />
-          <span v-if="row.status === '已失败'" class="fail-flag">渠道退回</span>
+          <span v-if="row.status === '已失败'" class="fail-flag">原路退回</span>
         </div>
       </template>
       <template #cell-applyAt="{ value }">{{ formatDateTime(value) }}</template>
@@ -75,7 +75,7 @@
           <div class="desc-grid">
             <div class="desc-item"><span class="desc-label">退款金额</span><span class="desc-value amount">¥{{ money(detail.amount) }}</span></div>
             <div class="desc-item"><span class="desc-label">退款类型</span><span class="desc-value">{{ detail.type }}</span></div>
-            <div class="desc-item"><span class="desc-label">原支付渠道</span><span class="desc-value">{{ detail.channel }}</span></div>
+            <div class="desc-item"><span class="desc-label">原支付方式</span><span class="desc-value">{{ detail.channel }}</span></div>
             <div class="desc-item"><span class="desc-label">退款单号</span><span class="desc-value mono">{{ detail.refundNo || '尚未生成' }}</span></div>
             <div class="desc-item"><span class="desc-label">退款时间</span><span class="desc-value">{{ formatDateTime(detail.refundedAt) }}</span></div>
             <div class="desc-item"><span class="desc-label">处理人</span><span class="desc-value">{{ detail.operator || '-' }}</span></div>
@@ -136,10 +136,11 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { loadDictOptions } from '../dicts.js'
 
 const listRef = ref(null)
 const types = ['仅退款', '退货退款', '取消退款']
-const channels = ['微信支付', '支付宝', '银行转账']
+const channelOptions = ref([])
 const tabs = [
   { label: '全部', value: '全部' },
   { label: '待处理', value: '待处理' },
@@ -158,21 +159,21 @@ const activeTab = ref(routeStatus() || '全部')
 const counts = reactive({ 全部: 0, 待处理: 0, 处理中: 0, 已退款: 0, 已失败: 0, 已关闭: 0 })
 const summary = reactive({ count: 0, apply: 0, refunded: 0, pending: 0 })
 
-const fields = [
+const fields = computed(() => [
   { key: 'kwRefundNo', label: '退款单号', placeholder: '请输入退款单号' },
   { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
   { key: 'kwCustomer', label: '客户', placeholder: '请输入客户姓名或手机号' },
   { key: 'type', label: '退款类型', type: 'select', options: types.map((value) => ({ label: value, value })) },
-  { key: 'channel', label: '原支付渠道', type: 'select', options: channels.map((value) => ({ label: value, value })) },
+  { key: 'channel', label: '原支付方式', type: 'select', options: channelOptions.value },
   { key: 'applyAt', label: '申请时间', type: 'dateRange', width: 320 },
-]
+])
 const columns = [
   { key: 'id', label: '退款单号 / 订单号', minWidth: 190 },
   { key: 'userName', label: '客户', width: 130 },
   { key: 'type', label: '退款类型', width: 100 },
   { key: 'amount', label: '退款金额', width: 120, align: 'right' },
-  { key: 'channel', label: '原支付渠道', width: 110 },
-  { key: 'status', label: '状态', width: 110 },
+  { key: 'channel', label: '原支付方式', width: 110 },
+  { key: 'status', label: '退款状态', width: 110 },
   { key: 'applyAt', label: '申请时间', width: 150 },
   { key: 'actions', label: '操作', width: 180, align: 'right' },
 ]
@@ -241,7 +242,7 @@ function openDetail(row) {
 
 const ACTION_CONFIG = {
   approve: { title: '审核通过', confirmText: '审核通过', success: '已审核通过', next: '处理中', required: false, remarkLabel: '审核备注', placeholder: '可填写审核说明（选填）', notice: '审核通过后退款进入处理队列，待财务确认退款到账。' },
-  confirm: { title: '确认退款', confirmText: '确认退款', success: '已确认退款', next: '已退款', required: false, remarkLabel: '退款备注', placeholder: '可填写退款说明（选填）', notice: '确认后系统将生成退款单号并标记为「已退款」，请确保渠道已受理。' },
+  confirm: { title: '确认退款', confirmText: '确认退款', success: '已确认退款', next: '已退款', required: false, remarkLabel: '退款备注', placeholder: '可填写退款说明（选填）', notice: '确认后系统将生成退款单号并标记为「已退款」，请确保支付平台已受理。' },
   reject: { title: '驳回退款', confirmText: '确认驳回', success: '已驳回退款', next: '已关闭', required: true, remarkLabel: '驳回原因', placeholder: '请填写驳回原因', notice: '驳回后该退款流水将关闭，售后单需由客服继续跟进。' },
   retry: { title: '重新发起退款', confirmText: '重新发起', success: '已重新发起退款', next: '处理中', required: false, remarkLabel: '重试说明', placeholder: '可填写重试说明（选填）', notice: '重新发起后状态回到「处理中」，原失败原因将保留在详情中。' },
 }
@@ -297,7 +298,10 @@ async function submitAction() {
   }
 }
 
-onMounted(loadCounts)
+onMounted(() => {
+  loadDictOptions('dict.pay_method').then((options) => { channelOptions.value = options })
+  loadCounts()
+})
 onActivated(() => {
   const status = routeStatus()
   if (status && status !== activeTab.value) activeTab.value = status

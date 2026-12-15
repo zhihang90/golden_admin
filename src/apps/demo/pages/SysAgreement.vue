@@ -221,7 +221,7 @@ const fields = [
   { key: 'kwVersion', label: '版本', placeholder: '请输入版本号' },
   { key: 'type', label: '类型', type: 'select', options: TYPE_OPTIONS.map((value) => ({ label: value, value })) },
   { key: 'platform', label: '适用端', type: 'select', options: PLATFORM_OPTIONS.map((value) => ({ label: value, value })) },
-  { key: 'status', label: '状态', type: 'select', options: STATUS_OPTIONS.map((value) => ({ label: value, value })) },
+  { key: 'status', label: '协议状态', type: 'select', options: STATUS_OPTIONS.map((value) => ({ label: value, value })) },
 ]
 
 const columns = [
@@ -229,7 +229,7 @@ const columns = [
   { key: 'type', label: '类型', width: 100 },
   { key: 'version', label: '版本', width: 90 },
   { key: 'platform', label: '适用端', width: 130 },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '协议状态', width: 90 },
   { key: 'effectiveAt', label: '生效时间', width: 120 },
   { key: 'updatedAt', label: '最近更新', width: 170 },
   { key: 'actions', label: '操作', width: 260, align: 'right' },

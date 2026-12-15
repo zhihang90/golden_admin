@@ -20,7 +20,7 @@
         <span class="mono">{{ row.orderId }}</span>
       </template>
       <template #cell-receiver="{ row }">
-        <div class="goods-cell"><span>{{ row.receiver }}</span><span class="goods-sku">{{ maskPhone(row.phone) }}</span></div>
+        <div class="goods-cell"><span>{{ row.receiver }}</span><span class="goods-sku">{{ row.phone }}</span></div>
       </template>
       <template #cell-address="{ row }">
         <span class="address-text" :title="row.address">{{ row.address }}</span>
@@ -62,7 +62,7 @@
         <section class="detail-section">
           <h3>收货信息</h3>
           <div class="desc-grid">
-            <div class="desc-item"><span class="desc-label">收货人</span><span class="desc-value">{{ detail.receiver }} · {{ maskPhone(detail.phone) }}</span></div>
+            <div class="desc-item"><span class="desc-label">收货人</span><span class="desc-value">{{ detail.receiver }} · {{ detail.phone }}</span></div>
             <div class="desc-item"><span class="desc-label">商品件数</span><span class="desc-value">{{ detail.itemCount }} 件</span></div>
             <div class="desc-item desc-wide"><span class="desc-label">收货地址</span><span class="desc-value">{{ detail.address }}</span></div>
             <div class="desc-item desc-wide"><span class="desc-label">商品快照</span><span class="desc-value">{{ detail.itemSummary }}</span></div>
@@ -90,7 +90,7 @@
         </div>
 
         <div class="desc-grid">
-          <div class="desc-item"><span class="desc-label">收货人</span><span class="desc-value">{{ track.receiver }} · {{ maskPhone(track.phone) }}</span></div>
+          <div class="desc-item"><span class="desc-label">收货人</span><span class="desc-value">{{ track.receiver }} · {{ track.phone }}</span></div>
           <div class="desc-item"><span class="desc-label">发货时间</span><span class="desc-value">{{ formatDateTime(track.shippedAt) }}</span></div>
           <div class="desc-item"><span class="desc-label">预计送达</span><span class="desc-value">{{ formatDateTime(track.expectedAt) }}</span></div>
           <div class="desc-item"><span class="desc-label">收货地址</span><span class="desc-value">{{ track.address }}</span></div>
@@ -144,14 +144,10 @@ const columns = [
   { key: 'address', label: '收货地址', minWidth: 220 },
   { key: 'shippedAt', label: '发货时间', width: 150 },
   { key: 'expectedAt', label: '预计送达', width: 150 },
-  { key: 'status', label: '状态', width: 95 },
+  { key: 'status', label: '物流状态', width: 95 },
   { key: 'actions', label: '操作', width: 170, align: 'right' },
 ]
 
-function maskPhone(value) {
-  const phone = String(value || '')
-  return /^\d{11}$/.test(phone) ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : phone
-}
 function inDateRange(value, range) {
   if (!range?.[0] && !range?.[1]) return true
   const date = String(value || '').slice(0, 10)

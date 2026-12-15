@@ -101,7 +101,7 @@
           <ProSelect v-model="freezeForm.memberId" class="form-control">
             <option value="">请选择需要冻结的会员</option>
             <option v-for="member in freezableMembers" :key="member.id" :value="member.id">
-              {{ member.name }} · {{ maskPhone(member.phone) }} · {{ member.id }}
+              {{ member.name }} · {{ member.phone }} · {{ member.id }}
             </option>
           </ProSelect>
         </div>
@@ -192,7 +192,7 @@ const columns = [
   { key: 'riskLevel', label: '风险等级', width: 100, align: 'center' },
   { key: 'frozenAt', label: '冻结时间', width: 150 },
   { key: 'operator', label: '操作人', width: 140 },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '冻结状态', width: 90 },
   { key: 'actions', label: '操作', width: 110, align: 'right' },
 ]
 
@@ -203,15 +203,6 @@ function inDateRange(value, range) {
   if (!range?.[0] && !range?.[1]) return true
   const date = dateOnly(value)
   return (!range[0] || date >= range[0]) && (!range[1] || date <= range[1])
-}
-function maskPhone(value) {
-  const phone = String(value || '')
-  return /^\d{11}$/.test(phone) ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : phone
-}
-function maskName(value) {
-  const name = String(value || '')
-  if (!name || name.includes('*') || name.length <= 1) return name
-  return `${name.slice(0, 1)}${'*'.repeat(name.length - 1)}`
 }
 
 async function request(params) {
@@ -264,7 +255,7 @@ async function loadMembers() {
     const result = await mock.query('members', { page: 1, pageSize: 10000 })
     freezableMembers.value = result.list
       .filter((member) => member.accountStatus !== 'frozen')
-      .map((member) => ({ id: member.id, name: maskName(member.name), phone: member.phone }))
+      .map((member) => ({ id: member.id, name: member.name, phone: member.phone }))
   } catch (error) {
     console.error('[RiskMemberFreeze] 会员加载失败', error)
   }
@@ -303,7 +294,7 @@ async function submitFreeze() {
       id: `FR${String(Date.now()).slice(-10)}`,
       memberId: freezeForm.memberId,
       memberName: member ? member.name : freezeForm.memberId,
-      phone: member ? maskPhone(member.phone) : '',
+      phone: member ? member.phone : '',
       reason: freezeForm.reason.trim(),
       source: freezeForm.source,
       relatedOrderId: '-',

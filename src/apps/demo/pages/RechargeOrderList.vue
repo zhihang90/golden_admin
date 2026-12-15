@@ -90,7 +90,7 @@ const columns = [
   { key: 'memberName', label: '会员', width: 140 },
   { key: 'amount', label: '充值金额', width: 120, align: 'right' },
   { key: 'receiveAccount', label: '专属收款账号', width: 210 },
-  { key: 'status', label: '状态', width: 95 },
+  { key: 'status', label: '充值状态', width: 95 },
   { key: 'createdAt', label: '创建时间', width: 150 },
   { key: 'actions', label: '操作', width: 140, align: 'right' },
 ]

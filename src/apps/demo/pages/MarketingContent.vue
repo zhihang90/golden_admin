@@ -171,7 +171,7 @@
           </div>
         </div>
         <div class="form-item">
-          <label class="form-label">状态</label>
+          <label class="form-label">内容状态</label>
           <RadioGroup v-model="form.status" :options="statuses" />
         </div>
         <div v-if="form.type === 'Banner'" class="form-item">

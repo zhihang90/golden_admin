@@ -262,7 +262,7 @@ const columns = [
   { key: 'store', label: '门店', width: 170 },
   { key: 'operator', label: '核销人', width: 140 },
   { key: 'grams', label: '克重', width: 80 },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '核销状态', width: 90 },
   { key: 'verifiedAt', label: '核销时间', width: 150 },
   { key: 'actions', label: '操作', width: 210, align: 'right' },
 ]

@@ -86,7 +86,7 @@
             <input v-model.number="form.total" class="form-control" type="number" min="1" />
           </div>
           <div class="form-item">
-            <label class="form-label">状态</label>
+            <label class="form-label">优惠券状态</label>
             <RadioGroup v-model="form.enabled" :options="statusOptions" />
           </div>
         </div>
@@ -134,7 +134,7 @@ const columns = [
   { key: 'scope', label: '适用范围', width: 110 },
   { key: 'progress', label: '领取 / 核销', width: 190 },
   { key: 'validity', label: '有效期', width: 150 },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '优惠券状态', width: 90 },
   { key: 'actions', label: '操作', width: 120, align: 'right' },
 ]
 

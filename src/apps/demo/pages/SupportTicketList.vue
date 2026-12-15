@@ -103,7 +103,7 @@ const columns = [
   { key: 'orderId', label: '关联订单', width: 150 },
   { key: 'content', label: '问题描述', minWidth: 240 },
   { key: 'priority', label: '优先级', width: 80 },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '工单状态', width: 90 },
   { key: 'createdAt', label: '创建时间', width: 150 },
   { key: 'actions', label: '操作', width: 130, align: 'right' },
 ]

@@ -11,7 +11,7 @@
   >
     <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
     <template #cell-enterpriseName="{ row }">
-      <div class="goods-cell"><span>{{ row.enterpriseName }}</span><span class="sub">{{ row.contact }} · {{ maskPhone(row.phone) }}</span></div>
+      <div class="goods-cell"><span>{{ row.enterpriseName }}</span><span class="sub">{{ row.contact }} · {{ row.phone }}</span></div>
     </template>
     <template #cell-grams="{ value }"><strong>{{ value }}g</strong></template>
     <template #cell-totalAmount="{ value }"><strong class="price">¥{{ money(value) }}</strong></template>
@@ -93,15 +93,11 @@ const columns = [
   { key: 'enterpriseName', label: '企业', minWidth: 240 },
   { key: 'grams', label: '克重', width: 90 },
   { key: 'totalAmount', label: '金额', width: 120, align: 'right' },
-  { key: 'status', label: '状态', width: 100 },
+  { key: 'status', label: '订单状态', width: 100 },
   { key: 'createdAt', label: '下单时间', width: 150 },
   { key: 'actions', label: '操作', width: 90, align: 'right' },
 ]
 
-function maskPhone(value) {
-  const phone = String(value || '')
-  return /^\d{11}$/.test(phone) ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : phone
-}
 function pickState(order) {
   if (!order) return '未生成'
   if (order.status === '待提货') return '有效'

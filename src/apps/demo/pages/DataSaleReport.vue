@@ -2,7 +2,7 @@
   <ListPage
     ref="listRef"
     title="销售报表"
-    description="按日与支付渠道汇总销售订单、买家与退款数据"
+    description="按日与支付方式汇总销售订单、买家与退款数据"
     :fields="fields"
     :columns="columns"
     :request="request"
@@ -33,22 +33,23 @@
 </template>
 
 <script setup>
-import { onActivated, onMounted, reactive, ref } from 'vue'
+import { computed, onActivated, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
+import { loadDictOptions } from '../dicts.js'
 import { mock, paginateRows } from '../mock.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 
 const listRef = ref(null)
-const channels = ['微信支付', '支付宝', '银行转账']
+const channelOptions = ref([])
 const summary = reactive({ netAmount: 0, orderCount: 0, refundAmount: 0, avgOrderAmount: 0 })
 
-const fields = [
+const fields = computed(() => [
   { key: 'date', label: '日期', type: 'dateRange', width: 320 },
-  { key: 'channel', label: '支付渠道', type: 'select', options: channels.map((value) => ({ label: value, value })) },
-]
+  { key: 'channel', label: '支付方式', type: 'select', options: channelOptions.value },
+])
 const columns = [
   { key: 'date', label: '日期', width: 130 },
-  { key: 'channel', label: '支付渠道', width: 120 },
+  { key: 'channel', label: '支付方式', width: 120 },
   { key: 'orderCount', label: '订单量', width: 100, align: 'right' },
   { key: 'newBuyerCount', label: '新买家', width: 100, align: 'right' },
   { key: 'goodsAmount', label: '商品金额', width: 130, align: 'right' },
@@ -68,6 +69,8 @@ function inDateRange(value, range) {
 function channelClass(channel) {
   if (channel === '微信支付') return 'wechat'
   if (channel === '支付宝') return 'alipay'
+  if (channel === '电子钱包') return 'wallet'
+  if (channel === '云闪付') return 'unionpay'
   return 'bank'
 }
 
@@ -90,7 +93,10 @@ async function request(params) {
   return paginateRows(rows, page, pageSize)
 }
 
-onMounted(() => listRef.value?.refresh())
+onMounted(() => {
+  loadDictOptions('dict.pay_method').then((options) => { channelOptions.value = options })
+  listRef.value?.refresh()
+})
 onActivated(() => listRef.value?.refresh())
 </script>
 
@@ -102,6 +108,8 @@ onActivated(() => listRef.value?.refresh())
 .channel-tag.wechat { background: rgba(7, 193, 96, 0.12); color: #07934b; }
 .channel-tag.alipay { background: rgba(22, 119, 255, 0.12); color: #1677ff; }
 .channel-tag.bank { background: var(--bg-muted); color: var(--text-secondary); }
+.channel-tag.wallet { background: rgba(250, 140, 22, 0.14); color: #b35c00; }
+.channel-tag.unionpay { background: rgba(229, 0, 18, 0.1); color: #c01522; }
 .amount { color: var(--color-primary); font-variant-numeric: tabular-nums; }
 .text-red { color: var(--color-danger); }
 </style>

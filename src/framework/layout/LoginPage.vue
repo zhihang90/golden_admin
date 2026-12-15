@@ -309,10 +309,6 @@ function switchMode(next) {
   if (next === 'qr' && qrStatus.value === 'expired') refreshQr()
 }
 
-function maskPhone(phone) {
-  return phone.replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2')
-}
-
 function sendCode() {
   fieldErrors.phone = ''
   hint.value = ''
@@ -325,7 +321,7 @@ function sendCode() {
   // 模拟短信发送耗时
   window.setTimeout(() => {
     sending.value = false
-    hint.value = `验证码已发送至 ${maskPhone(phone)}，演示验证码为 123456`
+    hint.value = `验证码已发送至 ${phone}，演示验证码为 123456`
     countdown.value = OTP_TTL
     if (countdownTimer) window.clearInterval(countdownTimer)
     countdownTimer = window.setInterval(() => {

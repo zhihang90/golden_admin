@@ -222,7 +222,7 @@ const fields = [
   { key: 'kwNoticeNo', label: '编号', placeholder: '请输入通知编号' },
   { key: 'type', label: '类型', type: 'select', options: TYPE_OPTIONS.map((value) => ({ label: value, value })) },
   { key: 'channel', label: '渠道', type: 'select', options: CHANNEL_OPTIONS.map((value) => ({ label: value, value })) },
-  { key: 'status', label: '状态', type: 'select', options: STATUS_OPTIONS.map((value) => ({ label: value, value })) },
+  { key: 'status', label: '通知状态', type: 'select', options: STATUS_OPTIONS.map((value) => ({ label: value, value })) },
 ]
 
 const columns = [
@@ -230,7 +230,7 @@ const columns = [
   { key: 'type', label: '类型', width: 100 },
   { key: 'channel', label: '渠道', width: 140 },
   { key: 'audience', label: '接收对象', width: 120 },
-  { key: 'status', label: '状态', width: 90 },
+  { key: 'status', label: '通知状态', width: 90 },
   { key: 'sentAt', label: '发送时间', width: 160 },
   { key: 'metrics', label: '送达 / 已读', width: 140, align: 'right' },
   { key: 'actions', label: '操作', width: 220, align: 'right' },

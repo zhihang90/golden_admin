@@ -181,7 +181,7 @@ const columns = [
   { key: 'amount', label: '订单金额', width: 130, align: 'right' },
   { key: 'riskScore', label: '风险评分', width: 140 },
   { key: 'hitRules', label: '命中规则', minWidth: 170 },
-  { key: 'status', label: '状态', width: 100 },
+  { key: 'status', label: '风控状态', width: 100 },
   { key: 'createdAt', label: '命中时间', width: 150 },
   { key: 'actions', label: '操作', width: 120, align: 'right' },
 ]

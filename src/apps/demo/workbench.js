@@ -33,7 +33,7 @@ function reconcileDiffs(data) {
   const map = new Map()
   byStatus(data, 'saleReconciles', '有差异').forEach((row) => {
     const reason = String(row.diffReason || '')
-    const name = reason.includes('售后') || reason.includes('退款') ? '售后退款差异' : reason.includes('费率') ? '渠道费用差异' : '订单金额差异'
+    const name = reason.includes('售后') || reason.includes('退款') ? '售后退款差异' : reason.includes('费率') ? '支付费用差异' : '订单金额差异'
     const current = map.get(name) || { name, value: 0 }
     current.value += 1
     map.set(name, current)
@@ -159,7 +159,7 @@ export const ROLE_WORKSPACES = {
       { key: 'risk-order', label: '风险订单待审核', page: 'risk-order', query: { status: '待处理' }, dateField: 'createdAt', select: (data) => byStatus(data, 'riskOrders', '待处理') },
       { key: 'aftersale-risk', label: '异常售后待复核', page: 'sale-aftersale', query: { status: '待审核' }, dateField: 'appliedAt', select: (data) => byStatus(data, 'afterSales', '待审核') },
       { key: 'mis-verify', label: '误核销待复核', page: 'enterprise-verify-record', query: { status: '误核销' }, dateField: 'misRegisteredAt', select: (data) => byStatus(data, 'enterpriseVerifications', '误核销') },
-      { key: 'sensitive-operation', label: '敏感账务操作待复核', page: 'risk-audit', query: { result: '失败' }, dateField: 'time', select: (data) => rows(data, 'riskAuditLogs').filter((row) => row.result === '失败') },
+      { key: 'sensitive-operation', label: '敏感账务操作待复核', page: 'audit-log', query: { result: '失败' }, dateField: 'time', select: (data) => rows(data, 'riskAuditLogs').filter((row) => row.result === '失败') },
     ],
     collaborations: [
       { key: 'payment-exception', label: '支付异常', owner: '财务专员', page: 'abnormal-order-list', query: { status: '待处理' }, select: (data) => byStatus(data, 'abnormalOrders', '待处理') },
@@ -177,7 +177,7 @@ export const ROLE_WORKSPACES = {
     quickLinks: [
       { label: '企业客户认证', page: 'enterprise-verify' }, { label: '风险订单', page: 'risk-order' },
       { label: '异常订单', page: 'abnormal-order-list' }, { label: '会员冻结', page: 'risk-member-freeze' },
-      { label: '风险规则', page: 'risk-rule' }, { label: '操作审计', page: 'risk-audit' },
+      { label: '风险规则', page: 'risk-rule' }, { label: '操作日志', page: 'audit-log' },
     ],
     trendTitle: '风险事件趋势',
     trendCaption: '按风险订单创建日期统计',
@@ -210,7 +210,7 @@ export const ROLE_WORKSPACES = {
     quickLinks: [
       { label: '客服工单', page: 'support-ticket-list' }, { label: '售后订单', page: 'sale-aftersale' },
       { label: '个人订单', page: 'sale-order-list' }, { label: '企业订单', page: 'enterprise-order-list' },
-      { label: '物流快递', page: 'delivery-record' }, { label: '客户列表', page: 'member-list' },
+      { label: '物流记录', page: 'delivery-record' }, { label: '客户列表', page: 'member-list' },
     ],
     trendTitle: '咨询与投诉趋势',
     trendCaption: '按工单创建日期汇总咨询、投诉和取消申请',
@@ -249,7 +249,7 @@ export const ROLE_WORKSPACES = {
       { key: 'avg-shipping', label: '平均发货时长', unit: '小时', value: (data) => avgShippingHours(data) },
     ],
     quickLinks: [
-      { label: '待发货订单', page: 'delivery-pending' }, { label: '物流快递', page: 'delivery-record' },
+      { label: '待发货订单', page: 'delivery-pending' }, { label: '物流记录', page: 'delivery-record' },
       { label: '售后订单', page: 'sale-aftersale' },
       { label: '库存管理', page: 'product-stock' },
     ],
@@ -259,7 +259,7 @@ export const ROLE_WORKSPACES = {
     trendUnit: '笔',
     trend: (data) => groupByDate(rows(data, 'deliveries'), 'shippedAt', () => 1),
     distributionTitle: '物流异常与退货验收结果',
-    distributionCaption: '按发货单当前状态统计，点击进入物流快递',
+    distributionCaption: '按发货单当前状态统计，点击进入物流记录',
     distributionUnit: '笔',
     distributionPage: 'delivery-record',
     distribution: (data) => {
@@ -329,7 +329,7 @@ export const ROLE_WORKSPACES = {
     quickLinks: [
       { label: '销售报表', page: 'data-sale-report' }, { label: '个人订单', page: 'sale-order-list' },
       { label: '企业订单', page: 'enterprise-order-list' }, { label: '差异处理', page: 'reconcile-diff' },
-      { label: '操作审计', page: 'risk-audit' }, { label: '角色管理', page: 'role-list' },
+      { label: '操作日志', page: 'audit-log' }, { label: '角色管理', page: 'role-list' },
     ],
     trendTitle: '销售趋势与订单构成',
     trendCaption: '按日汇总支付成功销售额，可下钻销售报表',
