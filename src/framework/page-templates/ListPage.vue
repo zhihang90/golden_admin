@@ -21,10 +21,12 @@
       :loading="loading"
       :row-key="rowKey"
       :selectable="selectable"
+      :row-selectable="rowSelectable"
       :expandable="expandable"
       :page="page"
       :page-size="size"
       :total="total"
+      :show-pager="showPager"
       :empty-text="emptyText"
       :column-setting="columnSetting"
       @update:page="changePage"
@@ -66,8 +68,10 @@ const props = defineProps({
   request: { type: Function, required: true },
   rowKey: { type: String, default: 'id' },
   selectable: { type: Boolean, default: false },
+  rowSelectable: { type: Function, default: null },
   expandable: { type: Boolean, default: false },
   pageSize: { type: Number, default: 10 },
+  showPager: { type: Boolean, default: true },
   primaryCount: { type: Number, default: 5 },
   collapsible: { type: Boolean, default: true },
   emptyText: { type: String, default: '暂无数据' },

@@ -1,5 +1,5 @@
 <template>
-  <ListPage ref="listRef" title="定价规则" description="配置可复用的销售定价规则，供商品规格关联" :fields="fields" :columns="columns" :request="request" selectable>
+  <ListPage ref="listRef" title="销售定价" description="配置可复用的销售定价规则，供商品规格关联" :fields="fields" :columns="columns" :request="request" :row-selectable="(row) => !row.group" :show-pager="false" selectable>
     <template #actions><button class="btn btn-secondary" type="button" @click="trialVisible = true">售价试算</button><button class="btn btn-primary" @click="openCreate">新增规则</button></template>
     <template #batch="{ rows, clear }">
       <button class="btn btn-primary" type="button" @click="openBatch(rows, clear)">批量调价</button>
@@ -7,70 +7,103 @@
       <button class="btn btn-secondary" type="button" @click="requestBatchStatus(rows, '停用', clear)">批量停用</button>
     </template>
     <template #cell-info="{ row }">
-      <div class="rule-info">
+      <div v-if="row.group" class="rule-group" :style="{ paddingLeft: (row.level - 1) * 18 + 'px' }">
+        <span v-if="row.level > 1" class="tree-branch"></span>
         <strong>{{ row.name }}</strong>
-        <span class="rule-remark">{{ row.remark || '-' }}</span>
-        <span class="rule-code">{{ row.code }} · {{ row.version }}</span>
+        <span class="tag tag-gray">{{ row.ruleCount }} 条规则</span>
+      </div>
+      <div v-else class="rule-info" :style="{ paddingLeft: (row.level - 1) * 18 + 'px' }">
+        <span class="tree-branch"></span>
+        <div class="rule-text">
+          <strong>{{ row.name }}</strong>
+          <span class="rule-remark">{{ row.remark || '-' }}</span>
+          <span class="rule-code">{{ row.code }} · {{ row.version }}</span>
+        </div>
       </div>
     </template>
-    <template #cell-category="{ value }"><span class="tag tag-gray">{{ categories.find((item) => item.code === value)?.name || '-' }}</span></template>
     <template #cell-individualPrice="{ row }">
-      <div class="price-lines">
+      <div v-if="!row.group" class="price-lines">
         <span>溢价：<InlineNumber :value="premiumValue(row)" :text="premiumText(row)" @save="(value) => savePremium(row, 'individual', value)" /></span>
         <span>工费：<InlineNumber :value="row.craftFee" :text="`¥${money(row.craftFee)}`" suffix="/克" @save="(value) => saveCraft(row, 'individual', value)" /></span>
       </div>
     </template>
     <template #cell-enterprisePrice="{ row }">
-      <div v-if="row.enterprisePrice" class="price-lines">
+      <div v-if="!row.group && row.enterprisePrice" class="price-lines">
         <span>溢价：<InlineNumber :value="premiumValue(row, true)" :text="enterpriseText(row)" @save="(value) => savePremium(row, 'enterprise', value)" /></span>
         <span>工费：<InlineNumber :value="row.enterprisePrice.craftFee" :text="`¥${money(row.enterprisePrice.craftFee)}`" suffix="/克" @save="(value) => saveCraft(row, 'enterprise', value)" /></span>
       </div>
-      <span v-else class="price-lines"><em>同个人价</em></span>
+      <span v-else-if="!row.group" class="price-lines"><em>同个人价</em></span>
     </template>
-    <template #cell-linkedCount="{ value }"><span class="tag" :class="value ? 'tag-info' : 'tag-gray'">{{ value }} 个 SKU</span></template>
+    <template #cell-linkedCount="{ row }"><span v-if="!row.group" class="tag" :class="row.linkedCount ? 'tag-info' : 'tag-gray'">{{ row.linkedCount }} 个 SKU</span></template>
     <template #cell-status="{ row }">
-      <button class="status-switch" :class="{ 'is-on': row.status === '启用' }" type="button" @click="requestStatus(row, row.status === '启用' ? '停用' : '启用')">
+      <button v-if="!row.group" class="status-switch" :class="{ 'is-on': row.status === '启用' }" type="button" @click="requestStatus(row, row.status === '启用' ? '停用' : '启用')">
         <span class="status-knob"></span>
         <span class="status-text">{{ row.status }}</span>
       </button>
     </template>
-    <template #cell-effectiveAt="{ value }">{{ formatDateTime(value) }}</template>
-    <template #cell-updatedAt="{ value }">{{ formatDateTime(value) }}</template>
-    <template #cell-createdAt="{ value }">{{ formatDateTime(value) }}</template>
-    <template #cell-actions="{ row }"><div class="cell-actions"><button class="btn btn-text" @click="openEdit(row)">编辑</button><button class="btn btn-text" @click="openHistory(row)">版本</button><button class="btn btn-text" @click="toggleStatus(row)">{{ row.status === '启用' ? '停用' : '启用' }}</button></div></template>
+    <template #cell-cost="{ row }">
+      <div v-if="!row.group" class="price-lines">
+        <template v-if="row.costPrice !== null">
+          <strong class="num">¥{{ money(row.costPrice) }}</strong>
+          <span>¥{{ money(row.costUnit) }}/克</span>
+        </template>
+        <span v-else class="text-muted">未配置成本</span>
+      </div>
+    </template>
+    <template #cell-margin="{ row }">
+      <span v-if="!row.group && row.margin !== null" class="num" :class="marginClass(row.margin)">{{ marginText(row.margin) }}</span>
+      <span v-else-if="!row.group" class="text-muted">—</span>
+    </template>
+    <template #cell-time="{ row }">
+      <div v-if="!row.group" class="time-stack">
+        <span>{{ formatDateTime(row.updatedAt) }}</span>
+        <span>生效 {{ formatDateTime(row.effectiveAt) }}</span>
+      </div>
+    </template>
+    <template #cell-actions="{ row }"><div v-if="!row.group" class="cell-actions"><button class="btn btn-text" @click="openEdit(row)">编辑</button><button class="btn btn-text" @click="openHistory(row)">版本</button><button class="btn btn-text" @click="toggleStatus(row)">{{ row.status === '启用' ? '停用' : '启用' }}</button></div></template>
   </ListPage>
 
-  <ProModal v-model:visible="formVisible" :title="formMode === 'create' ? '新增销售定价规则' : '编辑销售定价规则'" width="680px" :confirm-loading="saving" @confirm="save">
+  <ProModal v-model:visible="formVisible" :title="formMode === 'create' ? '新增销售定价规则' : '编辑销售定价规则'" width="820px" :confirm-loading="saving" @confirm="save">
     <div class="form-stack">
-      <div class="form-row">
-        <div class="form-item"><label class="form-label"><span class="required">*</span>规则名称</label><input v-model="form.name" class="form-control" placeholder="请输入规则名称" /></div>
-        <div class="form-item"><label class="form-label"><span class="required">*</span>规则编码</label><input v-model="form.code" class="form-control" :disabled="formMode === 'edit'" placeholder="例如：SPR-BAR-10G" /></div>
-      </div>
-      <div class="form-row">
-        <div class="form-item"><label class="form-label"><span class="required">*</span>商品分类</label><ProSelect v-model="form.category" class="form-control" :disabled="formMode === 'edit'"><option v-for="item in categories" :key="item.code" :value="item.code">{{ item.name }}</option></ProSelect><p class="form-tip">{{ formMode === 'edit' ? '分类创建后不可修改' : '商品规格只能关联同分类的规则' }}</p></div>
+      <div class="form-section-title">基本信息</div>
+      <div class="form-grid">
+        <div class="form-item"><label class="form-label"><span class="required">*</span>规则名称</label><input v-model="form.name" class="form-control" placeholder="例如：投资金条 10 克个人价" /></div>
+        <div class="form-item"><label class="form-label">规则编码</label><div class="field-row"><input v-model="form.code" class="form-control" disabled /><InfoTip text="系统自动生成，不支持修改；商品规格通过编码关联规则" /></div></div>
+        <div class="form-item"><label class="form-label"><span class="required">*</span>商品分类</label><div class="field-row"><ProSelect v-model="form.category" class="form-control" :disabled="formMode === 'edit'" @update:modelValue="onCategoryChange"><option v-for="item in categories" :key="item.code" :value="item.code" :data-depth="item.depth">{{ item.name }}</option></ProSelect><InfoTip :text="categoryTip" /></div></div>
+        <div class="form-item"><label class="form-label"><span class="required">*</span>克重规格</label><div class="field-row"><ProSelect v-model="form.grams" class="form-control" :disabled="!gramsOptions.length"><option v-for="grams in gramsOptions" :key="grams" :value="grams">{{ grams }} 克</option></ProSelect><InfoTip :text="gramsTip" /></div></div>
         <div class="form-item"><label class="form-label">规则状态</label><RadioGroup v-model="form.status" :options="['启用', '停用']" /></div>
       </div>
-      <div class="form-section-title">个人用户价</div>
-      <div class="form-row">
-        <div class="form-item"><label class="form-label">工费（元/克）</label><input v-model.number="form.craftFee" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">按商品实际克重计入售价</p></div>
+
+      <div class="form-section-title">个人用户定价 <span class="section-hint">{{ individualFormula }}</span></div>
+      <div class="form-grid three">
+        <div class="form-item"><label class="form-label">工费</label><UnitInput v-model="form.craftFee" unit="元/克" :min="0" :step="0.01" /></div>
         <div class="form-item"><label class="form-label">溢价方式</label><ProSelect v-model="form.premiumType" class="form-control"><option value="rate">按比例</option><option value="amount">按金额</option></ProSelect></div>
+        <div class="form-item"><label class="form-label">{{ form.premiumType === 'amount' ? '溢价金额' : '溢价比例' }}</label><UnitInput v-model="form.premiumValue" :unit="form.premiumType === 'amount' ? '元/克' : '%'" :min="0" :step="0.01" /></div>
       </div>
-      <div class="form-item"><label class="form-label">{{ form.premiumType === 'amount' ? '溢价金额（元/克）' : '溢价比例（%）' }}</label><input v-model.number="form.premiumValue" type="number" min="0" step="0.01" class="form-control" /><p class="form-tip">{{ form.premiumType === 'amount' ? '每克固定加价，按商品实际克重计入售价' : '例如 5 表示在基础金价上增加 5%' }}</p></div>
+
       <div class="form-section-title price-title">
-        <span>企业用户价</span>
+        <div class="title-main">
+          <span>企业用户定价</span>
+          <span class="section-hint">{{ form.sameAsIndividual ? '与个人用户配置一致，不单独设置' : '单独设置企业溢价与工费' }}</span>
+        </div>
         <label class="switch-line"><input v-model="form.sameAsIndividual" type="checkbox" />与个人用户同价</label>
       </div>
-      <p v-if="form.sameAsIndividual" class="form-tip-block">企业用户按个人用户价成交；取消勾选后可单独设置企业溢价与工费。</p>
-      <template v-else>
-        <div class="form-row">
-          <div class="form-item"><label class="form-label">企业工费（元/克）</label><input v-model.number="form.enterpriseCraftFee" type="number" min="0" step="0.01" class="form-control" /></div>
-          <div class="form-item"><label class="form-label">企业溢价方式</label><ProSelect v-model="form.enterprisePremiumType" class="form-control"><option value="rate">按比例</option><option value="amount">按金额</option></ProSelect></div>
-        </div>
-        <div class="form-item"><label class="form-label">{{ form.enterprisePremiumType === 'amount' ? '企业溢价金额（元/克）' : '企业溢价比例（%）' }}</label><input v-model.number="form.enterprisePremiumValue" type="number" min="0" step="0.01" class="form-control" /></div>
-      </template>
+      <div class="form-grid three">
+        <div class="form-item"><label class="form-label">企业工费</label><UnitInput v-model="form.enterpriseCraftFee" unit="元/克" :min="0" :step="0.01" :disabled="form.sameAsIndividual" /></div>
+        <div class="form-item"><label class="form-label">企业溢价方式</label><ProSelect v-model="form.enterprisePremiumType" class="form-control" :disabled="form.sameAsIndividual"><option value="rate">按比例</option><option value="amount">按金额</option></ProSelect></div>
+        <div class="form-item"><label class="form-label">{{ form.enterprisePremiumType === 'amount' ? '企业溢价金额' : '企业溢价比例' }}</label><UnitInput v-model="form.enterprisePremiumValue" :unit="form.enterprisePremiumType === 'amount' ? '元/克' : '%'" :min="0" :step="0.01" :disabled="form.sameAsIndividual" /></div>
+      </div>
+
+      <div class="form-section-title">试算预览 <span class="section-hint">按当前金价 ¥{{ money(liveGold.price) }}/克</span></div>
+      <div class="preview-strip">
+        <div><span>个人用户售价</span><strong>{{ preview.individual === null ? '—' : `¥${money(preview.individual)}` }}</strong><small>{{ preview.grams ? `${preview.grams} 克合计` : '需选择克重规格' }}</small></div>
+        <div><span>企业用户售价</span><strong>{{ preview.enterprise === null ? '—' : `¥${money(preview.enterprise)}` }}</strong><small>{{ form.sameAsIndividual ? '与个人同价' : '企业单独配置' }}</small></div>
+        <div><span>成本价</span><strong>{{ preview.cost === null ? '未配置' : `¥${money(preview.cost)}` }}</strong><small>保本价口径</small></div>
+        <div><span>毛利率</span><strong :class="previewMarginTone">{{ preview.margin === null ? '—' : `${(preview.margin * 100).toFixed(2)}%` }}</strong><small>按个人用户售价</small></div>
+      </div>
+
       <div class="form-item"><label class="form-label">规则说明</label><textarea v-model="form.remark" class="form-control" placeholder="说明溢价方式与工费的业务依据"></textarea></div>
       <div v-if="formMode === 'edit'" class="callout">保存后生成新版本，并立即重算关联该规则的所有 SKU。</div>
-      <p v-if="error" class="fs-12 text-red">{{ error }}</p>
     </div>
   </ProModal>
 
@@ -115,7 +148,7 @@
         </div>
         <div class="form-item">
           <label class="form-label">调整数值</label>
-          <input v-model.number="batchForm.value" type="number" step="0.01" class="form-control" />
+          <UnitInput v-model="batchForm.value" :unit="batchValueUnit" :step="0.01" />
           <p class="form-tip">{{ batchValueTip }}</p>
         </div>
       </div>
@@ -139,7 +172,6 @@
         </table>
       </div>
       <p v-if="!batchPreview.length" class="empty-tip">请选择至少一个调整项。</p>
-      <p v-if="batchError" class="fs-12 text-red">{{ batchError }}</p>
     </div>
   </ProModal>
 
@@ -149,37 +181,47 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import PriceCalculator from './PriceCalculator.vue'
 import RadioGroup from '../../../framework/components/RadioGroup.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import InlineNumber from '../../../framework/components/InlineNumber.vue'
+import InfoTip from '../../../framework/components/InfoTip.vue'
+import UnitInput from '../../../framework/components/UnitInput.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
-import { mock, paginateRows, summarizeProduct, roundMoney } from '../mock.js'
+import { mock, summarizeProduct } from '../mock.js'
 import { liveGold, linkedPrice } from '../liveGold.js'
+import { loadCostContext, schemeCost } from '../costModel.js'
+import { categorySelectOptions, orderCategoryTree } from '../categoryTree.js'
 
+const MARGIN_FILTERS = [
+  { label: '存在亏损', value: 'loss' },
+  { label: '毛利率低于 8%', value: 'low' },
+  { label: '毛利正常', value: 'ok' },
+]
 const listRef = ref(null)
 const categories = ref([])
+const costContext = ref(null)
 const fields = computed(() => [
   { key: 'kwName', label: '规则名称', placeholder: '请输入规则名称' },
   { key: 'kwCode', label: '规则编码', placeholder: '请输入规则编码' },
-  { key: 'category', label: '商品分类', type: 'select', options: categories.value.map((item) => ({ label: item.name, value: item.code })) },
+  { key: 'category', label: '商品分类', type: 'select', options: categories.value.map((item) => ({ label: item.name, value: item.code, depth: item.depth })) },
   { key: 'status', label: '规则状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
+  { key: 'margin', label: '毛利情况', type: 'select', options: MARGIN_FILTERS },
 ])
 const columns = [
-  { key: 'info', label: '规则信息', minWidth: 260 },
-  { key: 'category', label: '商品分类', width: 100 },
-  { key: 'individualPrice', label: '个人用户价格', width: 160 },
-  { key: 'enterprisePrice', label: '企业用户价格', width: 180 },
-  { key: 'linkedCount', label: '关联 SKU', width: 110 },
-  { key: 'status', label: '规则状态', width: 80 },
-  { key: 'updatedAt', label: '更新时间', width: 150 },
-  { key: 'createdAt', label: '创建时间', width: 150 },
-  { key: 'effectiveAt', label: '生效时间', width: 150 },
+  { key: 'info', label: '商品分类 / 规则信息', minWidth: 280 },
+  { key: 'individualPrice', label: '个人用户价格', width: 170 },
+  { key: 'enterprisePrice', label: '企业用户价格', width: 170 },
+  { key: 'cost', label: '成本价', width: 116, align: 'right' },
+  { key: 'margin', label: '毛利率', width: 96, align: 'right' },
+  { key: 'linkedCount', label: '关联 SKU', width: 100 },
+  { key: 'status', label: '规则状态', width: 90 },
+  { key: 'time', label: '更新时间 / 生效时间', width: 158 },
   { key: 'actions', label: '操作', width: 190, align: 'right' },
 ]
 function percent(value) { return Number((Number(value || 0) * 100).toFixed(2)) }
@@ -191,33 +233,158 @@ function enterpriseText(row) {
   if (!config) return '同个人价'
   return config.premiumType === 'amount' ? `+¥${money(config.premiumAmount)}/g` : `+${percent(config.premiumRate)}%`
 }
+
+/** 规则按商品分类归组，分类作为父级行、规则作为子级行，与菜单管理一致的树形呈现 */
+function buildTreeRows(rules, categoryList) {
+  const grouped = new Map()
+  rules.forEach((rule) => {
+    const key = String(rule.category || '')
+    if (!grouped.has(key)) grouped.set(key, [])
+    grouped.get(key).push(rule)
+  })
+  const rows = []
+  const pushGroup = (key, name, level, items) => {
+    if (!items.length) return
+    rows.push({ id: `category:${key}`, group: true, name, level, ruleCount: items.length })
+    items.forEach((rule) => rows.push({ ...rule, level: level + 1 }))
+  }
+  categoryList.forEach((category) => {
+    const key = String(category.code)
+    const items = grouped.get(key) || []
+    grouped.delete(key)
+    pushGroup(key, category.name, category.level, items)
+  })
+  // 分类已不存在的规则兜底展示，避免数据从列表中消失
+  grouped.forEach((items, key) => pushGroup(key, '未分类', 1, items))
+  return rows
+}
+
 async function request(params) {
-  const { page = 1, pageSize = 10, kwName = '', kwCode = '', ...filters } = params
-  const [result, variants] = await Promise.all([mock.query('salePremiumRules', { page: 1, pageSize: 10000, ...filters }), mock.query('productVariants', { page: 1, pageSize: 10000 })])
+  // 树形列表按分类整体展示，不分页：只取筛选条件，忽略 page / pageSize
+  const { kwName = '', kwCode = '', category = '', status = '', margin = '' } = params
+  const [result, variants, categoryResult, context] = await Promise.all([
+    mock.query('salePremiumRules', { page: 1, pageSize: 10000, category, status }),
+    mock.query('productVariants', { page: 1, pageSize: 10000 }),
+    mock.query('productCategories', { page: 1, pageSize: 10000 }),
+    loadCostContext(),
+  ])
+  costContext.value = context
   const lower = (value) => String(value ?? '').toLowerCase()
-  const rows = result.list.filter((item) =>
-    (!kwName || lower(item.name).includes(lower(kwName))) &&
-    (!kwCode || lower(item.code).includes(lower(kwCode)))
-  )
-  const paged = paginateRows(rows, page, pageSize)
-  return { ...paged, list: paged.list.map((item) => ({ ...item, linkedCount: variants.list.filter((variant) => variant.ruleId === item.id).length })) }
+  const goldPrice = liveGold.price
+  const rows = result.list
+    .filter((item) =>
+      (!kwName || lower(item.name).includes(lower(kwName))) &&
+      (!kwCode || lower(item.code).includes(lower(kwCode)))
+    )
+    .map((item) => {
+      const linkedCount = variants.list.filter((variant) => variant.ruleId === item.id).length
+      return withCost({ ...item, linkedCount }, goldPrice)
+    })
+    .filter((item) => marginMatches(item, margin))
+  const treeRows = buildTreeRows(rows, orderCategoryTree(categoryResult.list).map((item) => ({ ...item, level: item.depth + 1 })))
+  return { list: treeRows, total: treeRows.length }
+}
+
+/** 补充该规则克重规格的成本价与毛利率，用于列表展示与筛选 */
+function withCost(rule, goldPrice = liveGold.price) {
+  const grams = Number(rule.grams) > 0 ? Number(rule.grams) : parseRuleGrams(rule.name)
+  const cost = schemeCost(costContext.value, rule.category, grams, goldPrice)
+  const price = linkedPrice(rule, grams, goldPrice, 'individual')
+  const margin = price && cost ? (price - cost.breakeven) / price : null
+  return { ...rule, grams, costPrice: cost ? cost.breakeven : null, costUnit: cost ? cost.breakevenUnit : null, price, margin }
+}
+
+function parseRuleGrams(name) {
+  const match = String(name || '').match(/(\d+(?:\.\d+)?)\s*克/)
+  return match ? Number(match[1]) : 0
+}
+
+function marginMatches(rule, filter) {
+  if (!filter) return true
+  if (rule.margin === null) return false
+  if (filter === 'loss') return rule.margin < 0
+  if (filter === 'low') return rule.margin >= 0 && rule.margin < 0.08
+  return rule.margin >= 0.08
+}
+
+function marginText(value) {
+  return `${(Number(value) * 100).toFixed(2)}%`
+}
+function marginClass(value) {
+  if (Number(value) < 0) return 'is-loss'
+  return Number(value) < 0.08 ? 'is-thin' : 'is-healthy'
 }
 
 async function loadData() {
-  const categoryResult = await mock.query('productCategories', { page: 1, pageSize: 100, sorter: { field: 'sort', order: 'asc' } })
-  categories.value = categoryResult.list
+  const categoryResult = await mock.query('productCategories', { page: 1, pageSize: 100 })
+  categories.value = categorySelectOptions(categoryResult.list)
 }
 
 const formVisible = ref(false)
 const formMode = ref('create')
 const saving = ref(false)
-const error = ref('')
 const form = reactive({
-  id: null, name: '', code: '', category: '',
+  id: null, name: '', code: '', category: '', grams: '',
   premiumType: 'rate', premiumValue: 5, craftFee: 0,
   sameAsIndividual: true, enterprisePremiumType: 'rate', enterprisePremiumValue: 0, enterpriseCraftFee: 0,
   status: '启用', remark: '',
 })
+
+/** 当前分类下已配置成本方案的克重规格，作为成本对标的可选项 */
+const gramsOptions = computed(() => {
+  const list = (costContext.value?.schemes || [])
+    .filter((item) => item.category === form.category && item.status !== '停用')
+    .map((item) => Number(item.grams))
+  return [...new Set(list)].sort((a, b) => a - b)
+})
+
+/** 弹层内的成本试算：保本价来自该分类 + 克重规格的成本方案 */
+const formCost = computed(() => schemeCost(costContext.value, form.category, form.grams, liveGold.price))
+
+const categoryTip = computed(() => (formMode.value === 'edit' ? '分类创建后不可修改' : '商品规格只能关联同分类的规则'))
+const gramsTip = computed(() => (gramsOptions.value.length
+  ? '选择后自动匹配该规格的成本方案，用于试算成本与毛利'
+  : '该分类还没有成本方案，请先到「成本管理」新增'))
+
+/** 勾选与个人用户同价时，企业字段同步为个人值并禁用，避免显示与实际不一致的旧值 */
+function syncEnterpriseWithIndividual() {
+  form.enterpriseCraftFee = form.craftFee
+  form.enterprisePremiumType = form.premiumType
+  form.enterprisePremiumValue = form.premiumValue
+}
+watch(() => form.sameAsIndividual, (same) => { if (same) syncEnterpriseWithIndividual() })
+
+/** 按当前表单组装成规则对象，交给售价计算复用列表同一套逻辑 */
+const formRule = computed(() => ({
+  premiumType: form.premiumType,
+  premiumRate: form.premiumType === 'rate' ? Number(form.premiumValue || 0) / 100 : 0,
+  premiumAmount: form.premiumType === 'amount' ? Number(form.premiumValue || 0) : 0,
+  craftFee: Number(form.craftFee || 0),
+  enterprisePrice: form.sameAsIndividual ? null : {
+    premiumType: form.enterprisePremiumType,
+    premiumRate: form.enterprisePremiumType === 'rate' ? Number(form.enterprisePremiumValue || 0) / 100 : 0,
+    premiumAmount: form.enterprisePremiumType === 'amount' ? Number(form.enterprisePremiumValue || 0) : 0,
+    craftFee: Number(form.enterpriseCraftFee || 0),
+  },
+}))
+
+const preview = computed(() => {
+  const grams = Number(form.grams || 0)
+  const cost = formCost.value ? formCost.value.breakeven : null
+  const individual = grams > 0 ? linkedPrice(formRule.value, grams, liveGold.price, 'individual') : null
+  const enterprise = grams > 0 ? linkedPrice(formRule.value, grams, liveGold.price, 'enterprise') : null
+  const margin = individual && cost ? (individual - cost) / individual : null
+  return { grams, cost, individual, enterprise, margin }
+})
+const previewMarginTone = computed(() => {
+  if (preview.value.margin === null) return ''
+  if (preview.value.margin < 0) return 'is-loss'
+  return preview.value.margin < 0.08 ? 'is-thin' : 'is-healthy'
+})
+const individualFormula = computed(() => (form.premiumType === 'amount'
+  ? '个人用户售价 =（基础金价 + 溢价金额 + 工费）× 克重'
+  : '个人用户售价 =（基础金价 ×（1 + 溢价比例）+ 工费）× 克重'))
+
 function resetForm(row = null) {
   const premiumType = row?.premiumType === 'amount' ? 'amount' : 'rate'
   const premiumValue = row ? (premiumType === 'amount' ? Number(row.premiumAmount || 0) : percent(row.premiumRate)) : 5
@@ -229,6 +396,7 @@ function resetForm(row = null) {
     name: row?.name || '',
     code: row?.code || `SPR-${String(Date.now()).slice(-6)}`,
     category: row?.category || categories.value[0]?.code || '',
+    grams: row && Number(row.grams) > 0 ? Number(row.grams) : (row ? (parseRuleGrams(row.name) || '') : ''),
     premiumType,
     premiumValue,
     craftFee,
@@ -241,20 +409,30 @@ function resetForm(row = null) {
     status: row?.status || '启用',
     remark: row?.remark || '',
   })
-  error.value = ''
+  if (form.sameAsIndividual) syncEnterpriseWithIndividual()
 }
-function openCreate() { formMode.value = 'create'; resetForm(); formVisible.value = true }
-function openEdit(row) { formMode.value = 'edit'; resetForm(row); formVisible.value = true }
+async function openCostContext() {
+  costContext.value = await loadCostContext()
+}
+function onCategoryChange() {
+  if (!gramsOptions.value.includes(Number(form.grams))) form.grams = ''
+}
+function openCreate() { formMode.value = 'create'; resetForm(); openCostContext(); formVisible.value = true }
+function openEdit(row) { formMode.value = 'edit'; resetForm(row); openCostContext(); formVisible.value = true }
 function nextVersion(version) { const match = String(version || 'V1.0').match(/V(\d+)\.(\d+)/); return match ? `V${match[1]}.${Number(match[2]) + 1}` : 'V1.1' }
 
 async function recalculateLinked(rule, now) {
-  const variants = await mock.query('productVariants', { ruleId: rule.id, page: 1, pageSize: 10000 })
+  const [variants, context] = await Promise.all([
+    mock.query('productVariants', { ruleId: rule.id, page: 1, pageSize: 10000 }),
+    loadCostContext(),
+  ])
+  const priceFor = (grams) => linkedPrice(rule, grams, liveGold.price, 'individual')
   const productIds = [...new Set(variants.list.map((item) => item.productId))]
   for (const productId of productIds) {
     const product = await mock.get('products', productId)
     if (!product) continue
     const changed = product.variants.filter((item) => item.ruleId === rule.id)
-    const variantsNext = product.variants.map((item) => item.ruleId === rule.id ? { ...item, price: linkedPrice(rule, item.grams, liveGold.price) } : item)
+    const variantsNext = product.variants.map((item) => item.ruleId === rule.id ? { ...item, price: priceFor(item.grams) } : item)
     const priceChanged = changed.filter((item) => item.price !== variantsNext.find((next) => next.id === item.id)?.price)
     await mock.update('products', product.id, summarizeProduct({ ...product, updatedAt: now }, variantsNext))
     await Promise.all(variantsNext.filter((item) => item.ruleId === rule.id).map((item) => mock.update('productVariants', item.id, { price: item.price, updatedAt: now })))
@@ -268,10 +446,10 @@ async function recalculateLinked(rule, now) {
 }
 
 async function save() {
-  error.value = ''
-  if (!form.name.trim() || !form.code.trim() || !form.category) { error.value = '请完整填写规则名称、编码和商品分类'; return }
-  if (!(form.premiumValue >= 0) || !(form.craftFee >= 0)) { error.value = '溢价与工费不能小于 0'; return }
-  if (!form.sameAsIndividual && (!(form.enterprisePremiumValue >= 0) || !(form.enterpriseCraftFee >= 0))) { error.value = '企业溢价与企业工费不能小于 0'; return }
+  if (!form.name.trim() || !form.category) { showToast('请完整填写规则名称和商品分类'); return }
+  if (!(Number(form.grams) > 0)) { showToast('请选择克重规格'); return }
+  if (!(form.premiumValue >= 0) || !(form.craftFee >= 0)) { showToast('溢价与工费不能小于 0'); return }
+  if (!form.sameAsIndividual && (!(form.enterprisePremiumValue >= 0) || !(form.enterpriseCraftFee >= 0))) { showToast('企业溢价与企业工费不能小于 0'); return }
   saving.value = true
   try {
     const now = new Date().toISOString()
@@ -282,7 +460,7 @@ async function save() {
       premiumAmount: form.enterprisePremiumType === 'amount' ? Number(form.enterprisePremiumValue) : 0,
       craftFee: Number(form.enterpriseCraftFee),
     }
-    const payload = { id: form.code, name: form.name.trim(), code: form.code.trim(), category: form.category, premiumType: form.premiumType, premiumRate: form.premiumType === 'rate' ? Number(form.premiumValue) / 100 : 0, premiumAmount: form.premiumType === 'amount' ? Number(form.premiumValue) : 0, craftFee: Number(form.craftFee), enterprisePrice, status: form.status, version: old ? nextVersion(old.version) : 'V1.0', effectiveAt: now, updatedAt: now, operator: '系统管理员', remark: form.remark.trim() }
+    const payload = { id: form.code, name: form.name.trim(), code: form.code.trim(), category: form.category, grams: Number(form.grams) || 0, premiumType: form.premiumType, premiumRate: form.premiumType === 'rate' ? Number(form.premiumValue) / 100 : 0, premiumAmount: form.premiumType === 'amount' ? Number(form.premiumValue) : 0, craftFee: Number(form.craftFee), enterprisePrice, status: form.status, version: old ? nextVersion(old.version) : 'V1.0', effectiveAt: now, updatedAt: now, operator: '系统管理员', remark: form.remark.trim() }
     if (old) {
       await mock.create('salePremiumRuleVersions', { ...old, id: `${old.id}-${old.version}-${Date.now()}`, ruleId: old.id, changeReason: '规则修改后归档', createdAt: now })
       await mock.update('salePremiumRules', form.id, payload)
@@ -422,13 +600,20 @@ const batchVisible = ref(false)
 const batchSaving = ref(false)
 const batchTargets = ref([])
 const batchClear = ref(null)
-const batchError = ref('')
 const batchForm = reactive({ fields: ['personalPremium', 'personalCraft'], mode: 'rate', value: 0, remark: '' })
 const batchValueTip = computed(() => batchForm.mode === 'rate'
   ? '正数上调、负数下调，以当前值为基数'
   : batchForm.mode === 'amount'
-    ? '正数加价、负数减价，单位元/克'
+    ? '正数加价、负数减价'
     : '以输入值统一覆盖所选调整项')
+
+/** 调整数值控件的单位后缀：按比例用 %，固定金额与统一设置按所选调整项的计价方式 */
+const batchValueUnit = computed(() => {
+  if (batchForm.mode === 'rate') return '%'
+  if (batchForm.mode === 'amount') return '元/克'
+  const metas = batchTargets.value.flatMap((row) => batchForm.fields.map((key) => fieldMeta(row, key))).filter(Boolean)
+  return metas.some((meta) => meta.money) ? '元/克' : '%'
+})
 
 function openBatch(rows, clear) {
   if (!rows.length) return
@@ -490,10 +675,9 @@ const batchPreview = computed(() => {
 const batchInvalidCount = computed(() => batchPreview.value.filter((item) => item.error).length)
 
 async function submitBatch() {
-  batchError.value = ''
-  if (!batchForm.fields.length) { batchError.value = '请选择至少一个调整项'; return }
-  if (!batchForm.remark.trim()) { batchError.value = '请填写变更说明'; return }
-  if (batchInvalidCount.value) { batchError.value = '存在不可调整的参数，请调整方式或调整项'; return }
+  if (!batchForm.fields.length) { showToast('请选择至少一个调整项'); return }
+  if (!batchForm.remark.trim()) { showToast('请填写变更说明'); return }
+  if (batchInvalidCount.value) { showToast('存在不可调整的参数，请调整方式或调整项'); return }
   batchSaving.value = true
   const now = new Date().toISOString()
   let done = 0
@@ -539,7 +723,7 @@ async function submitBatch() {
     await listRef.value?.refresh()
     showToast(`已完成 ${done} 条规则的批量调价`)
   } catch (error) {
-    batchError.value = error.message || '批量调价失败，请重试'
+    showToast(error.message || '批量调价失败，请重试')
   } finally {
     batchSaving.value = false
   }
@@ -549,8 +733,11 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.rate-text { color: var(--color-danger); }
-.rule-info { display: flex; flex-direction: column; gap: 2px; }
+.rule-group { display: flex; align-items: center; gap: var(--space-sm); }
+.rule-group strong { font-weight: 600; }
+.tree-branch { flex: none; width: 12px; height: 1px; margin-right: 6px; background: var(--border-color); }
+.rule-info { display: flex; align-items: center; }
+.rule-text { display: flex; flex-direction: column; gap: 2px; }
 .rule-info strong { font-weight: 500; }
 .rule-remark { color: var(--text-secondary); font-size: var(--fs-12); }
 .rule-code { color: var(--text-muted); font-family: var(--font-mono); font-size: var(--fs-12); }
@@ -563,6 +750,10 @@ onMounted(loadData)
 .price-title { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
 .price-title .switch-line { display: inline-flex; align-items: center; gap: var(--space-sm); color: var(--text-secondary); font-size: var(--fs-13); font-weight: 400; cursor: pointer; }
 .price-title .switch-line input { accent-color: var(--color-primary); }
+.title-main { display: flex; align-items: baseline; gap: var(--space-sm); min-width: 0; }
+.title-main .section-hint { white-space: normal; }
+.field-row { display: flex; align-items: center; gap: 6px; }
+.field-row > :first-child { flex: 1; min-width: 0; }
 .form-tip-block { color: var(--text-muted); font-size: var(--fs-12); }
 .status-switch {
   display: inline-flex;
@@ -609,4 +800,23 @@ onMounted(loadData)
 .batch-table { max-height: 260px; overflow: auto; }
 .batch-table table { width: 100%; }
 .empty-tip { color: var(--text-muted); font-size: var(--fs-13); }
+.time-stack { display: flex; flex-direction: column; gap: 2px; color: var(--text-secondary); font-size: var(--fs-12); }
+.is-loss { color: var(--color-danger); font-weight: 600; }
+.is-thin { color: var(--color-warning); font-weight: 600; }
+.is-healthy { color: var(--color-success); font-weight: 600; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
+.form-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.section-hint { margin-left: var(--space-sm); color: var(--text-muted); font-size: var(--fs-12); font-weight: 400; }
+.preview-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); }
+.preview-strip > div { display: flex; flex-direction: column; gap: 2px; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); background: var(--bg-muted); }
+.preview-strip span { color: var(--text-secondary); font-size: var(--fs-12); }
+.preview-strip strong { font-size: var(--fs-16); font-variant-numeric: tabular-nums; }
+.preview-strip small { color: var(--text-muted); font-size: var(--fs-12); }
+.preview-strip .is-loss { color: var(--color-danger); }
+.preview-strip .is-thin { color: var(--color-warning); }
+.preview-strip .is-healthy { color: var(--color-success); }
+@media (max-width: 900px) {
+  .form-grid, .form-grid.three { grid-template-columns: 1fr; }
+  .preview-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 </style>

@@ -94,18 +94,18 @@
         </div>
         <div class="form-row">
           <div class="form-item">
-            <label class="form-label"><span class="required">*</span>单笔额度（元）</label>
-            <input v-model="editForm.singleLimit" type="number" min="0.01" step="0.01" class="form-control" :disabled="saving" />
+            <label class="form-label"><span class="required">*</span>单笔额度</label>
+            <UnitInput v-model="editForm.singleLimit" unit="元" :min="0.01" :step="0.01" :disabled="saving" />
           </div>
           <div class="form-item">
-            <label class="form-label"><span class="required">*</span>单日累计额度（元）</label>
-            <input v-model="editForm.dailyLimit" type="number" min="0.01" step="0.01" class="form-control" :disabled="saving" />
+            <label class="form-label"><span class="required">*</span>单日累计额度</label>
+            <UnitInput v-model="editForm.dailyLimit" unit="元" :min="0.01" :step="0.01" :disabled="saving" />
           </div>
         </div>
         <div class="form-row">
           <div class="form-item">
-            <label class="form-label"><span class="required">*</span>近 30 天累计额度（元）</label>
-            <input v-model="editForm.monthlyLimit" type="number" min="0.01" step="0.01" class="form-control" :disabled="saving" />
+            <label class="form-label"><span class="required">*</span>近 30 天累计额度</label>
+            <UnitInput v-model="editForm.monthlyLimit" unit="元" :min="0.01" :step="0.01" :disabled="saving" />
           </div>
           <div class="form-item">
             <label class="form-label">等级状态</label>
@@ -130,6 +130,7 @@
 import { computed, reactive, ref } from 'vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import RadioGroup from '../../../framework/components/RadioGroup.vue'
+import UnitInput from '../../../framework/components/UnitInput.vue'
 import { formatMoney } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { addTradeLog, mock } from '../mock.js'

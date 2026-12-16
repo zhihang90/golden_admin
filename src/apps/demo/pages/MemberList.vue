@@ -638,8 +638,7 @@ onActivated(() => {
 
 <style scoped>
 .order-link { padding-left: 0; font-family: var(--font-mono); font-size: var(--fs-12); }
-.status-cell, .detail-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs); }
-.readonly-text { color: var(--text-muted); font-size: var(--fs-12); white-space: nowrap; }
+.status-cell { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs); }
 .amount { font-variant-numeric: tabular-nums; }
 .mono { font-family: var(--font-mono); }
 .detail-stack { display: flex; flex-direction: column; gap: var(--space-lg); height: 100%; min-height: 0; overflow: hidden; }
@@ -686,24 +685,13 @@ onActivated(() => {
 .order-row:last-child { border-bottom: none; }
 .order-row > span:last-child { color: var(--text-muted); font-size: var(--fs-12); }
 .empty-line { padding: var(--space-xl); border-radius: var(--radius-md); background: var(--bg-muted); color: var(--text-muted); font-size: var(--fs-13); text-align: center; }
-.member-logs .log-item { grid-template-columns: 140px 110px 90px minmax(0, 1fr); align-items: start; }
-.log-detail > span { color: var(--text-secondary); }
-.log-detail p { margin-top: var(--space-xs); color: var(--text-muted); font-size: var(--fs-12); line-height: 1.6; }
 .error-card { flex-direction: column; }
-.action-target { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-lg); border-radius: var(--radius-md); background: var(--bg-muted); }
-.action-target > div { display: flex; flex-direction: column; gap: var(--space-xs); }
-.action-target strong { font-family: var(--font-mono); }
-.action-target span { color: var(--text-muted); font-size: var(--fs-12); }
-.notice-box { padding: var(--space-md) var(--space-lg); border-radius: var(--radius-md); background: var(--color-info-soft); color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.7; }
-.notice-box.danger { background: var(--color-danger-soft); color: var(--color-danger); }
-.action-reason { min-height: 96px; resize: vertical; }
 @media (max-width: 768px) {
   .detail-hero, .detail-heading { flex-direction: column; }
   .holding-sub { grid-template-columns: 1fr; }
   .order-row { grid-template-columns: minmax(150px, 1fr) auto; }
   .order-row > strong, .order-row > span:last-child { grid-column: 1 / -1; }
   .desc-wide { grid-column: auto; }
-  .member-logs .log-item { grid-template-columns: 130px minmax(0, 1fr); }
 }
 .tag-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .tag-pick { display: flex; flex-wrap: wrap; gap: 8px var(--space-lg); }

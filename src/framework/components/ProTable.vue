@@ -82,7 +82,7 @@
                 :class="{ 'is-selected': isSelected(row), 'is-expanded': isExpanded(row), 'row-alt': index % 2 === 0 }"
               >
                 <td v-if="selectable" class="col-check">
-                  <input type="checkbox" :checked="isSelected(row)" @change="toggleRow(row)" />
+                  <input v-if="isRowSelectable(row)" type="checkbox" :checked="isSelected(row)" @change="toggleRow(row)" />
                 </td>
                 <td v-if="expandable" class="col-expand">
                   <button
@@ -167,6 +167,7 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
   rowKey: { type: String, default: 'id' },
   selectable: { type: Boolean, default: false },
+  rowSelectable: { type: Function, default: null },
   expandable: { type: Boolean, default: false },
   page: { type: Number, default: 1 },
   pageSize: { type: Number, default: 10 },
@@ -211,8 +212,12 @@ const tableMinWidth = computed(() => {
 const selectedRows = computed(() =>
   props.data.filter((row) => selectedKeys.value.includes(row[props.rowKey]))
 )
+// rowSelectable 用于树形列表：分类等分组行不参与勾选
+const selectableRows = computed(() =>
+  props.rowSelectable ? props.data.filter((row) => props.rowSelectable(row)) : props.data
+)
 const allSelected = computed(() =>
-  props.data.length > 0 && props.data.every((row) => selectedKeys.value.includes(row[props.rowKey]))
+  selectableRows.value.length > 0 && selectableRows.value.every((row) => selectedKeys.value.includes(row[props.rowKey]))
 )
 const someSelected = computed(() => selectedRows.value.length > 0 && !allSelected.value)
 
@@ -295,6 +300,10 @@ function isSelected(row) {
   return selectedKeys.value.includes(row[props.rowKey])
 }
 
+function isRowSelectable(row) {
+  return props.rowSelectable ? Boolean(props.rowSelectable(row)) : true
+}
+
 function emitSelection() {
   emit('selection-change', selectedRows.value)
 }
@@ -313,7 +322,7 @@ function toggleAll() {
   if (allSelected.value) {
     selectedKeys.value = []
   } else {
-    selectedKeys.value = props.data.map((row) => row[props.rowKey])
+    selectedKeys.value = selectableRows.value.map((row) => row[props.rowKey])
   }
   emitSelection()
 }

@@ -390,8 +390,8 @@ onActivated(() => {
 .detail-section h3 { margin: 0 0 var(--space-md); font-size: var(--fs-14); }
 .desc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md) var(--space-lg); }
 .desc-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.desc-label { color: var(--text-muted); font-size: var(--fs-12); }
-.desc-value { font-size: var(--fs-13); word-break: break-all; }
+.desc-label { flex: 0 0 auto; color: var(--text-muted); font-size: var(--fs-12); }
+.desc-value { flex: 0 0 auto; font-size: var(--fs-13); word-break: break-all; }
 .notice-box { padding: var(--space-md) var(--space-lg); border-radius: var(--radius-md); background: var(--color-info-soft); color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.6; }
 .notice-box.danger { background: var(--color-danger-soft); color: var(--color-danger); }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }

@@ -57,7 +57,9 @@ export const demoNav = {
         {
           label: '金价管理',
           items: [
-            { page: 'price-rule-list', label: '定价管理', icon: 'percent', permission: 'product:view' },
+            { page: 'sge-quote', label: '上金所报价', icon: 'activity', permission: 'market:view' },
+            { page: 'cost-scheme-list', label: '成本管理', icon: 'calculator', permission: 'product:view' },
+            { page: 'price-rule-list', label: '销售定价', icon: 'percent', permission: 'product:view' },
             { page: 'price-change-log', label: '调价记录', icon: 'scroll-text', permission: 'product:view' },
           ],
         },
@@ -71,7 +73,6 @@ export const demoNav = {
           items: [
             { page: 'sale-order-list', label: '个人订单', icon: 'shopping-cart', permission: 'trade:view' },
             { page: 'enterprise-order-list', label: '企业订单', icon: 'building', permission: 'enterprise:view' },
-            { page: 'sale-aftersale', label: '售后订单', icon: 'package-check', permission: 'trade:view' },
             { page: 'support-ticket-list', label: '客服工单', icon: 'message-square', permission: 'service:view' },
           ],
         },
@@ -97,13 +98,13 @@ export const demoNav = {
           label: '会员',
           items: [
             { page: 'member-list', label: '客户列表', icon: 'users', permission: 'member:view' },
+            { page: 'customer-gold-profit', label: '客户购金收益', icon: 'trending-up', permission: 'member:view' },
             { page: 'customer-level', label: '客户等级', icon: 'trophy', permission: 'member:view' },
           ],
         },
         {
           label: '金价提醒',
           items: [
-            { page: 'price-alert-overview', label: '提醒概览', icon: 'bell', permission: 'market:view' },
             { page: 'price-alert-rule', label: '提醒规则', icon: 'bell-ring', permission: 'market:view' },
             { page: 'price-alert-subscription', label: '用户订阅', icon: 'users', permission: 'market:view' },
           ],
@@ -111,7 +112,7 @@ export const demoNav = {
         {
           label: '营销工具',
           items: [
-            { page: 'marketing-coupon', label: '优惠券发放', icon: 'tags', permission: 'marketing:view' },
+            { page: 'marketing-coupon', label: '优惠券', icon: 'tags', permission: 'marketing:view' },
             { page: 'marketing-points', label: '会员积分', icon: 'trending-up', permission: 'marketing:view' },
             { page: 'marketing-campaign', label: '营销活动', icon: 'megaphone', permission: 'marketing:view' },
           ],
@@ -142,7 +143,6 @@ export const demoNav = {
           label: '平台资金',
           items: [
             { page: 'platform-wallet-account', label: '平台钱包账户', icon: 'wallet', permission: 'finance:view' },
-            { page: 'platform-fund-flow', label: '平台资金流水', icon: 'receipt', permission: 'finance:view' },
           ],
         },
         {
@@ -153,11 +153,18 @@ export const demoNav = {
           ],
         },
         {
+          label: '订单支付',
+          items: [
+            { page: 'platform-flow-list', label: '平台交易流水', icon: 'receipt', permission: 'finance:view' },
+            { page: 'channel-flow-list', label: '渠道对账单', icon: 'file-text', permission: 'finance:view' },
+          ],
+        },
+        {
           label: '对账管理',
           items: [
             { page: 'reconcile-pending', label: '待对账', icon: 'wallet', permission: 'finance:view' },
             { page: 'reconcile-diff', label: '差异处理', icon: 'alert-triangle', permission: 'finance:view' },
-            { page: 'reconcile-settled', label: '结算记录', icon: 'receipt', permission: 'finance:view' },
+            { page: 'reconcile-settled', label: '对账记录', icon: 'receipt', permission: 'finance:view' },
           ],
         },
         {

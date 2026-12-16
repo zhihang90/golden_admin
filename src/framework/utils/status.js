@@ -33,6 +33,9 @@ const STATUS_TYPE = {
   售后中: 'warning',
   已取消: 'gray',
   支付成功: 'success',
+  退款成功: 'success',
+  支付处理中: 'warning',
+  退款处理中: 'warning',
   支付失败: 'danger',
   支付中: 'warning',
   待审核: 'warning',
@@ -83,8 +86,8 @@ const STATUS_TYPE = {
   允许下单: 'success',
   拦截下单: 'danger',
   待对账: 'warning',
+  已核对: 'success',
   有差异: 'danger',
-  已结算: 'success',
   已退款: 'success',
   打款中: 'info',
   已打款: 'success',
@@ -110,7 +113,6 @@ const STATUS_TYPE = {
   高: 'danger',
   中: 'warning',
   低: 'gray',
-  成功: 'success',
 }
 
 export function statusType(status) {

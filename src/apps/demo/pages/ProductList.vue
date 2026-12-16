@@ -122,7 +122,7 @@
           <label class="form-label"><span class="required">*</span>商品分类</label>
           <ProSelect v-model="form.category" class="form-control" @change="onCategoryChange">
             <option value="">请选择分类</option>
-            <option v-for="item in categoryOptions" :key="item.id" :value="item.code">{{ item.name }}</option>
+            <option v-for="item in categoryOptions" :key="item.code" :value="item.code" :data-depth="item.depth">{{ item.name }}</option>
           </ProSelect>
         </div>
         <div class="form-item">
@@ -319,6 +319,7 @@ import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, summarizeProduct, PRODUCT_CATEGORY_NAMES, PRODUCT_AUDIENCE_NAMES } from '../mock.js'
 import { linkedPrice, liveGold } from '../liveGold.js'
+import { categoryScope, categorySelectOptions } from '../categoryTree.js'
 
 const RichTextEditor = defineAsyncComponent(() => import('../../../framework/components/RichTextEditor.vue'))
 
@@ -332,6 +333,7 @@ const activeDetailTab = computed(() => detailTabs.find((item) => item.key === de
 
 const listRef = ref(null)
 const categoryOptions = ref([])
+const categoryList = ref([])
 const ruleOptions = ref([])
 const weightOptions = ref([])
 const selectedRows = ref([])
@@ -347,7 +349,7 @@ const summaryItems = computed(() => [
 const fields = computed(() => [
   { key: 'kwName', label: '商品名称', placeholder: '请输入商品名称' },
   { key: 'kwProductNo', label: '商品编号', placeholder: '请输入商品编号' },
-  { key: 'category', label: '商品分类', type: 'select', options: categoryOptions.value.map((item) => ({ label: item.name, value: item.code })) },
+  { key: 'category', label: '商品分类', type: 'select', options: categoryOptions.value.map((item) => ({ label: item.name, value: item.code, depth: item.depth })) },
   { key: 'audience', label: '销售对象', type: 'select', options: [{ label: '个人与企业', value: 'all' }, { label: '仅个人', value: 'individual' }, { label: '仅企业', value: 'enterprise' }] },
   { key: 'status', label: '上下架', type: 'select', options: [{ label: '上架', value: '上架' }, { label: '下架', value: '下架' }] },
   { key: 'stockStatus', label: '库存状态', type: 'select', options: ['有库存', '低库存', '售罄'].map((value) => ({ label: value, value })) },
@@ -368,10 +370,13 @@ const columns = [
 ]
 
 async function request(params) {
-  const { page = 1, pageSize = 10, minPrice, maxPrice, kwName = '', kwProductNo = '', ...rest } = params
+  const { page = 1, pageSize = 10, minPrice, maxPrice, kwName = '', kwProductNo = '', category = '', ...rest } = params
   const result = await mock.query('products', { ...rest, page: 1, pageSize: 1000 })
   const lower = (value) => String(value ?? '').toLowerCase()
+  // 选中一级分类时连同二级分类下的商品一起命中，选中二级分类时只命中该分类
+  const scope = category ? categoryScope(categoryList.value, category) : null
   const filtered = result.list.filter((item) => {
+    if (scope && !scope.has(String(item.category)) && !scope.has(String(item.subCategory))) return false
     if (kwName && !lower(item.name).includes(lower(kwName))) return false
     if (kwProductNo && !lower(item.id).includes(lower(kwProductNo))) return false
     const price = displayPrice(item)
@@ -439,7 +444,8 @@ const audienceTip = computed(() => {
 
 async function loadOptions() {
   const result = await mock.query('productCategories', { page: 1, pageSize: 100, sorter: { field: 'sort', order: 'asc' } })
-  categoryOptions.value = result.list.filter((item) => item.status === '启用')
+  categoryList.value = result.list
+  categoryOptions.value = categorySelectOptions(result.list.filter((item) => item.status === '启用'))
 }
 
 /** 可售克重取自数据字典「可售克重」（dict.weight），停用的字典项不参与选择 */

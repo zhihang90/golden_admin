@@ -549,8 +549,6 @@ onActivated(() => {
 
 <style scoped>
 .employee-role-page { padding-bottom: var(--space-xl); }
-.page-header h1 { margin: 0; color: var(--text-main); font-size: 22px; font-weight: 600; }
-.header-rule { height: 1px; margin-top: var(--space-lg); background: var(--border-light); }
 .employee-tip {
   display: flex;
   align-items: center;

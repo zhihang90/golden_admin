@@ -69,7 +69,7 @@ function inDateRange(value, range) {
 function channelClass(channel) {
   if (channel === '微信支付') return 'wechat'
   if (channel === '支付宝') return 'alipay'
-  if (channel === '电子钱包') return 'wallet'
+  if (channel === '钱包支付') return 'wallet'
   if (channel === '云闪付') return 'unionpay'
   return 'bank'
 }

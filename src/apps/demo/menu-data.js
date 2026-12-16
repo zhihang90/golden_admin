@@ -8,7 +8,7 @@ import { demoNav } from './nav.js'
  * 之后导航以菜单的启用 / 停用状态为准，停用的目录连同子项整体不展示。
  */
 
-const STORAGE_KEY = 'anshenghua-gold-admin:menus:v45'
+const STORAGE_KEY = 'anshenghua-gold-admin:menus:v55'
 
 /** 本期停用的页面菜单：无 */
 const DISABLED_PAGES = []
@@ -24,10 +24,6 @@ const MENU_BUTTONS = {
     { name: '编辑分类', permission: 'product:edit' },
   ],
   'sale-order-list': [],
-  'sale-aftersale': [
-    { name: '受理售后', permission: 'trade:audit' },
-    { name: '完成退款', permission: 'trade:audit' },
-  ],
   'delivery-pending': [{ name: '确认发货', permission: 'logistics:ship' }],
   'abnormal-order-list': [{ name: '处理异常单', permission: 'trade:edit' }],
   'enterprise-order-list': [{ name: '查看详情', permission: 'enterprise:view' }],
@@ -56,13 +52,17 @@ const MENU_BUTTONS = {
     { name: '补登记失败', permission: 'wallet:audit' },
   ],
   'fund-flow-list': [{ name: '导出流水', permission: 'wallet:export' }],
-  'platform-fund-flow': [{ name: '导出流水', permission: 'wallet:export' }],
+  'platform-wallet-account': [{ name: '导出流水', permission: 'wallet:export' }],
   'price-alert-subscription': [
     { name: '强制取消订阅', permission: 'market:edit' },
   ],
   'price-alert-delivery': [
     { name: '重发失败', permission: 'market:edit' },
     { name: '导出记录', permission: 'market:view' },
+  ],
+  'sge-quote': [
+    { name: '上金所下单', permission: 'market:edit' },
+    { name: '撤销委托', permission: 'market:edit' },
   ],
   'menu-list': [
     { name: '新增菜单', permission: 'menu:create' },

@@ -26,7 +26,6 @@
       <template #toolbar>
         <div class="summary-line">
           <span>待处理 <strong class="text-orange">{{ summary.pending }}</strong> 笔</span>
-          <span>高风险待处理 <strong class="text-red">{{ summary.highPending }}</strong> 笔</span>
           <span>已拦截 <strong>{{ summary.blocked }}</strong> 笔</span>
           <span>已冻结 <strong>{{ summary.frozen }}</strong> 笔</span>
         </div>
@@ -38,12 +37,6 @@
         <div class="id-cell"><strong>{{ row.memberName }}</strong><span>{{ row.phone }}</span></div>
       </template>
       <template #cell-amount="{ value }"><strong class="amount">¥{{ money(value) }}</strong></template>
-      <template #cell-riskScore="{ row }">
-        <div class="score-cell">
-          <span class="score" :class="row.riskLevel === '高' ? 'high' : row.riskLevel === '中' ? 'mid' : 'low'">{{ row.riskScore }}</span>
-          <StatusTag :status="row.riskLevel" />
-        </div>
-      </template>
       <template #cell-hitRules="{ row }">
         <div class="rules-cell"><span>{{ row.hitRule }}</span></div>
       </template>
@@ -74,7 +67,6 @@
             <div class="desc-item"><span class="desc-label">订单金额</span><span class="desc-value amount">¥{{ money(detail.amount) }}</span></div>
             <div class="desc-item"><span class="desc-label">会员</span><span class="desc-value">{{ detail.memberName }}（{{ detail.memberId }}）</span></div>
             <div class="desc-item"><span class="desc-label">联系电话</span><span class="desc-value">{{ detail.phone }}</span></div>
-            <div class="desc-item"><span class="desc-label">风险评分</span><span class="desc-value">{{ detail.riskScore }} 分 · {{ detail.riskLevel }}风险</span></div>
             <div class="desc-item"><span class="desc-label">处理人</span><span class="desc-value">{{ detail.handledBy || '待处理' }}</span></div>
           </div>
         </section>
@@ -116,7 +108,6 @@
         <div class="action-brief">
           <div><span>风控订单</span><strong>{{ activeRow.id }}</strong></div>
           <div><span>订单金额</span><strong>¥{{ money(activeRow.amount) }}</strong></div>
-          <div><span>风险等级</span><strong>{{ activeRow.riskLevel }}</strong></div>
         </div>
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>处置结果</label>
@@ -165,21 +156,19 @@ function routeStatus() {
 }
 const activeTab = ref(routeStatus() || '待处理')
 const counts = reactive({ 全部: 0, 待处理: 0, 已拦截: 0, 已放行: 0, 已冻结: 0 })
-const summary = reactive({ pending: 0, highPending: 0, blocked: 0, frozen: 0 })
+const summary = reactive({ pending: 0, blocked: 0, frozen: 0 })
 
 const fields = [
   { key: 'kwRiskNo', label: '风控单号', placeholder: '请输入风控单号' },
   { key: 'kwOrderNo', label: '单据号', placeholder: '请输入单据号' },
   { key: 'kwMember', label: '会员', placeholder: '请输入会员姓名或编号' },
   { key: 'scene', label: '触发场景', type: 'select', options: ['下单', '充值', '提现', '登录'].map((value) => ({ label: value, value })) },
-  { key: 'riskLevel', label: '风险等级', type: 'select', options: ['高', '中', '低'].map((value) => ({ label: value, value })) },
   { key: 'createdAt', label: '命中时间', type: 'dateRange', width: 320 },
 ]
 const columns = [
   { key: 'id', label: '风控单号 / 关联单据', minWidth: 200 },
   { key: 'memberName', label: '会员', width: 130 },
   { key: 'amount', label: '订单金额', width: 130, align: 'right' },
-  { key: 'riskScore', label: '风险评分', width: 140 },
   { key: 'hitRules', label: '命中规则', minWidth: 170 },
   { key: 'status', label: '风控状态', width: 100 },
   { key: 'createdAt', label: '命中时间', width: 150 },
@@ -203,7 +192,6 @@ async function request(params) {
     counts[tab.value] = result.list.filter((row) => row.status === tab.value).length
   }
   summary.pending = counts.待处理
-  summary.highPending = result.list.filter((row) => row.status === '待处理' && row.riskLevel === '高').length
   summary.blocked = counts.已拦截
   summary.frozen = counts.已冻结
 
@@ -214,7 +202,6 @@ async function request(params) {
     .filter((row) => {
       if (activeTab.value !== '全部' && row.status !== activeTab.value) return false
       if (filters.scene && row.scene !== filters.scene) return false
-      if (filters.riskLevel && row.riskLevel !== filters.riskLevel) return false
       if (kwRiskNo && !String(row.id ?? '').toLowerCase().includes(kwRiskNo)) return false
       if (kwOrderNo && !String(row.sourceOrderId ?? '').toLowerCase().includes(kwOrderNo)) return false
       if (kwMember && !`${row.memberName ?? ''} ${row.memberId ?? ''}`.toLowerCase().includes(kwMember)) return false
@@ -344,14 +331,8 @@ onActivated(() => {
 .id-cell strong { font-size: var(--fs-13); }
 .id-cell span { color: var(--text-muted); font-size: var(--fs-12); }
 .amount { color: var(--color-primary); font-variant-numeric: tabular-nums; }
-.score-cell { display: flex; align-items: center; gap: var(--space-sm); }
-.score { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 22px; border-radius: var(--radius-sm); font-size: var(--fs-12); font-weight: 600; font-variant-numeric: tabular-nums; }
-.score.high { background: var(--color-danger-soft); color: var(--color-danger); }
-.score.mid { background: var(--color-warning-soft); color: var(--color-warning); }
-.score.low { background: var(--bg-muted); color: var(--text-secondary); }
 .rules-cell { display: flex; align-items: center; gap: var(--space-xs); min-width: 0; }
 .rules-cell span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rules-cell .more { flex: none; color: var(--text-muted); font-size: var(--fs-12); }
 .detail-stack { display: flex; flex-direction: column; gap: var(--space-lg); }
 .detail-hero { display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); padding-bottom: var(--space-lg); border-bottom: 1px solid var(--border-lighter); }
 .hero-main { display: flex; flex-direction: column; gap: var(--space-xs); }
@@ -362,8 +343,8 @@ onActivated(() => {
 .detail-section h3 { margin: 0 0 var(--space-md); font-size: var(--fs-14); }
 .desc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md) var(--space-lg); }
 .desc-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.desc-label { color: var(--text-muted); font-size: var(--fs-12); }
-.desc-value { font-size: var(--fs-13); word-break: break-all; }
+.desc-label { flex: 0 0 auto; color: var(--text-muted); font-size: var(--fs-12); }
+.desc-value { flex: 0 0 auto; font-size: var(--fs-13); word-break: break-all; }
 .desc-value.amount { color: var(--color-primary); }
 .rule-list { display: flex; flex-direction: column; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
 .rule-list li { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); background: var(--color-danger-soft); color: var(--color-danger); font-size: var(--fs-13); }

@@ -77,26 +77,26 @@
 
           <div class="cond-row">
             <label class="form-check cond-check"><input v-model="form.priceUpEnabled" type="checkbox" />价格涨到</label>
-            <input v-model.number="form.priceUpValue" class="form-control cond-input" type="number" min="0" step="0.01" placeholder="高于当前价" :disabled="!form.priceUpEnabled" />
-            <span class="cond-unit">元/克时提醒</span>
+            <UnitInput v-model="form.priceUpValue" class="cond-input" unit="元/克" :min="0" :step="0.01" placeholder="高于当前价" :disabled="!form.priceUpEnabled" />
+            <span class="cond-unit">时提醒</span>
           </div>
 
           <div class="cond-row">
             <label class="form-check cond-check"><input v-model="form.priceDownEnabled" type="checkbox" />价格跌到</label>
-            <input v-model.number="form.priceDownValue" class="form-control cond-input" type="number" min="0" step="0.01" placeholder="低于当前价" :disabled="!form.priceDownEnabled" />
-            <span class="cond-unit">元/克时提醒</span>
+            <UnitInput v-model="form.priceDownValue" class="cond-input" unit="元/克" :min="0" :step="0.01" placeholder="低于当前价" :disabled="!form.priceDownEnabled" />
+            <span class="cond-unit">时提醒</span>
           </div>
 
           <div class="cond-row">
             <label class="form-check cond-check"><input v-model="form.percentUpEnabled" type="checkbox" />涨幅超过</label>
-            <input v-model.number="form.percentUpValue" class="form-control cond-input" type="number" min="0.1" max="20" step="0.1" placeholder="幅度" :disabled="!form.percentUpEnabled" />
-            <span class="cond-unit">% 时提醒（较昨日收盘）</span>
+            <UnitInput v-model="form.percentUpValue" class="cond-input" unit="%" :min="0.1" :max="20" :step="0.1" placeholder="幅度" :disabled="!form.percentUpEnabled" />
+            <span class="cond-unit">时提醒（较昨日收盘）</span>
           </div>
 
           <div class="cond-row">
             <label class="form-check cond-check"><input v-model="form.percentDownEnabled" type="checkbox" />跌幅超过</label>
-            <input v-model.number="form.percentDownValue" class="form-control cond-input" type="number" min="0.1" max="20" step="0.1" placeholder="幅度" :disabled="!form.percentDownEnabled" />
-            <span class="cond-unit">% 时提醒（较昨日收盘）</span>
+            <UnitInput v-model="form.percentDownValue" class="cond-input" unit="%" :min="0.1" :max="20" :step="0.1" placeholder="幅度" :disabled="!form.percentDownEnabled" />
+            <span class="cond-unit">时提醒（较昨日收盘）</span>
           </div>
 
           <div class="cond-row">
@@ -106,8 +106,7 @@
               <option :value="30">30 分钟内</option>
               <option :value="60">60 分钟内</option>
             </ProSelect>
-            <input v-model.number="form.changeValue" class="form-control cond-input" type="number" min="0" step="0.01" placeholder="波动" :disabled="!form.changeEnabled" />
-            <span class="cond-unit">元/克</span>
+            <UnitInput v-model="form.changeValue" class="cond-input" unit="元/克" :min="0" :step="0.01" placeholder="波动" :disabled="!form.changeEnabled" />
           </div>
 
           <div class="cond-row">
@@ -180,10 +179,7 @@
             </div>
             <div class="form-item">
               <label class="form-label">每天最多推送</label>
-              <div class="input-unit">
-                <input v-model.number="form.dailyLimit" class="form-control" type="number" min="1" max="50" step="1" />
-                <span class="unit">次</span>
-              </div>
+              <UnitInput v-model="form.dailyLimit" unit="次" :min="1" :max="50" :step="1" />
               <p class="form-tip">超过上限当天不再推送</p>
             </div>
           </div>
@@ -250,6 +246,7 @@ import ProModal from '../../../framework/components/ProModal.vue'
 import ProTable from '../../../framework/components/ProTable.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import SummaryBar from '../../../framework/components/SummaryBar.vue'
+import UnitInput from '../../../framework/components/UnitInput.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { mock, paginateRows } from '../mock.js'
@@ -628,9 +625,6 @@ async function openTriggers(row) {
 }
 .check-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--space-lg); margin-top: 6px; }
 .group-label { flex: 0 0 72px; color: var(--text-muted); font-size: var(--fs-12); }
-.input-unit { display: flex; align-items: center; gap: var(--space-sm); }
-.input-unit .form-control { flex: 1; min-width: 0; }
-.unit { color: var(--text-muted); font-size: var(--fs-12); white-space: nowrap; }
 .time-range { display: flex; align-items: center; gap: var(--space-sm); }
 .time-range input { flex: 1; min-width: 0; }
 .time-range-sep { color: var(--text-muted); font-size: var(--fs-12); }

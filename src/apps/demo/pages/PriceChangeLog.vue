@@ -38,11 +38,12 @@ import ListPage from '../../../framework/page-templates/ListPage.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { mock, paginateRows } from '../mock.js'
+import { categorySelectOptions } from '../categoryTree.js'
 
 const categories = ref([])
 const fields = computed(() => [
   { key: 'kwRule', label: '规则名称 / 编码', placeholder: '请输入规则名称或编码' },
-  { key: 'category', label: '商品分类', type: 'select', options: categories.value.map((item) => ({ label: item.name, value: item.code })) },
+  { key: 'category', label: '商品分类', type: 'select', options: categories.value.map((item) => ({ label: item.name, value: item.code, depth: item.depth })) },
   { key: 'createdAt', label: '变更时间', type: 'dateRange', width: 320 },
 ])
 const columns = [
@@ -96,7 +97,7 @@ async function request(params) {
 
 onMounted(async () => {
   const result = await mock.query('productCategories', { page: 1, pageSize: 100, sorter: { field: 'sort', order: 'asc' } })
-  categories.value = result.list
+  categories.value = categorySelectOptions(result.list)
 })
 </script>
 

@@ -23,4 +23,11 @@ export function formatDateTime(value) {
   return `${formatDate(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
+/** 2026-10-22 14:30:05 */
+export function formatDateTimeSec(value) {
+  const date = toDate(value)
+  if (!date) return '-'
+  return `${formatDateTime(date)}:${pad(date.getSeconds())}`
+}
+
 

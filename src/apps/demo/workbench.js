@@ -33,7 +33,7 @@ function reconcileDiffs(data) {
   const map = new Map()
   byStatus(data, 'saleReconciles', '有差异').forEach((row) => {
     const reason = String(row.diffReason || '')
-    const name = reason.includes('售后') || reason.includes('退款') ? '售后退款差异' : reason.includes('费率') ? '支付费用差异' : '订单金额差异'
+    const name = reason.includes('退款') ? '退款差异' : reason.includes('费率') ? '支付费用差异' : '订单金额差异'
     const current = map.get(name) || { name, value: 0 }
     current.value += 1
     map.set(name, current)
@@ -75,11 +75,10 @@ export const ROLE_WORKSPACES = {
     todos: [
       { key: 'pending-auth', label: '待审核认证', page: 'member-verify', query: { status: '认证中' }, dateField: 'submittedAt', select: (data) => byStatus(data, 'memberVerifyRecords', '认证中') },
       { key: 'pending-complaint', label: '待处理客诉', page: 'support-ticket-list', query: { status: '待回复' }, dateField: 'updatedAt', select: (data) => rows(data, 'supportTickets').filter((row) => ['待回复', '待升级'].includes(row.status)) },
-      { key: 'pending-return', label: '待审核退货退款订单', page: 'sale-aftersale', query: { status: '待审核' }, dateField: 'appliedAt', select: (data) => rows(data, 'afterSales').filter((row) => row.type === '退货退款' && row.status === '待审核') },
       { key: 'large-payment', label: '大额付款审核', page: 'risk-order', query: { status: '待处理' }, dateField: 'createdAt', viewOnly: true, select: (data) => rows(data, 'riskOrders').filter((row) => row.status === '待处理' && String(row.hitRule || '').includes('大额')) },
       { key: 'pending-withdraw', label: '待审核提现单数', page: 'withdraw-order-list', query: { status: '处理中' }, dateField: 'applyAt', select: (data) => byStatus(data, 'withdrawOrders', '处理中') },
       { key: 'pending-refund', label: '待审核退款单数', page: 'finance-refund', query: { status: '待处理' }, dateField: 'createdAt', select: (data) => byStatus(data, 'refundFlows', '待处理') },
-      { key: 'pending-settle', label: '待结算单数', page: 'reconcile-settled', query: { status: '待对账' }, dateField: 'createdAt', select: (data) => byStatus(data, 'saleReconciles', '待对账') },
+      { key: 'pending-settle', label: '待对账批次数', page: 'reconcile-pending', dateField: 'createdAt', select: (data) => byStatus(data, 'saleReconciles', '待对账') },
       { key: 'abnormal-order', label: '异常单数', page: 'abnormal-order-list', query: { status: '待处理' }, dateField: 'createdAt', select: (data) => byStatus(data, 'abnormalOrders', '待处理') },
       { key: 'pending-delivery', label: '待发货单数', page: 'delivery-pending', query: { status: '待发货' }, dateField: 'createdAt', select: (data) => byStatus(data, 'salesOrders', '待发货') },
       { key: 'pending-invoice', label: '待开票单数', page: 'invoice-list', query: { status: '开票中' }, dateField: 'appliedAt', select: (data) => byStatus(data, 'invoices', '开票中') },
@@ -120,8 +119,6 @@ export const ROLE_WORKSPACES = {
       { key: 'reconcile-diff', label: '差异待处理', page: 'reconcile-diff', dateField: 'createdAt', select: (data) => byStatus(data, 'saleReconciles', '有差异') },
     ],
     collaborations: [
-      { key: 'aftersale-audit', label: '售后责任与金额核定', owner: '客服专员', page: 'sale-aftersale', query: { status: '待审核' }, select: (data) => byStatus(data, 'afterSales', '待审核') },
-      { key: 'return-check', label: '退货检测结论', owner: '仓库专员', page: 'sale-aftersale', query: { status: '处理中' }, select: (data) => byStatus(data, 'afterSales', '处理中') },
       { key: 'risk-review', label: '风险订单与可疑支付复核', owner: '风控专员', page: 'risk-order', query: { status: '待处理' }, select: (data) => byStatus(data, 'riskOrders', '待处理') },
       { key: 'enterprise-pickup', label: '企业待提货进度', owner: '门店业务员', page: 'enterprise-order-list', query: { status: '待提货' }, select: (data) => byStatus(data, 'enterpriseOrders', '待提货') },
     ],
@@ -129,12 +126,12 @@ export const ROLE_WORKSPACES = {
       { key: 'today-receipt', label: '今日订单实收金额', unit: '元', format: 'money', value: (data) => sum(rows(data, 'salesOrders').filter((row) => isToday(row.paidAt)), 'totalAmount') },
       { key: 'today-refund', label: '今日退款成功金额', unit: '元', format: 'money', value: (data) => sum(rows(data, 'refundFlows').filter((row) => row.status === '已退款' && isToday(row.refundedAt)), 'amount') },
       { key: 'today-net', label: '今日订单净收款', unit: '元', format: 'money', value: (data) => sum(rows(data, 'salesOrders').filter((row) => isToday(row.paidAt)), 'totalAmount') - sum(rows(data, 'refundFlows').filter((row) => row.status === '已退款' && isToday(row.refundedAt)), 'amount') },
-      { key: 'settlement-amount', label: '当前待结算金额', unit: '元', format: 'money', value: (data) => sum(byStatus(data, 'saleReconciles', '待对账'), 'settleAmount') },
+      { key: 'settlement-amount', label: '当前待对账金额', unit: '元', format: 'money', value: (data) => sum(byStatus(data, 'saleReconciles', '待对账'), 'settleAmount') },
       { key: 'fund-count', label: '当前资金异常笔数', unit: '笔', value: (data) => byStatus(data, 'abnormalOrders', '待处理').length },
       { key: 'invoice-count', label: '当前待开票笔数', unit: '笔', value: (data) => byStatus(data, 'invoices', '开票中').length },
     ],
     quickLinks: [
-      { label: '定价管理', page: 'price-rule-list' },
+      { label: '销售定价', page: 'price-rule-list' },
       { label: '资金明细', page: 'fund-flow-list' }, { label: '退款管理', page: 'finance-refund' },
       { label: '发票管理', page: 'invoice-list' }, { label: '待对账／差异处理', page: 'reconcile-pending' },
     ],
@@ -157,20 +154,17 @@ export const ROLE_WORKSPACES = {
     todos: [
       { key: 'enterprise-verify', label: '企业认证待审核', page: 'enterprise-verify', query: { status: '待初审' }, dateField: 'submittedAt', select: (data) => byStatus(data, 'enterpriseVerifyRecords', '待初审') },
       { key: 'risk-order', label: '风险订单待审核', page: 'risk-order', query: { status: '待处理' }, dateField: 'createdAt', select: (data) => byStatus(data, 'riskOrders', '待处理') },
-      { key: 'aftersale-risk', label: '异常售后待复核', page: 'sale-aftersale', query: { status: '待审核' }, dateField: 'appliedAt', select: (data) => byStatus(data, 'afterSales', '待审核') },
       { key: 'mis-verify', label: '误核销待复核', page: 'enterprise-verify-record', query: { status: '误核销' }, dateField: 'misRegisteredAt', select: (data) => byStatus(data, 'enterpriseVerifications', '误核销') },
       { key: 'sensitive-operation', label: '敏感账务操作待复核', page: 'audit-log', query: { result: '失败' }, dateField: 'time', select: (data) => rows(data, 'riskAuditLogs').filter((row) => row.result === '失败') },
     ],
     collaborations: [
       { key: 'payment-exception', label: '支付异常', owner: '财务专员', page: 'abnormal-order-list', query: { status: '待处理' }, select: (data) => byStatus(data, 'abnormalOrders', '待处理') },
       { key: 'refund-failed', label: '退款失败', owner: '财务专员', page: 'finance-refund', query: { status: '已失败' }, select: (data) => byStatus(data, 'refundFlows', '已失败') },
-      { key: 'aftersale-progress', label: '售后处理进度', owner: '客服专员', page: 'sale-aftersale', query: { status: '处理中' }, select: (data) => byStatus(data, 'afterSales', '处理中') },
       { key: 'personal-verify', label: '个人认证结果', owner: '客服专员', page: 'member-verify', query: { status: '认证中' }, select: (data) => byStatus(data, 'memberVerifyRecords', '认证中') },
     ],
     metrics: [
       { key: 'enterprise-count', label: '当前待审企业认证数', unit: '笔', value: (data) => byStatus(data, 'enterpriseVerifyRecords', '待初审').length },
       { key: 'risk-order-count', label: '当前待处理风险订单数', unit: '笔', value: (data) => byStatus(data, 'riskOrders', '待处理').length },
-      { key: 'aftersale-count', label: '当前异常售后待复核数', unit: '笔', value: (data) => byStatus(data, 'afterSales', '待审核').length },
       { key: 'frozen-count', label: '当前冻结会员数', unit: '人', value: (data) => byStatus(data, 'riskFreezeRecords', '冻结中').length },
       { key: 'sensitive-count', label: '当前敏感操作待复核数', unit: '笔', value: (data) => rows(data, 'riskAuditLogs').filter((row) => row.result === '失败').length },
     ],
@@ -193,22 +187,16 @@ export const ROLE_WORKSPACES = {
   service: {
     todos: [
       { key: 'ticket-reply', label: '咨询待回复', page: 'support-ticket-list', query: { status: '待回复' }, dateField: 'createdAt', select: (data) => ticketRows(data, (row) => row.type === '咨询' && row.status === '待回复') },
-      { key: 'aftersale-audit', label: '售后待审核', page: 'sale-aftersale', query: { status: '待审核' }, dateField: 'appliedAt', select: (data) => byStatus(data, 'afterSales', '待审核') },
-      { key: 'return-negotiate', label: '退货异常待协商', page: 'sale-aftersale', query: { status: '处理中' }, dateField: 'appliedAt', select: (data) => rows(data, 'afterSales').filter((row) => row.type === '退货退款' && row.status === '处理中') },
       { key: 'cancel-accept', label: '待发货取消待受理', page: 'support-ticket-list', query: { type: '取消申请', status: '待回复' }, dateField: 'createdAt', select: (data) => ticketRows(data, (row) => row.type === '取消申请' && row.status === '待回复') },
       { key: 'complaint-escalate', label: '投诉与升级待处理', page: 'support-ticket-list', query: { type: '投诉' }, dateField: 'createdAt', select: (data) => ticketRows(data, (row) => row.type === '投诉' && ['待回复', '待升级'].includes(row.status)) },
-      { key: 'aftersale-overdue', label: '超时售后待催办', page: 'sale-aftersale', query: { status: '处理中' }, dateField: 'appliedAt', select: (data) => rows(data, 'afterSales').filter((row) => row.status === '处理中' && agedHours(row, 'appliedAt') >= 24) },
     ],
     metrics: [
       { key: 'today-consult', label: '今日咨询量', unit: '件', value: (data) => rows(data, 'supportTickets').filter((row) => row.type === '咨询' && isToday(row.createdAt)).length },
       { key: 'reply-pending', label: '当前待回复咨询数', unit: '件', value: (data) => ticketRows(data, (row) => row.type === '咨询' && row.status === '待回复').length },
-      { key: 'aftersale-audit', label: '当前售后待审核数', unit: '笔', value: (data) => byStatus(data, 'afterSales', '待审核').length },
-      { key: 'aftersale-processing', label: '当前处理中售后数', unit: '笔', value: (data) => byStatus(data, 'afterSales', '处理中').length },
-      { key: 'aftersale-overdue', label: '当前超时售后数', unit: '笔', value: (data) => rows(data, 'afterSales').filter((row) => row.status === '处理中' && agedHours(row, 'appliedAt') >= 24).length },
       { key: 'today-complaint', label: '今日投诉数', unit: '件', value: (data) => rows(data, 'supportTickets').filter((row) => row.type === '投诉' && isToday(row.createdAt)).length },
     ],
     quickLinks: [
-      { label: '客服工单', page: 'support-ticket-list' }, { label: '售后订单', page: 'sale-aftersale' },
+      { label: '客服工单', page: 'support-ticket-list' },
       { label: '个人订单', page: 'sale-order-list' }, { label: '企业订单', page: 'enterprise-order-list' },
       { label: '物流记录', page: 'delivery-record' }, { label: '客户列表', page: 'member-list' },
     ],
@@ -238,19 +226,16 @@ export const ROLE_WORKSPACES = {
       { key: 'shipping-exception', label: '寄件异常待处理', page: 'delivery-record', query: { status: '异常' }, dateField: 'shippedAt', select: (data) => byStatus(data, 'deliveries', '异常') },
       { key: 'logistics-exception', label: '物流异常待处理', page: 'delivery-record', query: { status: '异常' }, dateField: 'shippedAt', select: (data) => byStatus(data, 'deliveries', '异常') },
       { key: 'cancel-block', label: '取消拦截待处理', page: 'sale-order-list', query: { status: '待发货' }, dateField: 'paidAt', select: (data) => byStatus(data, 'salesOrders', '待发货') },
-      { key: 'return-check', label: '退货待验收', page: 'sale-aftersale', query: { status: '处理中' }, dateField: 'appliedAt', select: (data) => rows(data, 'afterSales').filter((row) => row.type === '退货退款' && row.status === '处理中') },
     ],
     metrics: [
       { key: 'pending-delivery', label: '当前待发货数', unit: '笔', value: (data) => byStatus(data, 'salesOrders', '待发货').length },
       { key: 'pending-waybill', label: '当前待下寄件单数', unit: '笔', value: (data) => rows(data, 'salesOrders').filter((row) => row.status === '待发货' && !row.logistics).length },
       { key: 'shipping-exception', label: '当前寄件异常数', unit: '笔', value: (data) => byStatus(data, 'deliveries', '异常').length },
       { key: 'logistics-exception', label: '当前物流异常数', unit: '笔', value: (data) => byStatus(data, 'deliveries', '异常').length },
-      { key: 'return-check', label: '当前退货待验收数', unit: '笔', value: (data) => rows(data, 'afterSales').filter((row) => row.type === '退货退款' && row.status === '处理中').length },
       { key: 'avg-shipping', label: '平均发货时长', unit: '小时', value: (data) => avgShippingHours(data) },
     ],
     quickLinks: [
       { label: '待发货订单', page: 'delivery-pending' }, { label: '物流记录', page: 'delivery-record' },
-      { label: '售后订单', page: 'sale-aftersale' },
       { label: '库存管理', page: 'product-stock' },
     ],
     trendTitle: '发货量与发货时效趋势',
@@ -314,7 +299,6 @@ export const ROLE_WORKSPACES = {
     roleBacklog: (data) => [
       { label: '仓库专员', rows: byStatus(data, 'salesOrders', '待发货'), dateField: 'paidAt' },
       { label: '门店业务员', rows: byStatus(data, 'enterpriseOrders', '待提货'), dateField: 'paidAt' },
-      { label: '客服专员', rows: byStatus(data, 'afterSales', '待审核'), dateField: 'appliedAt' },
       { label: '财务专员', rows: [...byStatus(data, 'refundFlows', '待处理'), ...byStatus(data, 'invoices', '开票中')], dateField: 'applyAt' },
       { label: '风控专员', rows: byStatus(data, 'riskOrders', '待处理'), dateField: 'createdAt' },
     ],
@@ -323,7 +307,6 @@ export const ROLE_WORKSPACES = {
       { key: 'today-paid', label: '今日支付成功订单量', unit: '笔', value: (data) => rows(data, 'salesOrders').filter((row) => isToday(row.paidAt)).length },
       { key: 'refund-rate', label: '今日退款率', unit: '%', value: (data) => amountShare(sum(rows(data, 'refundFlows').filter((row) => row.status === '已退款' && isToday(row.refundedAt)), 'amount'), sum(rows(data, 'salesOrders').filter((row) => isToday(row.paidAt)), 'totalAmount')) },
       { key: 'fulfillment-issue', label: '当前履约异常数', unit: '笔', value: (data) => byStatus(data, 'deliveries', '异常').length },
-      { key: 'aftersale-overdue', label: '当前售后超时数', unit: '笔', value: (data) => rows(data, 'afterSales').filter((row) => row.status === '处理中' && agedHours(row, 'appliedAt') >= 24).length },
       { key: 'reconcile-issue', label: '当前未决对账差异数', unit: '笔', value: (data) => byStatus(data, 'saleReconciles', '有差异').length },
     ],
     quickLinks: [
@@ -337,13 +320,12 @@ export const ROLE_WORKSPACES = {
     trendUnit: '元',
     trend: (data) => rows(data, 'dashboardDaily').map((row) => ({ date: row.date, value: row.saleAmount, secondary: row.saleOrders })),
     distributionTitle: '异常分布与变化',
-    distributionCaption: '汇总退款、履约、售后、风险和对账异常',
+    distributionCaption: '汇总退款、履约、风险和对账异常',
     distributionUnit: '件',
     distributionPage: 'data-sale-report',
     distribution: (data) => [
       { name: '退款待处理', value: byStatus(data, 'refundFlows', '待处理').length },
       { name: '履约异常', value: byStatus(data, 'deliveries', '异常').length },
-      { name: '售后超时', value: rows(data, 'afterSales').filter((row) => row.status === '处理中' && agedHours(row, 'appliedAt') >= 24).length },
       { name: '风险事件', value: byStatus(data, 'riskOrders', '待处理').length },
       { name: '对账差异', value: byStatus(data, 'saleReconciles', '有差异').length },
     ].filter((item) => item.value > 0).sort((a, b) => b.value - a.value),
@@ -351,7 +333,7 @@ export const ROLE_WORKSPACES = {
 }
 
 export const WORKSPACE_DATASETS = [
-  'products', 'productVariants', 'salesOrders', 'enterpriseOrders', 'afterSales', 'deliveries', 'members',
+  'products', 'productVariants', 'salesOrders', 'enterpriseOrders', 'deliveries', 'members',
   'memberVerifyRecords', 'dashboardDaily', 'saleReportDaily', 'saleReconciles', 'refundFlows', 'abnormalOrders',
   'invoices', 'goldRates', 'goldRatePoints', 'salePremiumRules', 'riskOrders', 'enterpriseVerifyRecords', 'enterpriseVerifications',
   'riskFreezeRecords', 'riskAuditLogs', 'riskRules', 'supportTickets', 'walletAccounts', 'withdrawOrders',

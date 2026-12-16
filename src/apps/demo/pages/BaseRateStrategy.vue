@@ -187,26 +187,17 @@
         <div class="form-row">
           <div class="form-item">
             <label class="form-label">兜底价最长使用</label>
-            <div class="input-unit">
-              <input v-model.number="config.fallbackMaxHours" class="form-control" type="number" min="1" max="72" step="1" />
-              <span class="unit">小时</span>
-            </div>
+            <UnitInput v-model="config.fallbackMaxHours" unit="小时" :min="1" :max="72" :step="1" />
             <p class="form-tip">超过该时长仍未取到实时金价，页面顶部会提醒检查行情接口</p>
           </div>
           <div class="form-item">
             <label class="form-label">价差提醒</label>
-            <div class="input-unit">
-              <input v-model.number="config.deviationAlert" class="form-control" type="number" min="0" step="0.01" />
-              <span class="unit">元/克</span>
-            </div>
+            <UnitInput v-model="config.deviationAlert" unit="元/克" :min="0" :step="0.01" />
             <p class="form-tip">兜底价与最近一次有效金价相差超过该金额时提醒，填 0 表示不提醒</p>
           </div>
           <div class="form-item">
             <label class="form-label">单次调价上限</label>
-            <div class="input-unit">
-              <input v-model.number="config.maxAdjust" class="form-control" type="number" min="1" step="1" />
-              <span class="unit">元/克</span>
-            </div>
+            <UnitInput v-model="config.maxAdjust" unit="元/克" :min="1" :step="1" />
             <p class="form-tip">临时锁价一次最多调整的金额，超出会被直接阻断</p>
           </div>
         </div>
@@ -293,6 +284,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { Info } from 'lucide-vue-next'
 import ProModal from '../../../framework/components/ProModal.vue'
 import ProTable from '../../../framework/components/ProTable.vue'
+import UnitInput from '../../../framework/components/UnitInput.vue'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
@@ -357,11 +349,6 @@ const SCENE_HINTS = {
   fixed: '固定价长期沿用会偏离实时行情，请关注运行状态告警',
   suspend: '接口异常时不使用兜底价，前台商品置为不可购买',
 }
-const MODE_LABELS = [...TRADING_MODES, ...CLOSED_MODES].reduce((result, item) => {
-  result[item.value] = item.label
-  return result
-}, {})
-
 const RATIO_MODES = ['realtimeRatio', 'recentRatio']
 const OFFSET_MODES = ['realtimeOffset', 'recentOffset', 'offset']
 
@@ -1014,8 +1001,6 @@ onBeforeUnmount(() => {
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-sm) var(--space-md); }
 .section-head:not(:first-child) { margin-top: var(--space-xl, 28px); }
 .section-tip-inline { color: var(--text-muted); font-size: var(--fs-12); line-height: 1.7; }
-.input-unit { display: flex; align-items: center; gap: var(--space-sm); }
-.input-unit .form-control { flex: 1; min-width: 0; }
 .unit { color: var(--text-muted); font-size: var(--fs-12); white-space: nowrap; }
 .head-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-md); }
 .head-actions { display: flex; align-items: center; gap: var(--space-sm); }

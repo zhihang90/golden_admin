@@ -31,7 +31,7 @@
         <label class="form-label">上级分类</label>
         <ProSelect v-model="form.parentId" class="form-control">
           <option :value="0">无（顶级分类）</option>
-          <option v-for="item in formParentOptions" :key="item.id" :value="item.id">{{ item.label }}</option>
+          <option v-for="item in formParentOptions" :key="item.id" :value="item.id" :data-depth="item.depth">{{ item.label }}</option>
         </ProSelect>
       </div>
       <div class="form-item"><label class="form-label">分类说明</label><textarea v-model="form.description" class="form-control" placeholder="说明该分类包含的商品范围"></textarea></div>
@@ -53,6 +53,7 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { orderCategoryTree } from '../categoryTree.js'
 
 const listRef = ref(null)
 const parentOptions = ref([])
@@ -94,26 +95,12 @@ const formParentOptions = computed(() => {
   }
   return parentOptions.value
     .filter((item) => !excluded.has(String(item.id)))
-    .map((item) => ({ ...item, label: `${'　'.repeat(Math.max(0, (item.level || 1) - 1))}${item.name}` }))
+    .map((item) => ({ ...item, label: item.name, depth: Math.max(0, (item.level || 1) - 1) }))
 })
 
 /** 按上级关系展开为树形顺序，level 为展示层级；父级被筛掉时子级按顶级兜底展示 */
 function flattenCategories(list) {
-  const ordered = []
-  const visited = new Set()
-  const walk = (parentId, level) => {
-    list
-      .filter((item) => String(item.parentId || 0) === String(parentId))
-      .sort((a, b) => Number(a.sort || 0) - Number(b.sort || 0))
-      .forEach((item) => {
-        visited.add(String(item.id))
-        ordered.push({ ...item, level })
-        walk(item.id, level + 1)
-      })
-  }
-  walk(0, 1)
-  list.filter((item) => !visited.has(String(item.id))).forEach((item) => ordered.push({ ...item, level: 1 }))
-  return ordered
+  return orderCategoryTree(list).map((item) => ({ ...item, level: item.depth + 1 }))
 }
 
 async function loadParentOptions() {

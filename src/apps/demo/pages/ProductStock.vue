@@ -10,7 +10,7 @@
         <template #cell-product="{ row }">
           <div v-if="row.type === 'product'" class="tree-product">
             <span class="goods-name text-bold">{{ row.productName }}</span>
-            <span class="goods-sku">{{ row.productId }} · {{ row.variantCount }} 个规格</span>
+            <span class="goods-sku">{{ row.productId }}<template v-if="row.subCategoryName"> · {{ row.subCategoryName }}</template> · {{ row.variantCount }} 个规格</span>
           </div>
           <div v-else class="tree-sku">
             <span class="tree-branch"></span>
@@ -94,6 +94,7 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows, summarizeProduct } from '../mock.js'
+import { categoryScope, categorySelectOptions } from '../categoryTree.js'
 
 const listRef = ref(null)
 const recordRef = ref(null)
@@ -106,10 +107,13 @@ const summaryItems = computed(() => [
   { label: '售罄规格', value: summary.zero, tip: '用户端已置灰不可购', tone: 'danger' },
 ])
 const weightOptions = ref([])
+const categoryOptions = ref([])
+const categoryList = ref([])
+const categoryNames = ref({})
 const stockFields = computed(() => [
   { key: 'kwName', label: '商品名称', placeholder: '请输入商品名称' },
   { key: 'grams', label: '克重规格', type: 'select', options: weightOptions.value.map((item) => ({ label: item.label, value: item.value })) },
-  { key: 'category', label: '商品分类', type: 'select', options: [{ label: '金条', value: 'bar' }, { label: '生肖金条', value: 'zodiac' }, { label: '金币', value: 'coin' }] },
+  { key: 'category', label: '商品分类', type: 'select', options: categoryOptions.value.map((item) => ({ label: item.name, value: item.code, depth: item.depth })) },
   { key: 'status', label: '规格状态', type: 'select', options: [{ label: '上架', value: '上架' }, { label: '下架', value: '下架' }] },
 ])
 const stockColumns = [
@@ -156,9 +160,11 @@ async function stockRequest(params) {
     mock.query('productVariants', { page: 1, pageSize: 10000 }),
   ])
   const lower = (value) => String(value ?? '').toLowerCase()
+  // 选中一级分类时连同二级分类一起命中，选中二级分类时只命中该分类
+  const scope = category ? categoryScope(categoryList.value, category) : null
   const matched = variantsResult.list.filter((item) =>
     (!grams || String(item.grams) === String(grams)) &&
-    (!category || item.category === category) &&
+    (!scope || scope.has(String(item.category)) || scope.has(String(item.subCategory))) &&
     (!status || item.status === status) &&
     (!kwName || lower(item.productName).includes(lower(kwName)))
   )
@@ -174,6 +180,7 @@ async function stockRequest(params) {
     const totalStatus = totalStock === 0 ? '售罄' : variants.some((item) => Number(item.stock) <= Number(item.threshold)) ? '低库存' : '有库存'
     rows.push({
       key: `p-${product.id}`, type: 'product', level: 1, productId: product.id, productName: product.name,
+      subCategoryName: categoryNames.value[variants[0]?.subCategory] || categoryNames.value[product.category] || '',
       variantCount: variants.length, stock: totalStock, stockStatus: totalStatus, updatedAt: product.updatedAt,
     })
     variants.forEach((item) => rows.push({ ...item, key: `v-${item.id}`, type: 'sku', level: 2, stockStatus: variantStockStatus(item) }))
@@ -257,7 +264,15 @@ async function loadWeights() {
     .map((item) => ({ label: item.label, value: item.value }))
 }
 
-onMounted(() => { loadSummary(); loadWeights() })
+/** 商品分类支持一级、二级筛选，选项按层级缩进展示 */
+async function loadCategories() {
+  const result = await mock.query('productCategories', { page: 1, pageSize: 100, status: '启用' })
+  categoryList.value = result.list
+  categoryOptions.value = categorySelectOptions(result.list)
+  categoryNames.value = Object.fromEntries(result.list.map((item) => [item.code, item.name]))
+}
+
+onMounted(() => { loadSummary(); loadWeights(); loadCategories() })
 </script>
 
 <style scoped>

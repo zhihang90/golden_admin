@@ -222,8 +222,7 @@ textarea.form-control {
   min-height: 88px;
   padding: 8px 10px;
   line-height: 1.6;
-  resize: vertical;
-}
+  resize: vertical;}
 select.form-control {
   cursor: pointer;
 }
@@ -340,6 +339,13 @@ select.form-control {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.pro-select-option-branch {
+  margin-right: 4px;
+  color: var(--text-muted);
+}
+.pro-select-option.is-child .pro-select-option-branch {
+  opacity: 0.8;
 }
 .pro-select-option.is-active {
   background: var(--bg-hover);

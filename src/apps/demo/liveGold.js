@@ -44,7 +44,10 @@ export const liveGold = readonly({
   },
 })
 
-/** 规格售价：按所选销售定价规则计算。按比例（金价 ×（1 + 比例）+ 工费）× 克重；按金额（金价 + 溢价金额 + 工费）× 克重。企业用户取规则的企业价，未单独配置时与个人同价 */
+/**
+ * 规格售价：(基础金价 ×（1 + 溢价比例）+ 工费) × 克重，或 (基础金价 + 溢价金额 + 工费) × 克重。
+ * 企业用户取规则的企业配置，未单独配置时与个人同价；成本只用于试算毛利，不参与售价计算。
+ */
 export function linkedPrice(rule, grams, goldPrice = price.value, audience = 'individual') {
   if (!rule) return null
   const config = audience === 'enterprise' && rule.enterprisePrice ? rule.enterprisePrice : rule

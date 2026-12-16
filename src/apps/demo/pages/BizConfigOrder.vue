@@ -1,71 +1,120 @@
 <template>
-  <div class="biz-config">
-    <aside class="module-menu card">
+  <div class="biz-config card">
+    <aside class="tab-nav" role="tablist">
       <button
         v-for="item in modules"
         :key="item.key"
-        class="module-item"
+        class="tab-nav-item"
         :class="{ active: activeModule === item.key }"
         type="button"
+        role="tab"
+        :aria-selected="activeModule === item.key"
         @click="activeModule = item.key"
       >
         {{ item.label }}
       </button>
     </aside>
 
-    <div class="config-content">
-      <section v-for="item in configItems" :key="item.key" class="card config-card">
-        <div class="config-head">
-          <strong class="config-title">{{ item.title }}</strong>
-          <button
-            class="switch"
-            :class="{ on: config[item.key].enabled }"
-            type="button"
-            role="switch"
-            :aria-checked="config[item.key].enabled"
-            :disabled="!canEdit"
-            @click="toggle(item.key)"
-          >
-            <span class="switch-text">{{ config[item.key].enabled ? '开' : '关' }}</span>
-            <span class="switch-dot"></span>
-          </button>
-        </div>
-        <p class="config-desc">
-          <template v-for="(part, index) in item.parts" :key="index">
-            <input
-              v-if="part.input"
-              v-model.number="config[item.key][part.input]"
+    <div class="config-panel">
+      <div v-if="activeModule === 'order'" class="config-grid">
+        <section v-for="item in configItems" :key="item.key" class="config-block" :class="{ 'is-editing': isEditing(item.key) }">
+          <div class="config-head">
+            <strong class="config-title">{{ item.title }}</strong>
+            <div class="config-head-right">
+              <button
+                class="switch"
+                :class="{ on: config[item.key].enabled }"
+                type="button"
+                role="switch"
+                :aria-checked="config[item.key].enabled"
+                :disabled="!canEdit || !isEditing(item.key)"
+                @click="toggle(item.key)"
+              >
+                <span class="switch-text">{{ config[item.key].enabled ? '开' : '关' }}</span>
+                <span class="switch-dot"></span>
+              </button>
+              <div class="config-actions">
+                <template v-if="isEditing(item.key)">
+                  <button class="btn btn-text" type="button" @click="cancelEdit(item.key)">取消</button>
+                  <button class="btn btn-primary btn-sm" type="button" @click="saveEdit(item.key)">保存</button>
+                </template>
+                <button v-else class="btn btn-text" type="button" :disabled="!canEdit" @click="startEdit(item.key)">编辑</button>
+              </div>
+            </div>
+          </div>
+          <p class="config-desc">
+            <template v-for="(part, index) in item.parts" :key="index">
+              <input
+                v-if="part.input"
+                v-model.number="config[item.key][part.input]"
+                class="inline-input"
+                type="number"
+                min="1"
+                :disabled="!canEdit || !isEditing(item.key) || !config[item.key].enabled"
+              />
+              <span v-else>{{ part.text }}</span>
+            </template>
+          </p>
+        </section>
+
+        <section v-for="item in addressItems" :key="item.key" class="config-block" :class="{ 'is-editing': isEditing(item.key) }">
+          <div class="config-head">
+            <strong class="config-title">{{ item.title }}</strong>
+            <div class="config-actions">
+              <template v-if="isEditing(item.key)">
+                <button class="btn btn-text" type="button" @click="cancelEdit(item.key)">取消</button>
+                <button class="btn btn-primary btn-sm" type="button" @click="saveEdit(item.key)">保存</button>
+              </template>
+              <button v-else class="btn btn-text" type="button" :disabled="!canEdit" @click="startEdit(item.key)">编辑</button>
+            </div>
+          </div>
+          <p class="config-subtip">{{ item.tip }}</p>
+          <div class="address-fields">
+            <div class="address-field">
+              <label>联系人</label>
+              <input v-model.trim="config[item.key].contact" class="form-control" type="text" maxlength="20" placeholder="姓名" :disabled="!canEdit || !isEditing(item.key)" />
+            </div>
+            <div class="address-field">
+              <label>联系电话</label>
+              <input v-model.trim="config[item.key].phone" class="form-control" type="text" maxlength="20" placeholder="手机或座机" :disabled="!canEdit || !isEditing(item.key)" />
+            </div>
+            <div class="address-field is-wide">
+              <label>地址</label>
+              <input v-model.trim="config[item.key].address" class="form-control" type="text" maxlength="80" placeholder="省市区及街道、门牌号等" :disabled="!canEdit || !isEditing(item.key)" />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div v-else class="config-grid is-two">
+        <section v-for="item in payChannels" :key="item.key" class="config-block" :class="{ 'is-editing': isEditing(item.key) }">
+          <div class="config-head">
+            <strong class="config-title">{{ item.label }}</strong>
+            <div class="config-head-right">
+              <span class="config-tip">{{ item.manual ? '手动提现 · 实时到账' : `T+${payConfig[item.key].days} 自动结算` }}</span>
+              <div v-if="!item.manual" class="config-actions">
+                <template v-if="isEditing(item.key)">
+                  <button class="btn btn-text" type="button" @click="cancelEdit(item.key)">取消</button>
+                  <button class="btn btn-primary btn-sm" type="button" @click="saveEdit(item.key)">保存</button>
+                </template>
+                <button v-else class="btn btn-text" type="button" :disabled="!canEdit" @click="startEdit(item.key)">编辑</button>
+              </div>
+            </div>
+          </div>
+          <p v-if="item.manual" class="config-desc">客户发起提现后实时到账，无需等待结算周期；系统按提现当天的交易生成对账批次。</p>
+          <p v-else class="config-desc">
+            交易成功后 T+<input
+              v-model.number="payConfig[item.key].days"
               class="inline-input"
               type="number"
               min="1"
-              :disabled="!canEdit || !config[item.key].enabled"
-              @change="save"
-            />
-            <span v-else>{{ part.text }}</span>
-          </template>
-        </p>
-      </section>
-
-      <section v-for="item in addressItems" :key="item.key" class="card config-card address-card">
-        <div class="config-head">
-          <strong class="config-title">{{ item.title }}</strong>
-          <span class="config-tip">{{ item.tip }}</span>
-        </div>
-        <div class="address-fields">
-          <div class="address-field">
-            <label>联系人</label>
-            <input v-model.trim="config[item.key].contact" class="form-control" type="text" maxlength="20" placeholder="姓名" :disabled="!canEdit" @change="save" />
-          </div>
-          <div class="address-field">
-            <label>联系电话</label>
-            <input v-model.trim="config[item.key].phone" class="form-control" type="text" maxlength="20" placeholder="手机或座机" :disabled="!canEdit" @change="save" />
-          </div>
-          <div class="address-field is-wide">
-            <label>地址</label>
-            <input v-model.trim="config[item.key].address" class="form-control" type="text" maxlength="80" placeholder="省市区及街道、门牌号等" :disabled="!canEdit" @change="save" />
-          </div>
-        </div>
-      </section>
+              max="30"
+              :disabled="!canEdit || !isEditing(item.key)"
+            /> 天自动生成结算批次；如需提前到账，可由财务手动提现，实时到账。
+          </p>
+          <p v-if="!item.manual" class="pay-note">调整后仅对之后新生成的结算批次生效。</p>
+        </section>
+      </div>
     </div>
   </div>
 </template>
@@ -77,7 +126,10 @@ import { showToast } from '../../../framework/utils/toast.js'
 
 const STORAGE_KEY = 'anshenghua-gold-admin:biz-config:v1'
 
-const modules = [{ key: 'order', label: '订单配置' }]
+const modules = [
+  { key: 'order', label: '订单配置' },
+  { key: 'pay', label: '支付配置' },
+]
 const activeModule = ref('order')
 
 // 业务话术化配置：parts 按顺序拼接成完整说明，input 为内联参数框
@@ -146,6 +198,20 @@ const addressItems = [
   },
 ]
 
+// 支付渠道自动结算天数：T+N 表示交易成功后第 N 天生成结算批次；
+// 各渠道均支持财务手动提现，钱包支付仅有手动提现（实时到账），无需配置结算周期
+const payChannels = [
+  { key: 'wechat', label: '微信支付', manual: false },
+  { key: 'alipay', label: '支付宝', manual: false },
+  { key: 'unionpay', label: '云闪付', manual: false },
+  { key: 'ewallet', label: '钱包支付', manual: true },
+]
+const payConfig = reactive({
+  wechat: { days: 1 },
+  alipay: { days: 1 },
+  unionpay: { days: 1 },
+})
+
 const auth = useAuth()
 const canEdit = auth.hasPermission('config:edit')
 
@@ -171,6 +237,12 @@ function load() {
         config[item.key].address = [legacy.region, legacy.detail].filter(Boolean).join(' ')
       }
     }
+    if (saved.settleCycles && typeof saved.settleCycles === 'object') {
+      for (const channel of payChannels) {
+        const savedDays = saved.settleCycles[channel.key]?.days
+        if (!channel.manual && Number(savedDays) > 0) payConfig[channel.key].days = Number(savedDays)
+      }
+    }
   } catch {
     // 本地配置损坏时按默认值展示
   }
@@ -179,29 +251,75 @@ function load() {
 function save() {
   const snapshot = {}
   for (const item of [...configItems, ...addressItems]) {
-    snapshot[item.key] = { ...config[item.key] }
+    snapshot[item.key] = isEditing(item.key) && drafts[item.key] ? { ...drafts[item.key] } : { ...config[item.key] }
+  }
+  snapshot.settleCycles = {}
+  for (const channel of payChannels) {
+    if (channel.manual) continue
+    snapshot.settleCycles[channel.key] = isEditing(channel.key) && drafts[channel.key]
+      ? { ...drafts[channel.key] }
+      : { ...payConfig[channel.key] }
   }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
 }
 
-function toggle(key) {
-  config[key].enabled = !config[key].enabled
+// 卡片默认只读，逐张进入编辑态后再保存，避免误改
+const editing = reactive({})
+const drafts = {}
+
+function isEditing(key) {
+  return Boolean(editing[key])
+}
+
+function targetOf(key) {
+  return key in payConfig ? payConfig[key] : config[key]
+}
+
+function startEdit(key) {
+  if (!canEdit || isEditing(key)) return
+  drafts[key] = { ...targetOf(key) }
+  editing[key] = true
+}
+
+function cancelEdit(key) {
+  if (drafts[key]) Object.assign(targetOf(key), drafts[key])
+  editing[key] = false
+  delete drafts[key]
+}
+
+function saveEdit(key) {
+  const target = targetOf(key)
+  if (key in payConfig) {
+    target.days = Math.min(30, Math.max(1, Math.round(Number(target.days) || 1)))
+  }
+  editing[key] = false
+  delete drafts[key]
   save()
-  showToast(config[key].enabled ? '已开启并保存' : '已关闭并保存')
+  showToast('已保存')
+}
+
+function toggle(key) {
+  if (!isEditing(key)) return
+  config[key].enabled = !config[key].enabled
 }
 
 onMounted(load)
 </script>
 
 <style scoped>
-.biz-config { display: flex; gap: var(--space-lg); align-items: flex-start; }
-.module-menu { display: flex; flex-direction: column; gap: 2px; width: 200px; flex-shrink: 0; padding: var(--space-sm); }
-.module-item { padding: var(--space-sm) var(--space-md); border: none; border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); font-size: var(--fs-14); text-align: left; cursor: pointer; }
-.module-item:hover { background: var(--bg-muted); }
-.module-item.active { background: var(--color-primary-soft); color: var(--color-primary); font-weight: 600; }
-.config-content { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); flex: 1; min-width: 0; align-content: start; }
-.config-card { padding: var(--space-lg) var(--space-xl); }
+.biz-config { display: flex; align-items: stretch; overflow: hidden; }
+.tab-nav { display: flex; flex-direction: column; gap: var(--space-sm); width: 168px; flex-shrink: 0; padding: var(--space-lg) var(--space-md); background: var(--bg-muted); }
+.tab-nav-item { position: relative; padding: 12px var(--space-lg); border: none; border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); font-size: var(--fs-14); font-family: inherit; text-align: left; cursor: pointer; transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
+.tab-nav-item:hover { color: var(--color-primary); }
+.tab-nav-item.active { background: var(--bg-card); color: var(--color-primary); font-weight: 600; box-shadow: var(--shadow-sm); }
+.config-panel { position: relative; flex: 1; min-width: 0; padding: var(--space-xl); }
+.config-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); align-content: start; }
+.config-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.config-block { padding: var(--space-lg) var(--space-xl); border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-muted); }
 .config-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.config-head-right { display: flex; align-items: center; gap: var(--space-md); }
+.config-actions { display: flex; align-items: center; gap: var(--space-md); }
+.config-subtip { margin: var(--space-xs) 0 0; color: var(--text-muted); font-size: var(--fs-12); }
 .config-title { color: var(--text-main); font-size: var(--fs-14); }
 .config-desc { margin: var(--space-sm) 0 0; color: var(--text-secondary); font-size: var(--fs-13); line-height: 2; }
 .inline-input { width: 90px; height: 30px; margin: 0 var(--space-xs); padding: 0 var(--space-sm); border: 1px solid var(--border-color); border-radius: var(--radius-md); text-align: center; font-size: var(--fs-13); vertical-align: middle; }
@@ -215,9 +333,10 @@ onMounted(load)
 .switch-text { font-size: var(--fs-12); color: var(--text-muted); padding-left: 6px; }
 .switch.on .switch-text { color: #fff; }
 .config-tip { color: var(--text-muted); font-size: var(--fs-12); }
-.address-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); margin-top: var(--space-md); }
+.address-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); margin-top: var(--space-sm); }
 .address-field { display: flex; align-items: center; gap: var(--space-sm); }
 .address-field.is-wide { grid-column: 1 / -1; }
 .address-field label { flex-shrink: 0; width: 60px; color: var(--text-secondary); font-size: var(--fs-13); }
 .address-field .form-control { flex: 1; min-width: 0; height: 30px; font-size: var(--fs-13); }
+.pay-note { margin: var(--space-sm) 0 0; color: var(--text-muted); font-size: var(--fs-12); }
 </style>

@@ -166,6 +166,7 @@ const PRODUCT_CATEGORY_NAMES = {
   bar: '金条',
   zodiac: '生肖金条',
   coin: '金币',
+  material: '金料',
 }
 
 const PRODUCT_AUDIENCE_NAMES = {
@@ -278,7 +279,7 @@ const productSeed = [
     variants: [makeVariant('zodiac-sheet', 1, 728, 26, 5, '上架', 'SPR-ZODIAC-01')], updatedAt: hoursAgo(2), createdAt: daysAgo(32),
   },
   {
-    id: 'zodiac-bar', name: '丁未羊年贺岁金条', category: 'zodiac', audience: 'all',
+    id: 'zodiac-bar', name: '丁未羊年贺岁金条', category: 'zodiac', subCategory: 'zodiac-festival', audience: 'all',
     image: productImages.zodiac, gallery: [productImages.zodiac], status: '上架', stockLowThreshold: 5, sold: 28,
     variants: [makeVariant('zodiac-bar', 20, 12760, 18, 5, '上架', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 50, 31900, 9, 5, '上架', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 100, 63800, 4, 5, '上架', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 200, 127600, 2, 5, '上架', 'SPR-ZODIAC-01')],
     updatedAt: hoursAgo(5), createdAt: daysAgo(30),
@@ -290,17 +291,17 @@ const productSeed = [
     updatedAt: daysAgo(1), createdAt: daysAgo(28),
   },
   {
-    id: 'bar-sheet', name: '足金金条 AU9999 薄片款', category: 'bar', audience: 'all',
+    id: 'bar-sheet', name: '足金金条 AU9999 薄片款', category: 'bar', subCategory: 'bar-invest', audience: 'all',
     image: productImages.bar, gallery: [productImages.bar], status: '上架', stockLowThreshold: 5, sold: 42,
     variants: [makeVariant('bar-sheet', 10, 6380, 26, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-sheet', 20, 12760, 18, 5, '上架', 'SPR-BAR-01')], updatedAt: hoursAgo(1), createdAt: daysAgo(45),
   },
   {
-    id: 'bar-cf', name: '足金金条 AU9999 CF款', category: 'bar', audience: 'individual',
+    id: 'bar-cf', name: '足金金条 AU9999 CF款', category: 'bar', subCategory: 'bar-invest', audience: 'individual',
     image: productImages.bar, gallery: [productImages.bar], status: '上架', stockLowThreshold: 5, sold: 31,
     variants: [makeVariant('bar-cf', 10, 6380, 12, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-cf', 100, 63800, 3, 5, '上架', 'SPR-BAR-01')], updatedAt: hoursAgo(3), createdAt: daysAgo(42),
   },
   {
-    id: 'bar-trapezoid', name: '足金金条 AU9999 梯形款', category: 'bar', audience: 'enterprise',
+    id: 'bar-trapezoid', name: '足金金条 AU9999 梯形款', category: 'bar', subCategory: 'bar-invest', audience: 'enterprise',
     image: productImages.bar, gallery: [productImages.bar], status: '上架', stockLowThreshold: 5, sold: 25,
     variants: [makeVariant('bar-trapezoid', 20, 12760, 15, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 50, 31900, 8, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 100, 63800, 6, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 200, 127600, 0, 5, '上架', 'SPR-BAR-01')],
     updatedAt: hoursAgo(8), createdAt: daysAgo(40),
@@ -311,7 +312,7 @@ const productSeed = [
     variants: [makeVariant('coin', 2, 1356, 22, 5, '上架', 'SPR-COIN-01')], updatedAt: daysAgo(2), createdAt: daysAgo(50),
   },
   {
-    id: 'bean', name: '足金金豆', category: 'bar', audience: 'individual',
+    id: 'bean', name: '足金金豆', category: 'bar', subCategory: 'bar-bean', audience: 'individual',
     image: productImages.bean, gallery: [productImages.bean], status: '上架', stockLowThreshold: 5, sold: 58,
     variants: [makeVariant('bean', 1, 668, 4, 5, '上架', 'SPR-BAR-01')], updatedAt: hoursAgo(6), createdAt: daysAgo(36),
   },
@@ -327,6 +328,8 @@ productSeed.forEach((product) => {
   Object.assign(product, productDetailContent[product.id] || {})
   product.variants.forEach((variant) => {
     variant.ruleId = `${RULE_PREFIX[product.category]}-${variant.grams}G`
+    // 二级分类随商品带出，便于按二级分类筛选库存
+    variant.subCategory = product.subCategory || ''
   })
 })
 
@@ -344,16 +347,66 @@ const productVariants = products.flatMap((product) =>
 )
 mock.seed('productVariants', productVariants)
 
+/** 分类商品数：一级分类包含其子分类下的商品，二级分类只统计自身归类的商品 */
+function categoryProductCount(codes) {
+  return products.filter((item) => codes.includes(item.category) || codes.includes(item.subCategory)).length
+}
+
 const productCategories = [
-  { id: 'bar', name: '金条', code: 'bar', parentId: 0, parentName: '-', level: 1, description: '投资金条、金豆等标准化投资金商品', sort: 1, status: '启用', productCount: products.filter((item) => item.category === 'bar').length, updatedAt: hoursAgo(6), createdAt: daysAgo(90) },
-  { id: 'bar-invest', name: '投资金条', code: 'bar-invest', parentId: 'bar', parentName: '金条', level: 2, description: '标准投资金条与金片', sort: 1, status: '启用', productCount: 0, updatedAt: hoursAgo(7), createdAt: daysAgo(80) },
-  { id: 'bar-bean', name: '金豆', code: 'bar-bean', parentId: 'bar', parentName: '金条', level: 2, description: '小额克重投资金豆', sort: 2, status: '启用', productCount: 0, updatedAt: hoursAgo(8), createdAt: daysAgo(78) },
-  { id: 'zodiac', name: '生肖金条', code: 'zodiac', parentId: 0, parentName: '-', level: 1, description: '生肖贺岁与收藏礼赠系列', sort: 2, status: '启用', productCount: products.filter((item) => item.category === 'zodiac').length, updatedAt: daysAgo(1), createdAt: daysAgo(88) },
-  { id: 'zodiac-festival', name: '贺岁金条', code: 'zodiac-festival', parentId: 'zodiac', parentName: '生肖金条', level: 2, description: '节庆贺岁主题金条', sort: 1, status: '启用', productCount: 0, updatedAt: daysAgo(2), createdAt: daysAgo(70) },
-  { id: 'coin', name: '金币', code: 'coin', parentId: 0, parentName: '-', level: 1, description: '足金投资金币与纪念金币', sort: 3, status: '启用', productCount: products.filter((item) => item.category === 'coin').length, updatedAt: daysAgo(2), createdAt: daysAgo(86) },
-  { id: 'coin-memorial', name: '纪念金币', code: 'coin-memorial', parentId: 'coin', parentName: '金币', level: 2, description: '主题纪念与收藏金币', sort: 1, status: '启用', productCount: 0, updatedAt: daysAgo(3), createdAt: daysAgo(66) },
+  { id: 'bar', name: '金条', code: 'bar', parentId: 0, parentName: '-', level: 1, description: '投资金条、金豆等标准化投资金商品', sort: 1, status: '启用', productCount: categoryProductCount(['bar', 'bar-invest', 'bar-bean']), updatedAt: hoursAgo(6), createdAt: daysAgo(90) },
+  { id: 'bar-invest', name: '投资金条', code: 'bar-invest', parentId: 'bar', parentName: '金条', level: 2, description: '标准投资金条与金片', sort: 1, status: '启用', productCount: categoryProductCount(['bar-invest']), updatedAt: hoursAgo(7), createdAt: daysAgo(80) },
+  { id: 'bar-bean', name: '金豆', code: 'bar-bean', parentId: 'bar', parentName: '金条', level: 2, description: '小额克重投资金豆', sort: 2, status: '启用', productCount: categoryProductCount(['bar-bean']), updatedAt: hoursAgo(8), createdAt: daysAgo(78) },
+  { id: 'zodiac', name: '生肖金条', code: 'zodiac', parentId: 0, parentName: '-', level: 1, description: '生肖贺岁与收藏礼赠系列', sort: 2, status: '启用', productCount: categoryProductCount(['zodiac', 'zodiac-festival']), updatedAt: daysAgo(1), createdAt: daysAgo(88) },
+  { id: 'zodiac-festival', name: '贺岁金条', code: 'zodiac-festival', parentId: 'zodiac', parentName: '生肖金条', level: 2, description: '节庆贺岁主题金条', sort: 1, status: '启用', productCount: categoryProductCount(['zodiac-festival']), updatedAt: daysAgo(2), createdAt: daysAgo(70) },
+  { id: 'coin', name: '金币', code: 'coin', parentId: 0, parentName: '-', level: 1, description: '足金投资金币与纪念金币', sort: 3, status: '启用', productCount: categoryProductCount(['coin', 'coin-memorial']), updatedAt: daysAgo(2), createdAt: daysAgo(86) },
+  { id: 'coin-memorial', name: '纪念金币', code: 'coin-memorial', parentId: 'coin', parentName: '金币', level: 2, description: '主题纪念与收藏金币', sort: 1, status: '启用', productCount: categoryProductCount(['coin-memorial']), updatedAt: daysAgo(3), createdAt: daysAgo(66) },
+  { id: 'material', name: '金料', code: 'material', parentId: 0, parentName: '-', level: 1, description: '原料金料销售，对公结算、客户自提', sort: 4, status: '启用', productCount: categoryProductCount(['material']), updatedAt: hoursAgo(9), createdAt: daysAgo(85) },
 ]
 mock.seed('productCategories', productCategories)
+
+/* ---------- 商品中心：成本管理 ----------
+ * 成本参数存放全局默认口径（费率一律存小数，0.13 = 13%）；
+ * 分类覆盖只存差异科目，留空的科目沿用全局；
+ * 成本方案按「商品分类 × 克重规格」维护生产加工及损耗费，其余科目由参数推导。
+ */
+const costParams = [{
+  id: 'CST-PARAM',
+  materialRate: 0.00035, insuranceRate: 0.006, insuranceCap: 2550,
+  vatRate: 0.13, inputVatRate: 0.13, surtaxRate: 0.12, consumptionRate: 0, stampRate: 0.0003,
+  paymentRate: 0.003, settlementRate: 0.0008,
+  freight: 15, packaging: 1.5, certificate: 1, pricingSoftware: 1,
+  updatedAt: hoursAgo(9), createdAt: daysAgo(85), operator: '李静',
+}]
+mock.seed('costParams', costParams)
+
+const costCategoryOverrides = [
+  {
+    id: 'CST-OVR-MATERIAL', category: 'material',
+    freight: 2, packaging: 0, certificate: 0, pricingSoftware: 0,
+    insuranceRate: 0, paymentRate: 0, settlementRate: 0.0008,
+    remark: '金料对公转账、客户自提：无包装、无证书、无保价与第三方支付',
+    updatedAt: hoursAgo(9), operator: '李静',
+  },
+]
+mock.seed('costCategoryOverrides', costCategoryOverrides)
+
+const investCostTiers = [[1, 8], [2, 8], [5, 20], [10, 8], [20, 16], [30, 24], [50, 25], [100, 50], [200, 100], [500, 250], [1000, 500]]
+const rawCostTiers = [[100, 50], [200, 100], [500, 250], [1000, 500]]
+const costSchemes = [
+  ...investCostTiers.map(([grams, processingFee], index) => ({
+    id: `CST-INVEST-${grams}G`, category: 'bar-invest', categoryName: '投资金条', grams, processingFee,
+    status: '启用', version: 'V1.0', operator: '李静',
+    remark: `投资金条 ${grams} 克 · 加工及损耗 ${processingFee} 元/单`,
+    updatedAt: daysAgo(index * 0.3), createdAt: daysAgo(60 - index),
+  })),
+  ...rawCostTiers.map(([grams, processingFee], index) => ({
+    id: `CST-RAW-${grams}G`, category: 'material', categoryName: '金料', grams, processingFee,
+    status: '启用', version: 'V1.0', operator: '李静',
+    remark: `金料 ${grams} 克 · 加工及损耗 ${processingFee} 元/单`,
+    updatedAt: daysAgo(1 + index * 0.3), createdAt: daysAgo(40 - index),
+  })),
+]
+mock.seed('costSchemes', costSchemes)
 
 const stockRecords = [
   { id: 'STK20261122001', variantId: 'bean:1g', productName: '足金金豆', variantLabel: '1g', changeType: '销售出库', beforeStock: 8, changeQuantity: -4, afterStock: 4, reason: '销售订单支付成功自动扣减', operator: '系统', createdAt: hoursAgo(6) },
@@ -394,12 +447,6 @@ const goldRatePoints = Object.entries(rateSeriesSeed).flatMap(([period, points])
   })),
 )
 mock.seed('goldRatePoints', goldRatePoints)
-
-const goldRateRecords = [
-  { id: 'GR20261122003', rateType: 'sale', rateName: '销售基础金价', changeType: '自动拉取', oldPrice: 607.6, newPrice: 608, source: '上海黄金交易所 Au99.99', reason: '交易时段定时拉取', operator: '系统', createdAt: hoursAgo(0.5) },
-  { id: 'GR20261122001', rateType: 'sale', rateName: '销售基础金价', changeType: '自动拉取', oldPrice: 607.2, newPrice: 607.6, source: '上海黄金交易所 Au99.99', reason: '交易时段定时拉取', operator: '系统', createdAt: hoursAgo(1) },
-]
-mock.seed('goldRateRecords', goldRateRecords)
 
 /* ---------- 商品中心：基础金价策略（休盘 / 接口异常 / 临时锁价） ---------- */
 
@@ -522,7 +569,8 @@ const barTiers = [[1, 41], [2, 25], [5, 19], [10, 13], [20, 12], [30, 12], [50, 
 const zodiacTiers = [1, 20, 30, 50, 100, 200]
 const salePremiumRules = [
   ...barTiers.map(([grams, craftFee], index) => ({
-    id: `${RULE_PREFIX.bar}-${grams}G`, name: `金条 ${grams}克`, code: `${RULE_PREFIX.bar}-${grams}G`, category: 'bar',
+    id: `${RULE_PREFIX.bar}-${grams}G`, name: `金条 ${grams}克`, code: `${RULE_PREFIX.bar}-${grams}G`, category: 'bar-invest',
+    grams,
     premiumType: 'rate', premiumRate: 0, premiumAmount: 0, craftFee, status: '启用', version: 'V1.0',
     enterprisePrice: { premiumType: 'rate', premiumRate: 0, premiumAmount: 0, craftFee: Math.max(0, craftFee - 1) },
     effectiveAt: hoursAgo(1 + index * 0.2), updatedAt: hoursAgo(1 + index * 0.2), operator: '林晓',
@@ -530,6 +578,7 @@ const salePremiumRules = [
   })),
   ...zodiacTiers.map((grams, index) => ({
     id: `${RULE_PREFIX.zodiac}-${grams}G`, name: `生肖金条 ${grams}克`, code: `${RULE_PREFIX.zodiac}-${grams}G`, category: 'zodiac',
+    grams,
     premiumType: 'rate', premiumRate: 0.08, premiumAmount: 0, craftFee: 12, status: '启用', version: 'V1.0',
     enterprisePrice: { premiumType: 'rate', premiumRate: 0.06, premiumAmount: 0, craftFee: 10 },
     effectiveAt: daysAgo(1 + index * 0.3), updatedAt: daysAgo(1 + index * 0.3), operator: '林晓',
@@ -537,10 +586,27 @@ const salePremiumRules = [
   })),
   {
     id: `${RULE_PREFIX.coin}-2G`, name: '金币 2克', code: `${RULE_PREFIX.coin}-2G`, category: 'coin',
+    grams: 2,
     premiumType: 'amount', premiumRate: 0, premiumAmount: 36, craftFee: 15, status: '启用', version: 'V1.0',
     enterprisePrice: { premiumType: 'amount', premiumRate: 0, premiumAmount: 30, craftFee: 13 },
     effectiveAt: daysAgo(2), updatedAt: daysAgo(2), operator: '林晓', remark: '金币 2克档按每克固定金额溢价',
     createdAt: daysAgo(90),
+  },
+  {
+    id: 'SPR-RAW-100G', name: '金料 100克', code: 'SPR-RAW-100G', category: 'material',
+    grams: 100,
+    premiumType: 'rate', premiumRate: 0.05, premiumAmount: 0, craftFee: 0, status: '启用', version: 'V1.2',
+    enterprisePrice: { premiumType: 'rate', premiumRate: 0.04, premiumAmount: 0, craftFee: 0 },
+    effectiveAt: hoursAgo(6), updatedAt: hoursAgo(6), operator: '林晓',
+    remark: '金料按基础金价溢价 5% 定价，企业客户溢价 4%', createdAt: daysAgo(18),
+  },
+  {
+    id: 'SPR-RAW-1000G', name: '金料 1000克', code: 'SPR-RAW-1000G', category: 'material',
+    grams: 1000,
+    premiumType: 'amount', premiumRate: 0, premiumAmount: 0.6, craftFee: 0, status: '停用', version: 'V1.1',
+    enterprisePrice: null,
+    effectiveAt: daysAgo(3), updatedAt: daysAgo(3), operator: '林晓',
+    remark: '大额金料按每克溢价 0.6 元定价，待财务复核后启用', createdAt: daysAgo(16),
   },
 ]
 mock.seed('salePremiumRules', salePremiumRules)
@@ -581,7 +647,7 @@ const salesOrders = salesStatusSeed.map((status, index) => {
     items: [{ productId: product.id, variantId: variant.id, productName: product.name, variantLabel: variant.label, grams: variant.grams, image: product.image, price: variant.price, quantity }],
     userName: customer[0], phone: customer[1], receiver: customer[0], address: customer[2],
     goodsAmount, freightAmount: 0, totalAmount: goodsAmount,
-    payMethod: ['微信支付', '支付宝', '银行卡', '电子钱包', '云闪付'][index % 5], status,
+    payMethod: ['微信支付', '支付宝', '银行卡', '钱包支付', '云闪付'][index % 5], status,
     aftersaleStatus: [9, 10, 11].includes(index) ? '售后中' : '无',
     createdAt, paidAt: paid ? new Date(new Date(createdAt).getTime() + 10 * 60 * 1000).toISOString() : '',
     logistics: shipped ? { carrier: '顺丰速运', trackingNo: `SF1440${String(66210000 + index)}`, shippedAt: hoursAgo(index * 4 + 1) } : null,
@@ -597,7 +663,7 @@ const salesOrders = salesStatusSeed.map((status, index) => {
 mock.seed('salesOrders', salesOrders)
 
 /* ---------- 销售订单：支付流水（同一订单可多次发起支付，每次发起产生一条记录） ---------- */
-const payChannels = ['微信支付', '支付宝', '银行卡', '电子钱包', '云闪付']
+const payChannels = ['微信支付', '支付宝', '银行卡', '钱包支付', '云闪付']
 const payFailReasons = ['支付超时未完成', '用户主动取消支付', '银行卡余额不足', '银行系统繁忙，请稍后重试']
 
 const salePayments = salesOrders.flatMap((order, orderIndex) => {
@@ -1447,7 +1513,7 @@ const dictionarySeed = [
       { id: 1, label: '微信支付', value: 'wechat', sort: 1, status: '启用', remark: '' },
       { id: 2, label: '支付宝', value: 'alipay', sort: 2, status: '启用', remark: '' },
       { id: 3, label: '银行卡', value: 'bank_card', sort: 3, status: '启用', remark: '' },
-      { id: 4, label: '电子钱包', value: 'ewallet', sort: 4, status: '启用', remark: '平台电子钱包余额支付' },
+      { id: 4, label: '钱包支付', value: 'ewallet', sort: 4, status: '启用', remark: '平台钱包余额支付' },
       { id: 5, label: '云闪付', value: 'unionpay', sort: 5, status: '启用', remark: '' },
       { id: 6, label: '线下汇款', value: 'offline', sort: 6, status: '停用', remark: '仅大额订单人工开通' },
     ],
@@ -1684,88 +1750,291 @@ const campaigns = campaignSeed.map(([name, type, scope, ruleText, startOffset, e
 }))
 mock.seed('campaigns', campaigns)
 
-/* ---------- 财务中心：销售对账 / 退款流水 ---------- */
+/* ---------- 财务中心：平台交易流水 / 渠道交易流水 / 销售对账 ---------- */
 
 const FINANCE_OPERATOR = '财务结算 李静'
-const FINANCE_BATCH = 'B20261118'
 
-const saleReconcileSeed = [
-  { orderIndex: 3, status: '待对账' },
-  { orderIndex: 4, status: '待对账' },
-  { orderIndex: 5, status: '有差异', diffReason: '运费补贴未计入平台承担部分，差额待确认' },
-  { orderIndex: 6, status: '已结算' },
-  { orderIndex: 7, status: '已结算' },
-  { orderIndex: 8, status: '已结算' },
-  { orderIndex: 9, status: '有差异', diffReason: '存在待审核售后申请，退款金额暂冻结' },
-  { orderIndex: 10, status: '有差异', diffReason: '退货退款申请审核中，应结金额需扣减' },
-  { orderIndex: 11, status: '待对账' },
+// 结算周期：T+N 表示交易成功后第 N 天生成结算批次；手动提现为实时到账，按提现当日归集
+const reconcileChannels = [
+  { value: 'wechat', cycle: 'T+1', days: 1, tradePrefix: '4200' },
+  { value: 'alipay', cycle: 'T+1', days: 1, tradePrefix: '2026' },
+  { value: 'unionpay', cycle: 'T+1', days: 1, tradePrefix: '6200' },
+  { value: 'ewallet', cycle: '手动提现', days: 0, tradePrefix: 'EW' },
 ]
 
-const saleReconciles = saleReconcileSeed.map((item, seq) => {
-  const order = salesOrders[item.orderIndex]
-  const refundAmount = item.orderIndex === 9 ? 100 : item.orderIndex >= 10 ? order.totalAmount : 0
-  const netGoods = Math.max(0, order.goodsAmount - refundAmount)
-  const platformFee = roundMoney(netGoods * 0.006)
-  const settleAmount = roundMoney(netGoods + order.freightAmount - platformFee)
-  const settled = item.status === '已结算'
-  return {
-    id: `SR202611${String(22001 + seq)}`,
-    orderId: order.id,
-    memberId: order.memberId,
-    userName: order.userName,
-    phone: order.phone,
-    channel: order.payMethod,
-    goodsAmount: order.goodsAmount,
-    freightAmount: order.freightAmount,
-    refundAmount,
-    platformFee,
-    settleAmount,
-    status: item.status,
-    diffAmount: item.status === '有差异' ? roundMoney(Math.abs(settleAmount) * 0.002) : 0,
-    diffReason: item.diffReason || '',
-    settleBatch: settled ? FINANCE_BATCH : '',
-    paidAt: order.paidAt,
-    createdAt: order.paidAt,
-    settledAt: settled ? new Date(new Date(order.paidAt).getTime() + 2 * 24 * 60 * 60 * 1000).toISOString() : '',
-    operator: settled ? FINANCE_OPERATOR : '',
-    remark: '',
-  }
-})
+function localDate(daysBefore = 0) {
+  const date = new Date(Date.now() - daysBefore * 24 * 60 * 60 * 1000)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
 
-const historicalSaleSeed = [
-  ['SO20261028001', '孙悦', '13700008821', '微信支付', 25520, 0, '已结算', 26],
-  ['SO20261028002', '吴迪', '13500004408', '支付宝', 12760, 0, '已结算', 27],
-  ['SO20261028003', '郑凯', '18800009215', '银行卡', 31900, 500, '已结算', 29],
-  ['SO20261028004', '冯雪', '18600007703', '支付宝', 6380, 0, '有差异', 31],
+function shiftDate(dateStr, days) {
+  const date = new Date(`${dateStr}T00:00:00`)
+  date.setDate(date.getDate() + days)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+/** 目标日期距今天的天数，正数表示已过去 */
+function daysAfter(dateStr) {
+  return Math.round((new Date(`${localDate(0)}T00:00:00`) - new Date(`${dateStr}T00:00:00`)) / 86400000)
+}
+
+const reconcileCustomers = [
+  ['周杰', '18600000473'],
+  ['张晨', '13800006621'],
+  ['李萌', '13900001806'],
+  ['王磊', '13600007302'],
+  ['陈晨', '13700004519'],
+  ['刘洋', '13500009027'],
+  ['赵敏', '18800003156'],
+  ['冯雪', '18600007703'],
 ]
-historicalSaleSeed.forEach(([orderId, userName, phone, channel, goodsAmount, refundAmount, status, days], index) => {
-  const platformFee = roundMoney(Math.max(0, goodsAmount - refundAmount) * 0.006)
-  const settleAmount = roundMoney(goodsAmount - refundAmount - platformFee)
-  const settled = status === '已结算'
-  saleReconciles.push({
-    id: `SR202611${String(22010 + index)}`,
-    orderId,
-    memberId: `M${String(index + 21).padStart(6, '0')}`,
-    userName,
-    phone,
-    channel,
-    goodsAmount,
-    freightAmount: 0,
-    refundAmount,
-    platformFee,
-    settleAmount,
-    status,
-    diffAmount: status === '有差异' ? 12.76 : 0,
-    diffReason: status === '有差异' ? '支付方式费率与合同约定不一致，差额待确认' : '',
-    settleBatch: settled ? 'B20261031' : '',
-    paidAt: daysAgo(days),
-    createdAt: daysAgo(days),
-    settledAt: settled ? daysAgo(days - 2) : '',
-    operator: settled ? FINANCE_OPERATOR : '',
-    remark: '',
+const reconcileOrderAmounts = [6360, 12760, 8860, 31900, 25520, 6630, 15800, 4280, 9800, 18600]
+
+// 平台交易流水：支付与退款各为独立一条，退款金额记为负数
+const platformFlows = []
+for (let index = 0; index < 40; index += 1) {
+  const config = reconcileChannels[index % reconcileChannels.length]
+  const tradeDaysAgo = Math.floor(index / reconcileChannels.length)
+  const tradeDate = localDate(tradeDaysAgo)
+  const customer = reconcileCustomers[(index * 5) % reconcileCustomers.length]
+  const isRefund = index % 7 === 4
+  const original = isRefund ? platformFlows[index - reconcileChannels.length] : null
+  const baseAmount = original ? Math.abs(original.amount) : reconcileOrderAmounts[(index * 3 + 1) % reconcileOrderAmounts.length]
+  const amount = isRefund ? -baseAmount : baseAmount
+  const fee = isRefund ? 0 : roundMoney(baseAmount * 0.006)
+  const settleDate = shiftDate(tradeDate, config.days)
+  const tradeTime = new Date(
+    `${tradeDate}T${String(9 + ((index * 3) % 11)).padStart(2, '0')}:${['08', '26', '47', '15', '52'][index % 5]}:${['12', '38', '51', '07', '44'][index % 5]}`
+  ).toISOString()
+  platformFlows.push({
+    id: `PT${tradeDate.replace(/-/g, '')}${String(index + 1).padStart(3, '0')}`,
+    orderId: original ? original.orderId : `SO${tradeDate.slice(0, 4)}${tradeDate.slice(5, 7)}${String(23001 + index)}`,
+    memberId: original ? original.memberId : `M${String((index % 7) + 1).padStart(6, '0')}`,
+    userName: original ? original.userName : customer[0],
+    phone: original ? original.phone : customer[1],
+    channel: config.value,
+    tradeType: isRefund ? '退款' : '支付',
+    amount,
+    fee,
+    settleAmount: roundMoney(amount - fee),
+    status: isRefund ? '退款成功' : '支付成功',
+    tradeNo: `${config.tradePrefix}${String(20261216000000 + index * 137)}`,
+    tradeTime,
+    settleDate,
+    settleBatch: `B${settleDate.replace(/-/g, '')}`,
+    remark: isRefund ? '原路退回至客户支付账户' : '',
+  })
+}
+// 异步通知回调失败的流水：状态停留在处理中，可在平台交易流水页手动同步
+platformFlows[1].status = '支付处理中'
+platformFlows[4].status = '退款处理中'
+
+mock.seed('platformFlows', platformFlows)
+
+// 渠道交易流水：来自支付机构商户对账单，与平台流水存在少量金额、手续费、单边账差异
+const feeMismatchIndexes = new Set([6, 17, 28])
+const amountMismatchIndexes = new Set([7, 20])
+const missingChannelIndexes = new Set([10, 21])
+
+const channelFlows = []
+platformFlows.forEach((flow, index) => {
+  // 钱包支付为平台内部余额支付，不产生支付机构对账单，对账单独处理
+  if (flow.channel === 'ewallet') return
+  if (missingChannelIndexes.has(index)) return
+  const amount = roundMoney(flow.amount + (amountMismatchIndexes.has(index) ? (flow.tradeType === '支付' ? 12.76 : -8) : 0))
+  const fee = roundMoney(feeMismatchIndexes.has(index) ? flow.fee + 2.5 : flow.fee)
+  channelFlows.push({
+    id: `CF${flow.settleDate.replace(/-/g, '')}${String(index + 1).padStart(3, '0')}`,
+    platformFlowNo: flow.id,
+    orderId: flow.orderId,
+    userName: flow.userName,
+    phone: flow.phone,
+    channel: flow.channel,
+    tradeType: flow.tradeType,
+    amount,
+    fee,
+    settleAmount: roundMoney(amount - fee),
+    tradeNo: flow.tradeNo,
+    tradeTime: flow.tradeTime,
+    settleDate: flow.settleDate,
+    settleBatch: flow.settleBatch,
+    reconcileStatus: '待对账',
+    diffType: '',
+    diffReason: '',
   })
 })
+
+// 渠道有平台无：渠道对账单里多出的流水
+const channelOnlySeed = [
+  { daysAgo: 2, channelIndex: 0, tradeType: '支付', amount: 4280 },
+  { daysAgo: 3, channelIndex: 1, tradeType: '退款', amount: -1580 },
+]
+channelOnlySeed.forEach((item, index) => {
+  const config = reconcileChannels[item.channelIndex]
+  const tradeDate = localDate(item.daysAgo)
+  const settleDate = shiftDate(tradeDate, config.days)
+  const customer = reconcileCustomers[(index * 2 + 1) % reconcileCustomers.length]
+  const fee = item.tradeType === '支付' ? roundMoney(item.amount * 0.006) : 0
+  channelFlows.push({
+    id: `CF${settleDate.replace(/-/g, '')}9${String(index + 1).padStart(2, '0')}`,
+    platformFlowNo: '',
+    orderId: `SO${tradeDate.slice(0, 4)}${tradeDate.slice(5, 7)}${String(24001 + index)}`,
+    userName: customer[0],
+    phone: customer[1],
+    channel: config.value,
+    tradeType: item.tradeType,
+    amount: item.amount,
+    fee,
+    settleAmount: roundMoney(item.amount - fee),
+    tradeNo: `${config.tradePrefix}${String(20261216990000 + index)}`,
+    tradeTime: new Date(`${tradeDate}T16:${String(20 + index * 7).padStart(2, '0')}:${['33', '48'][index]}`).toISOString(),
+    settleDate,
+    settleBatch: `B${settleDate.replace(/-/g, '')}`,
+    reconcileStatus: '有差异',
+    diffType: '渠道有平台无',
+    diffReason: '渠道对账单存在平台未记录的流水',
+  })
+})
+
+// 平台流水与渠道流水逐笔比对：确定每笔流水的差异类型与差额
+const channelByPlatformNo = new Map()
+channelFlows.forEach((flow) => {
+  if (flow.platformFlowNo) channelByPlatformNo.set(flow.platformFlowNo, flow)
+})
+
+const DIFF_REASONS = {
+  金额不一致: '部分流水金额与渠道对账单不一致，差额待确认',
+  手续费不一致: '渠道手续费与平台计算不一致，差额待确认',
+  平台有渠道无: '存在平台已记录但渠道对账单缺失的流水',
+  渠道有平台无: '渠道对账单存在平台未记录的流水',
+}
+
+function diffOf(flow) {
+  const channel = channelByPlatformNo.get(flow.id)
+  if (!channel) return { type: '平台有渠道无', amount: flow.settleAmount }
+  if (roundMoney(channel.amount) !== roundMoney(flow.amount)) {
+    return { type: '金额不一致', amount: roundMoney(flow.settleAmount - channel.settleAmount) }
+  }
+  if (roundMoney(channel.fee) !== roundMoney(flow.fee)) {
+    return { type: '手续费不一致', amount: roundMoney(flow.settleAmount - channel.settleAmount) }
+  }
+  return { type: '', amount: 0 }
+}
+
+// 对账批次：按支付方式 × 结算日归集两侧流水后比对
+const batchGroups = new Map()
+function batchGroupOf(flow) {
+  const key = `${flow.channel}|${flow.settleDate}`
+  if (!batchGroups.has(key)) {
+    batchGroups.set(key, { channel: flow.channel, settleDate: flow.settleDate, platform: [], channelSide: [] })
+  }
+  return batchGroups.get(key)
+}
+// 钱包支付的对账单独处理，不纳入本模块的对账批次
+platformFlows.forEach((flow) => {
+  if (flow.channel !== 'ewallet') batchGroupOf(flow).platform.push(flow)
+})
+channelFlows.forEach((flow) => batchGroupOf(flow).channelSide.push(flow))
+
+const saleReconciles = [...batchGroups.values()]
+  .map((group) => {
+    const config = reconcileChannels.find((item) => item.value === group.channel)
+    const channelIndex = reconcileChannels.findIndex((item) => item.value === group.channel)
+    const channelById = new Map()
+    group.channelSide.forEach((flow) => {
+      if (flow.platformFlowNo) channelById.set(flow.platformFlowNo, flow)
+    })
+    const platformIds = new Set(group.platform.map((flow) => flow.id))
+    const flows = []
+    const diffTypes = new Set()
+
+    group.platform.forEach((flow) => {
+      const channel = channelById.get(flow.id)
+      const diff = diffOf(flow)
+      if (diff.type) diffTypes.add(diff.type)
+      flows.push({
+        platformFlowId: flow.id,
+        orderId: flow.orderId,
+        tradeType: flow.tradeType,
+        platformAmount: flow.amount,
+        platformFee: flow.fee,
+        platformSettle: flow.settleAmount,
+        channelAmount: channel ? channel.amount : null,
+        channelFee: channel ? channel.fee : null,
+        channelSettle: channel ? channel.settleAmount : null,
+        diffAmount: diff.amount,
+        diffType: diff.type,
+      })
+    })
+    group.channelSide
+      .filter((flow) => !flow.platformFlowNo || !platformIds.has(flow.platformFlowNo))
+      .forEach((flow) => {
+        diffTypes.add('渠道有平台无')
+        flows.push({
+          platformFlowId: '',
+          orderId: flow.orderId,
+          tradeType: flow.tradeType,
+          platformAmount: null,
+          platformFee: null,
+          platformSettle: null,
+          channelAmount: flow.amount,
+          channelFee: flow.fee,
+          channelSettle: flow.settleAmount,
+          diffAmount: roundMoney(-flow.settleAmount),
+          diffType: '渠道有平台无',
+        })
+      })
+
+    const platformSettleTotal = roundMoney(group.platform.reduce((total, flow) => total + flow.settleAmount, 0))
+    const channelSettleTotal = roundMoney(group.channelSide.reduce((total, flow) => total + flow.settleAmount, 0))
+    const hasDiff = diffTypes.size > 0
+    const settlePassed = daysAfter(group.settleDate)
+    const status = hasDiff ? '有差异' : settlePassed >= 2 ? '已核对' : '待对账'
+    const settled = status === '已核对'
+    const tradeDate = shiftDate(group.settleDate, -config.days)
+    return {
+      id: `SR${group.settleDate.replace(/-/g, '')}${String(channelIndex + 1).padStart(2, '0')}`,
+      channel: group.channel,
+      cycle: config.cycle,
+      settleDate: group.settleDate,
+      tradeRange: `${tradeDate} 00:00 ~ 23:59`,
+      orderCount: group.platform.length,
+      goodsAmount: roundMoney(group.platform.filter((flow) => flow.amount > 0).reduce((sum, flow) => sum + flow.amount, 0)),
+      refundAmount: roundMoney(Math.abs(group.platform.filter((flow) => flow.amount < 0).reduce((sum, flow) => sum + flow.amount, 0))),
+      platformFee: roundMoney(group.platform.reduce((sum, flow) => sum + flow.fee, 0)),
+      settleAmount: platformSettleTotal,
+      channelSettleAmount: channelSettleTotal,
+      status,
+      diffAmount: roundMoney(platformSettleTotal - channelSettleTotal),
+      diffReason: hasDiff ? [...diffTypes].map((type) => DIFF_REASONS[type]).join('；') : '',
+      settleBatch: settled ? `B${group.settleDate.replace(/-/g, '')}` : '',
+      createdAt: new Date(`${group.settleDate}T10:00:00`).toISOString(),
+      settledAt: settled ? new Date(`${group.settleDate}T10:30:00`).toISOString() : '',
+      operator: settled ? FINANCE_OPERATOR : '',
+      remark: '',
+      flows,
+    }
+  })
+  .sort((a, b) => String(b.settleDate).localeCompare(String(a.settleDate)) || String(a.channel).localeCompare(String(b.channel)))
 mock.seed('saleReconciles', saleReconciles)
+
+// 回写渠道流水的对账结果
+const diffByPlatformFlow = new Map()
+saleReconciles.forEach((batch) => {
+  batch.flows.forEach((row) => {
+    if (row.platformFlowId && row.diffType) diffByPlatformFlow.set(row.platformFlowId, row)
+  })
+})
+channelFlows.forEach((flow) => {
+  if (!flow.platformFlowNo) return
+  const diff = diffByPlatformFlow.get(flow.platformFlowNo)
+  flow.reconcileStatus = diff ? '有差异' : daysAfter(flow.settleDate) >= 2 ? '已核对' : '待对账'
+  flow.diffType = diff?.diffType || ''
+  flow.diffReason = diff ? DIFF_REASONS[diff.diffType] : ''
+})
+mock.seed('channelFlows', channelFlows)
+
+/* ---------- 财务中心：退款流水 ---------- */
 
 const refundStatusByAfterSale = ['待处理', '待处理', '处理中', '已退款', '已关闭', '已关闭']
 
@@ -1855,7 +2124,7 @@ const SALE_CHANNEL_SPLITS = [
   { channel: '微信支付', share: 0.4, orderShare: 0.42, refundRate: 0.012 },
   { channel: '支付宝', share: 0.32, orderShare: 0.32, refundRate: 0.008 },
   { channel: '银行卡', share: 0.14, orderShare: 0.13, refundRate: 0.004 },
-  { channel: '电子钱包', share: 0.08, orderShare: 0.08, refundRate: 0.006 },
+  { channel: '钱包支付', share: 0.08, orderShare: 0.08, refundRate: 0.006 },
   { channel: '云闪付', share: 0.06, orderShare: 0.05, refundRate: 0.003 },
 ]
 const saleReportDaily = dashboardDaily.flatMap((day) => SALE_CHANNEL_SPLITS.map((item, index) => {
@@ -2550,18 +2819,6 @@ const priceAlertTriggers = Array.from({ length: 11 }, (_, index) => {
 })
 mock.seed('priceAlertTriggers', priceAlertTriggers)
 
-const priceAlertSmartConfig = {
-  id: 'PASMART202612',
-  enabled: true,
-  thresholdPct: 1.2,
-  dailyLimit: 3,
-  cooldownMinutes: 30,
-  effectiveTime: '交易日 09:00-18:00',
-  updatedBy: '运营专员',
-  updatedAt: daysAgo(2),
-}
-mock.seed('priceAlertSmartConfig', [priceAlertSmartConfig])
-
 const PRICE_ALERT_SUBSCRIPTION_SEED = [
   { memberName: '张晨', phone: '13800006601', customerType: '个人', memberLevel: 'L3', direction: '跌破', targetPrice: 650.0, status: '待触发', subscribedDaysAgo: 2, triggeredHoursAgo: null, lastPushResult: '-' },
   { memberName: '李萌', phone: '13900002208', customerType: '个人', memberLevel: 'L2', direction: '涨破', targetPrice: 680.0, status: '待触发', subscribedDaysAgo: 3, triggeredHoursAgo: null, lastPushResult: '-' },
@@ -2632,15 +2889,113 @@ const priceAlertDeliveries = Array.from({ length: 24 }, (_, index) => {
 })
 mock.seed('priceAlertDeliveries', priceAlertDeliveries)
 
-const priceAlertDailyStats = Array.from({ length: 7 }, (_, index) => ({
-  id: `PAD202612${String(33001 + index)}`,
-  date: daysAgo(6 - index).slice(0, 10),
-  subscribed: [28, 35, 31, 42, 38, 46, 33][index],
-  triggered: [12, 16, 14, 21, 18, 24, 17][index],
-  success: [11, 15, 13, 19, 17, 22, 16][index],
-  failed: [1, 1, 1, 2, 1, 2, 1][index],
-}))
-mock.seed('priceAlertDailyStats', priceAlertDailyStats)
+/* ---------- 金价管理：上金所会员交易（合约 / 委托 / 成交 / 金料入库 / 会员资金） ---------- */
+
+// 合约参数按上金所公开合约资料：交易单位、涨跌停幅度、保证金比例
+// 现货实盘钱货两讫，按全额资金占用；延期交收按保证金比例占用
+const sgeContracts = [
+  {
+    id: 'Au99.99', code: 'Au99.99', name: '黄金9999', marketType: '现货实盘', unitGrams: 10,
+    minLots: 1, maxLots: 50000, limitRate: 0.3, marginRate: 1, warehouse: '上海·中工美指定仓库',
+    prevSettle: 759.5, latest: 759.8, high: 761.3, low: 758.6,
+    bidPrice: 759.79, bidVolume: 320, askPrice: 759.81, askVolume: 288,
+    volume: 183600, openInterest: 0, status: '连续交易',
+  },
+  {
+    id: 'Au99.95', code: 'Au99.95', name: '黄金9995', marketType: '现货实盘', unitGrams: 1000,
+    minLots: 1, maxLots: 500, limitRate: 0.3, marginRate: 1, warehouse: '上海·中工美指定仓库',
+    prevSettle: 759.2, latest: 759.5, high: 761, low: 758.2,
+    bidPrice: 759.49, bidVolume: 62, askPrice: 759.52, askVolume: 54,
+    volume: 126, openInterest: 0, status: '连续交易',
+  },
+  {
+    id: 'Au99.5', code: 'Au99.5', name: '黄金995', marketType: '现货实盘', unitGrams: 12500,
+    minLots: 1, maxLots: 200, limitRate: 0.3, marginRate: 1, warehouse: '上海·中工美指定仓库',
+    prevSettle: 757.6, latest: 757.9, high: 759.4, low: 756.6,
+    bidPrice: 757.88, bidVolume: 6, askPrice: 757.92, askVolume: 4,
+    volume: 18, openInterest: 0, status: '连续交易',
+  },
+  {
+    id: 'Au100g', code: 'Au100g', name: '黄金100克', marketType: '现货实盘', unitGrams: 100,
+    minLots: 1, maxLots: 500, limitRate: 0.3, marginRate: 1, warehouse: '上海·中工美指定仓库',
+    prevSettle: 759.6, latest: 759.9, high: 761.5, low: 758.8,
+    bidPrice: 759.89, bidVolume: 12, askPrice: 759.92, askVolume: 15,
+    volume: 3520, openInterest: 0, status: '连续交易',
+  },
+  {
+    id: 'Au(T+D)', code: 'Au(T+D)', name: '黄金延期', marketType: '延期交收', unitGrams: 1000,
+    minLots: 1, maxLots: 2000, limitRate: 0.06, marginRate: 0.06, warehouse: '上海·中工美指定仓库',
+    prevSettle: 759.9, latest: 759.6, high: 762.4, low: 758.1,
+    bidPrice: 759.59, bidVolume: 210, askPrice: 759.62, askVolume: 198,
+    volume: 35600, openInterest: 182400, status: '连续交易',
+  },
+  {
+    id: 'mAu(T+D)', code: 'mAu(T+D)', name: '迷你黄金延期', marketType: '延期交收', unitGrams: 100,
+    minLots: 1, maxLots: 2000, limitRate: 0.06, marginRate: 0.06, warehouse: '上海·中工美指定仓库',
+    prevSettle: 759.35, latest: 759.65, high: 762.2, low: 758,
+    bidPrice: 759.63, bidVolume: 860, askPrice: 759.66, askVolume: 910,
+    volume: 45200, openInterest: 96400, status: '连续交易',
+  },
+  {
+    id: 'Au(T+N1)', code: 'Au(T+N1)', name: '黄金单月延期', marketType: '延期交收', unitGrams: 1000,
+    minLots: 1, maxLots: 2000, limitRate: 0.06, marginRate: 0.08, warehouse: '上海·中工美指定仓库',
+    prevSettle: 760.1, latest: 760.4, high: 763, low: 759,
+    bidPrice: 760.38, bidVolume: 46, askPrice: 760.42, askVolume: 52,
+    volume: 6800, openInterest: 21800, status: '连续交易',
+  },
+  {
+    id: 'Au(T+N2)', code: 'Au(T+N2)', name: '黄金双月延期', marketType: '延期交收', unitGrams: 1000,
+    minLots: 1, maxLots: 2000, limitRate: 0.06, marginRate: 0.08, warehouse: '上海·中工美指定仓库',
+    prevSettle: 760.9, latest: 761.2, high: 763.8, low: 759.8,
+    bidPrice: 761.18, bidVolume: 24, askPrice: 761.24, askVolume: 28,
+    volume: 5400, openInterest: 18600, status: '连续交易',
+  },
+]
+mock.seed('sgeContracts', sgeContracts)
+
+const sgeAccount = [
+  {
+    id: 'self',
+    accountNo: 'SGE-ASH-0001',
+    memberName: '安盛华黄金交易会员',
+    memberType: '综合类会员',
+    seat: '自营席位',
+    available: 4286500,
+    marginOccupied: 227880,
+    stockGrams: 26800,
+    updatedAt: hoursAgo(0.1),
+  },
+]
+mock.seed('sgeAccount', sgeAccount)
+
+const sgeOrders = [
+  { id: 'SGEO20261215001', contractCode: 'Au99.99', marketType: '现货实盘', direction: '买入', instruction: '普通限价', price: 759.5, lots: 200, filledLots: 200, status: '全部成交', createdAt: hoursAgo(2.4), operator: '林晓' },
+  { id: 'SGEO20261215002', contractCode: 'Au99.99', marketType: '现货实盘', direction: '买入', instruction: '普通限价', price: 759.3, lots: 100, filledLots: 60, status: '部分成交', createdAt: hoursAgo(1.8), operator: '林晓' },
+  { id: 'SGEO20261215003', contractCode: 'Au100g', marketType: '现货实盘', direction: '买入', instruction: '市价FAK', price: 0, lots: 5, filledLots: 5, status: '全部成交', createdAt: hoursAgo(1.2), operator: '陈可' },
+  { id: 'SGEO20261215004', contractCode: 'Au99.99', marketType: '现货实盘', direction: '卖出', instruction: '普通限价', price: 760.2, lots: 80, filledLots: 80, status: '全部成交', createdAt: hoursAgo(0.9), operator: '林晓' },
+  { id: 'SGEO20261215005', contractCode: 'Au(T+D)', marketType: '延期交收', direction: '买入', instruction: '普通限价', price: 759.8, lots: 20, filledLots: 0, status: '已报', createdAt: hoursAgo(0.6), operator: '林晓' },
+  { id: 'SGEO20261215006', contractCode: 'mAu(T+D)', marketType: '延期交收', direction: '买入', instruction: '限价FOK', price: 759.1, lots: 300, filledLots: 0, status: '已撤销', createdAt: hoursAgo(0.5), operator: '陈可' },
+  { id: 'SGEO20261215007', contractCode: 'Au99.95', marketType: '现货实盘', direction: '买入', instruction: '普通限价', price: 759.5, lots: 2, filledLots: 0, status: '已报', createdAt: hoursAgo(0.3), operator: '林晓' },
+  { id: 'SGEO20261215008', contractCode: 'Au99.99', marketType: '现货实盘', direction: '买入', instruction: '普通限价', price: 758.9, lots: 50, filledLots: 0, status: '已撤销', createdAt: hoursAgo(0.2), operator: '陈可' },
+  { id: 'SGEO20261215009', contractCode: 'Au(T+D)', marketType: '延期交收', direction: '买入', instruction: '普通限价', price: 759.6, lots: 5, filledLots: 5, status: '全部成交', createdAt: hoursAgo(1.4), operator: '林晓' },
+]
+mock.seed('sgeOrders', sgeOrders)
+
+const sgeTrades = [
+  { id: 'SGET20261215001', orderId: 'SGEO20261215001', contractCode: 'Au99.99', marketType: '现货实盘', direction: '买入', price: 759.5, lots: 200, grams: 2000, amount: 1519000, createdAt: hoursAgo(2.4), operator: '林晓' },
+  { id: 'SGET20261215002', orderId: 'SGEO20261215002', contractCode: 'Au99.99', marketType: '现货实盘', direction: '买入', price: 759.3, lots: 60, grams: 600, amount: 455580, createdAt: hoursAgo(1.7), operator: '林晓' },
+  { id: 'SGET20261215003', orderId: 'SGEO20261215003', contractCode: 'Au100g', marketType: '现货实盘', direction: '买入', price: 759.9, lots: 5, grams: 500, amount: 379950, createdAt: hoursAgo(1.2), operator: '陈可' },
+  { id: 'SGET20261215004', orderId: 'SGEO20261215004', contractCode: 'Au99.99', marketType: '现货实盘', direction: '卖出', price: 760.2, lots: 80, grams: 800, amount: 608160, createdAt: hoursAgo(0.9), operator: '林晓' },
+  { id: 'SGET20261215005', orderId: 'SGEO20261215009', contractCode: 'Au(T+D)', marketType: '延期交收', direction: '买入', price: 759.6, lots: 5, grams: 5000, amount: 3798000, createdAt: hoursAgo(1.4), operator: '林晓' },
+]
+mock.seed('sgeTrades', sgeTrades)
+
+const sgeStockIns = [
+  { id: 'SGEI20261215001', orderId: 'SGEO20261215001', contractCode: 'Au99.99', warehouse: '上海·中工美指定仓库', grams: 2000, status: '已入库', createdAt: hoursAgo(2.2) },
+  { id: 'SGEI20261215002', orderId: 'SGEO20261215002', contractCode: 'Au99.99', warehouse: '上海·中工美指定仓库', grams: 600, status: '待入库', createdAt: hoursAgo(1.6) },
+  { id: 'SGEI20261215003', orderId: 'SGEO20261215003', contractCode: 'Au100g', warehouse: '上海·中工美指定仓库', grams: 500, status: '待入库', createdAt: hoursAgo(1.1) },
+]
+mock.seed('sgeStockIns', sgeStockIns)
 
 /* ---------- 交易中心：异常单（独立记录，不是订单状态） ---------- */
 

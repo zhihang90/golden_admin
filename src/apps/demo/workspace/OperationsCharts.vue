@@ -20,12 +20,11 @@
         <div class="card-head">
           <div>
             <h3>订单总览</h3>
-            <p>付款订单看规模，退款与售后看异常比例</p>
+            <p>付款订单看规模，退款看异常比例</p>
           </div>
           <div class="card-totals">
             <span>付款 <b>{{ orderTotals.paid }}</b> 笔</span>
             <span>退款 <b>{{ orderTotals.refund }}</b> 笔</span>
-            <span>售后 <b>{{ orderTotals.afterSale }}</b> 笔</span>
           </div>
         </div>
         <svg class="chart" viewBox="0 0 440 168" role="img" aria-label="订单趋势">
@@ -34,12 +33,10 @@
           </g>
           <rect v-for="bar in orderChart.bars" :key="bar.x" class="bar-paid" :x="bar.x" :y="bar.y" :width="bar.w" :height="bar.h" rx="2" />
           <polyline class="line-refund" :points="orderChart.refundLine" />
-          <polyline class="line-aftersale" :points="orderChart.afterSaleLine" />
         </svg>
         <div class="legend">
           <span><i class="dot-paid"></i>付款订单</span>
           <span><i class="dot-refund"></i>退款订单</span>
-          <span><i class="dot-aftersale"></i>售后订单</span>
         </div>
       </article>
 
@@ -200,14 +197,12 @@ const dailyRows = computed(() =>
   rangeDays.value.map((date) => ({
     date,
     ...(dailyMap.value.get(date) || { paid: 0, paidAmount: 0, refundAmount: 0, netAmount: 0, refundOrders: 0 }),
-    afterSale: Math.round((dailyMap.value.get(date)?.refundOrders || 0) * 1.15),
   })),
 )
 
 const orderTotals = computed(() => ({
   paid: dailyRows.value.reduce((sum, row) => sum + row.paid, 0),
   refund: dailyRows.value.reduce((sum, row) => sum + row.refundOrders, 0),
-  afterSale: dailyRows.value.reduce((sum, row) => sum + row.afterSale, 0),
 }))
 
 const salesTotals = computed(() => ({
@@ -254,8 +249,8 @@ function buildBarLineChart(rows, barField, lineFields) {
 }
 
 const orderChart = computed(() => {
-  const built = buildBarLineChart(dailyRows.value, 'paid', ['refundOrders', 'afterSale'])
-  return { grid: built.grid, bars: built.bars, refundLine: built.lines[0], afterSaleLine: built.lines[1] }
+  const built = buildBarLineChart(dailyRows.value, 'paid', ['refundOrders'])
+  return { grid: built.grid, bars: built.bars, refundLine: built.lines[0] }
 })
 
 const salesChart = computed(() => {
@@ -416,7 +411,6 @@ const userChart = computed(() => {
 .bar-amount { fill: var(--color-primary); opacity: 0.3; }
 .bar-new { fill: var(--color-primary); opacity: 0.4; }
 .line-refund { fill: none; stroke: var(--color-danger); stroke-width: 1.6; }
-.line-aftersale { fill: none; stroke: var(--color-warning); stroke-width: 1.6; }
 .line-net { fill: none; stroke: var(--color-success); stroke-width: 1.8; }
 .line-active { fill: none; stroke: var(--color-success); stroke-width: 1.6; }
 .line-silent { fill: none; stroke: var(--color-danger); stroke-width: 1.6; }
@@ -425,7 +419,6 @@ const userChart = computed(() => {
 .legend i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; }
 .dot-paid { background: var(--color-primary); opacity: 0.5; }
 .dot-refund { background: var(--color-danger); }
-.dot-aftersale { background: var(--color-warning); }
 .dot-net { background: var(--color-success); }
 .product-chart { display: flex; align-items: center; gap: var(--space-lg); margin-top: var(--space-md); }
 .product-chart svg { width: 180px; height: 180px; flex-shrink: 0; }

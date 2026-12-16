@@ -23,11 +23,14 @@
             :key="index"
             type="button"
             class="pro-select-option"
-            :class="{ 'is-selected': index === selectedIndex, 'is-active': index === activeIndex, 'is-disabled': option.disabled }"
+            :class="{ 'is-selected': index === selectedIndex, 'is-active': index === activeIndex, 'is-disabled': option.disabled, 'is-child': option.depth > 0 }"
+            :style="option.depth > 0 ? { paddingLeft: `${10 + option.depth * 16}px` } : null"
             :disabled="option.disabled"
             @click="choose(option)"
           >
-            <span class="pro-select-option-label">{{ option.label }}</span>
+            <span class="pro-select-option-label">
+              <span v-if="option.depth > 0" class="pro-select-option-branch" aria-hidden="true">└</span>{{ option.label }}
+            </span>
             <Check v-if="index === selectedIndex" :size="14" :stroke-width="2.4" />
           </button>
         </div>
@@ -84,10 +87,12 @@ function readOptions() {
     value: option._value !== undefined ? option._value : option.value,
     label: (option.textContent || '').trim(),
     disabled: option.disabled,
+    // data-depth 用于多级分类等层级下拉，选项按层级缩进展示
+    depth: Math.max(0, Number(option.dataset?.depth || 0)),
   }))
   // 选项未变化时直接跳过，避免「读选项 → 更新响应式 → 重渲染 → 再次触发」的死循环
   const signature = list
-    .map((option) => `${typeof option.value}:${String(option.value)}\u0000${option.label}\u0000${option.disabled ? 1 : 0}`)
+    .map((option) => `${typeof option.value}:${String(option.value)}\u0000${option.label}\u0000${option.disabled ? 1 : 0}\u0000${option.depth}`)
     .join('\u0001')
   if (signature === optionSignature) return
   optionSignature = signature

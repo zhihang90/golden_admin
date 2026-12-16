@@ -17,6 +17,7 @@ import {
   Box,
   FileText,
   Percent,
+  Calculator,
   // 交易中心
   ShoppingCart,
   PackageCheck,
@@ -63,6 +64,7 @@ export const menuIcons = {
   box: Box,
   'file-text': FileText,
   percent: Percent,
+  calculator: Calculator,
   // 交易中心
   'shopping-cart': ShoppingCart,
   'package-check': PackageCheck,

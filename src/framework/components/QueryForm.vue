@@ -17,7 +17,7 @@
             :disabled="loading"
           >
             <option value="">{{ field.placeholder || '全部' }}</option>
-            <option v-for="option in field.options || []" :key="option.value" :value="option.value">
+            <option v-for="option in field.options || []" :key="option.value" :value="option.value" :data-depth="option.depth || 0">
               {{ option.label }}
             </option>
           </ProSelect>

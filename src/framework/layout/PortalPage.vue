@@ -62,15 +62,14 @@ const TODO_GROUPS = [
     label: '交易中心',
     items: [
       { key: 'delivery', label: '待发货订单', dataset: 'salesOrders', status: '待发货', page: 'delivery-pending', permission: 'logistics:view' },
-      { key: 'aftersale', label: '待审核售后', dataset: 'afterSales', status: '待审核', page: 'sale-aftersale', permission: 'trade:view' },
     ],
   },
   {
     key: 'finance',
     label: '财务结算',
     items: [
-      { key: 'saleReconcilePending', label: '待对账销售单', dataset: 'saleReconciles', status: '待对账', page: 'reconcile-pending', permission: 'finance:view' },
-      { key: 'saleReconcileDiff', label: '销售对账差异', dataset: 'saleReconciles', status: '有差异', page: 'reconcile-diff', permission: 'finance:view' },
+      { key: 'saleReconcilePending', label: '待对账批次', dataset: 'saleReconciles', status: '待对账', page: 'reconcile-pending', permission: 'finance:view' },
+      { key: 'saleReconcileDiff', label: '对账差异批次', dataset: 'saleReconciles', status: '有差异', page: 'reconcile-diff', permission: 'finance:view' },
       { key: 'refund', label: '待处理退款', dataset: 'refundFlows', status: '待处理', page: 'finance-refund', permission: 'finance:view' },
     ],
   },
@@ -219,12 +218,6 @@ onActivated(() => {
 
 .todo-groups {
   margin-top: var(--space-2xl);
-}
-.group-title {
-  margin: 0 0 var(--space-md);
-  font-size: var(--fs-16);
-  font-weight: 600;
-  color: var(--text-main);
 }
 .card-grid {
   display: flex;

@@ -69,7 +69,6 @@
         <div class="cell-actions">
           <button class="btn btn-text" type="button" @click="openDetail(row)">详情</button>
           <button v-permission="'trade:edit'" class="btn btn-text" type="button" @click="openAction('remark', row)">备注</button>
-          <button v-if="row.aftersaleStatus && row.aftersaleStatus !== '无'" class="btn btn-text" type="button" @click="goAftersale(row)">售后</button>
         </div>
       </template>
     </ListPage>
@@ -235,7 +234,7 @@
 
 <script setup>
 import { computed, onActivated, onDeactivated, onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
@@ -247,7 +246,6 @@ import { addTradeLog, mock, paginateRows } from '../mock.js'
 import { loadDictOptions } from '../dicts.js'
 
 const route = useRoute()
-const router = useRouter()
 const listRef = ref(null)
 const statusTabs = ['全部', '待支付', '待发货', '待收货', '已完成', '已取消']
 const activeTab = ref('全部')
@@ -428,15 +426,6 @@ async function submitAction() {
   }
 }
 
-async function goAftersale(row) {
-  try {
-    await router.push({ path: '/admin/sale-aftersale', query: { orderId: row.id } })
-  } catch (error) {
-    console.error('[SaleOrderList] 售后页面跳转失败', error)
-    showToast('售后页面跳转失败，请重试')
-  }
-}
-
 function openOrderFromRoute() {
   const query = route.query.orderId
   const orderId = Array.isArray(query) ? query[0] : query
@@ -503,7 +492,6 @@ onMounted(() => {
 .desc-wide { grid-column: 1 / -1; }
 .mono { font-family: var(--font-mono); font-size: var(--fs-12); }
 .notice-box { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-md); background: var(--color-info-soft); color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.6; }
-.notice-box.danger { background: var(--color-danger-soft); color: var(--color-danger); }
 .notice-box small { color: var(--text-muted); }
 .log-list { display: flex; flex-direction: column; }
 .log-item { display: block; position: relative; padding: 0 0 var(--space-xl) var(--space-lg); border-left: 1px solid var(--border-color); border-bottom: none; }

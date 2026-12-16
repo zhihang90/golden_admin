@@ -71,12 +71,12 @@
 
         <div class="form-row" :class="{ 'is-single': form.type !== '满减券' }">
           <div v-if="form.type === '满减券'" class="form-item">
-            <label class="form-label"><span class="required">*</span>使用门槛（元）</label>
-            <input v-model.number="form.threshold" class="form-control" type="number" min="0" />
+            <label class="form-label"><span class="required">*</span>使用门槛</label>
+            <UnitInput v-model="form.threshold" unit="元" :min="0" />
           </div>
           <div class="form-item">
-            <label class="form-label"><span class="required">*</span>{{ form.type === '折扣券' ? '折扣（如 9.5）' : '优惠金额（元）' }}</label>
-            <input v-model.number="form.value" class="form-control" type="number" min="0" step="0.1" />
+            <label class="form-label"><span class="required">*</span>{{ form.type === '折扣券' ? '折扣' : '优惠金额' }}</label>
+            <UnitInput v-model="form.value" :unit="form.type === '折扣券' ? '折' : '元'" :min="0" :step="0.1" />
           </div>
         </div>
 
@@ -113,6 +113,7 @@ import { onActivated, onDeactivated, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import RadioGroup from '../../../framework/components/RadioGroup.vue'
+import UnitInput from '../../../framework/components/UnitInput.vue'
 import { showToast } from '../../../framework/utils/toast.js'
 import { formatMoney } from '../../../framework/utils/money.js'
 import { mock, paginateRows } from '../mock.js'
