@@ -8,7 +8,7 @@ import { demoNav } from './nav.js'
  * 之后导航以菜单的启用 / 停用状态为准，停用的目录连同子项整体不展示。
  */
 
-const STORAGE_KEY = 'anshenghua-gold-admin:menus:v55'
+const STORAGE_KEY = 'anshenghua-gold-admin:menus:v59'
 
 /** 本期停用的页面菜单：无 */
 const DISABLED_PAGES = []

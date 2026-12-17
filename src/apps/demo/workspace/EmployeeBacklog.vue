@@ -37,7 +37,7 @@ function percent(item) {
 </script>
 
 <style scoped>
-.backlog-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-md); }
+.backlog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-md); }
 .backlog-card {
   display: flex;
   flex-direction: column;

@@ -31,6 +31,9 @@
                 <component :is="tabIcon(tab)" :size="18" :stroke-width="2" />
               </span>
               <span class="primary-label">{{ tab.label }}</span>
+              <span v-if="navBadge(tab.key)" class="primary-badge" :class="{ 'is-dot': collapsed }">
+                {{ collapsed ? '' : navBadgeText(navBadge(tab.key)) }}
+              </span>
             </button>
 
             <div v-if="expandedTab === tab.key && !isLeafTab(tab.key) && groupsFor(tab.key).length" class="subtree">
@@ -131,6 +134,7 @@ const props = defineProps({
   defaultTitle: { type: String, default: '' },
   defaultGroup: { type: String, default: '' },
   multiTab: { type: Boolean, default: true },
+  badges: { type: Object, default: () => ({}) },
 })
 
 const WORKSPACE_KEY = 'workspace'
@@ -152,6 +156,13 @@ function getFallbackLetter(item) {
 }
 function tabIcon(tab) {
   return menuIcons[TAB_ICONS[tab.key]] || menuIcons.home
+}
+function navBadge(key) {
+  const value = Number(props.badges?.[key] || 0)
+  return value > 0 ? value : 0
+}
+function navBadgeText(value) {
+  return value > 99 ? '99+' : String(value)
 }
 
 const route = useRoute()
@@ -501,6 +512,7 @@ watch(
   gap: 1px;
 }
 .primary-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -545,6 +557,20 @@ watch(
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.primary-badge {
+  flex-shrink: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-danger);
+  color: var(--text-inverse);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .subtree {
   padding: 2px 0 4px 12px;
@@ -678,6 +704,17 @@ watch(
 .collapsed .primary-label {
   display: none;
 }
+.collapsed .primary-badge {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  min-width: 8px;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  font-size: 0;
+  line-height: 0;
+}
 .collapsed .sidebar-top {
   justify-content: center;
   padding: 10px 0 4px;
@@ -721,6 +758,7 @@ watch(
   display: flex;
   align-items: flex-end;
   gap: 6px;
+  flex: 1;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;

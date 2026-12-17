@@ -392,12 +392,26 @@ mock.seed('costCategoryOverrides', costCategoryOverrides)
 
 const investCostTiers = [[1, 8], [2, 8], [5, 20], [10, 8], [20, 16], [30, 24], [50, 25], [100, 50], [200, 100], [500, 250], [1000, 500]]
 const rawCostTiers = [[100, 50], [200, 100], [500, 250], [1000, 500]]
+const zodiacCostTiers = [[1, 12], [20, 18], [30, 22], [50, 28], [100, 45], [200, 80]]
+const coinCostTiers = [[2, 15]]
 const costSchemes = [
   ...investCostTiers.map(([grams, processingFee], index) => ({
     id: `CST-INVEST-${grams}G`, category: 'bar-invest', categoryName: '投资金条', grams, processingFee,
     status: '启用', version: 'V1.0', operator: '李静',
     remark: `投资金条 ${grams} 克 · 加工及损耗 ${processingFee} 元/单`,
     updatedAt: daysAgo(index * 0.3), createdAt: daysAgo(60 - index),
+  })),
+  ...zodiacCostTiers.map(([grams, processingFee], index) => ({
+    id: `CST-ZODIAC-${grams}G`, category: 'zodiac', categoryName: '生肖金条', grams, processingFee,
+    status: '启用', version: 'V1.0', operator: '李静',
+    remark: `生肖金条 ${grams} 克 · 加工及损耗 ${processingFee} 元/单`,
+    updatedAt: daysAgo(index * 0.3), createdAt: daysAgo(58 - index),
+  })),
+  ...coinCostTiers.map(([grams, processingFee], index) => ({
+    id: `CST-COIN-${grams}G`, category: 'coin', categoryName: '金币', grams, processingFee,
+    status: '启用', version: 'V1.0', operator: '李静',
+    remark: `金币 ${grams} 克 · 加工及损耗 ${processingFee} 元/单`,
+    updatedAt: daysAgo(index * 0.3), createdAt: daysAgo(56 - index),
   })),
   ...rawCostTiers.map(([grams, processingFee], index) => ({
     id: `CST-RAW-${grams}G`, category: 'material', categoryName: '金料', grams, processingFee,
@@ -631,11 +645,15 @@ const saleCustomers = [
   ['赵敏', '18800003156', '南京市玄武区中山路 18 号'],
   ['周杰', '18600000473', '苏州市工业园区苏州大道 9 号'],
 ]
+// 每单成交时刻的金价快照：上金所实时价随行就市，销售基础金价 = 上金所价 + 22（与销售基础金价口径一致）
+const marketPriceSeed = [586.0, 585.5, 584.8, 585.2, 586.3, 584.5, 583.9, 585.8, 586.5, 584.2, 585.0, 583.5, 584.9, 586.1]
 const salesOrders = salesStatusSeed.map((status, index) => {
   const product = products[(index * 3 + 1) % products.length]
   const variant = product.variants[index % product.variants.length]
   const quantity = index % 5 === 0 ? 2 : 1
   const goodsAmount = roundMoney(variant.price * quantity)
+  const marketPrice = roundMoney(marketPriceSeed[index % marketPriceSeed.length])
+  const salePrice = roundMoney(marketPrice + 22)
   const createdAt = hoursAgo(index * 9 + 3)
   const paid = !['待支付', '已取消'].includes(status)
   const shipped = ['待收货', '已完成'].includes(status)
@@ -644,7 +662,7 @@ const salesOrders = salesStatusSeed.map((status, index) => {
   return {
     id: `SO202611${String(22001 + index)}`,
     memberId: `M${String(customerIndex + 1).padStart(6, '0')}`,
-    items: [{ productId: product.id, variantId: variant.id, productName: product.name, variantLabel: variant.label, grams: variant.grams, image: product.image, price: variant.price, quantity }],
+    items: [{ productId: product.id, variantId: variant.id, productName: product.name, variantLabel: variant.label, grams: variant.grams, image: product.image, price: variant.price, quantity, marketPrice, salePrice }],
     userName: customer[0], phone: customer[1], receiver: customer[0], address: customer[2],
     goodsAmount, freightAmount: 0, totalAmount: goodsAmount,
     payMethod: ['微信支付', '支付宝', '银行卡', '钱包支付', '云闪付'][index % 5], status,
@@ -660,6 +678,33 @@ const salesOrders = salesStatusSeed.map((status, index) => {
   salesOrders[index].createdAt = hoursAgo(offset + 4)
   salesOrders[index].paidAt = hoursAgo(offset + 2)
 })
+// 追加 10 条历史已支付订单，用于验证报表分页与全量合计（合计应为筛选范围全部数据，而非当前页）
+for (let i = 0; i < 10; i++) {
+  const idx = salesOrders.length + i
+  const product = products[(idx * 2 + 3) % products.length]
+  const variant = product.variants[idx % product.variants.length]
+  const quantity = i % 3 === 0 ? 2 : 1
+  const goodsAmount = roundMoney(variant.price * quantity)
+  const marketPrice = roundMoney(marketPriceSeed[idx % marketPriceSeed.length])
+  const salePrice = roundMoney(marketPrice + 22)
+  const createdAt = hoursAgo(240 - i * 18)
+  const status = ['已完成', '待收货', '待发货', '已完成'][i % 4]
+  const shipped = ['待收货', '已完成'].includes(status)
+  const customerIdx = (i + 2) % saleCustomers.length
+  const customer = saleCustomers[customerIdx]
+  salesOrders.push({
+    id: `SO202611${String(22001 + idx)}`,
+    memberId: `M${String(customerIdx + 1).padStart(6, '0')}`,
+    items: [{ productId: product.id, variantId: variant.id, productName: product.name, variantLabel: variant.label, grams: variant.grams, image: product.image, price: variant.price, quantity, marketPrice, salePrice }],
+    userName: customer[0], phone: customer[1], receiver: customer[0], address: customer[2],
+    goodsAmount, freightAmount: 0, totalAmount: goodsAmount,
+    payMethod: ['微信支付', '支付宝', '银行卡', '钱包支付', '云闪付'][i % 5], status,
+    aftersaleStatus: '无',
+    createdAt, paidAt: new Date(new Date(createdAt).getTime() + 10 * 60 * 1000).toISOString(),
+    logistics: shipped ? { carrier: '顺丰速运', trackingNo: `SF1440${String(66210000 + idx)}`, shippedAt: hoursAgo(240 - i * 18 - 20) } : null,
+    remark: '', internalRemark: '', previousStatus: '',
+  })
+}
 mock.seed('salesOrders', salesOrders)
 
 /* ---------- 销售订单：支付流水（同一订单可多次发起支付，每次发起产生一条记录） ---------- */
@@ -1562,6 +1607,222 @@ const notices = [
 ]
 mock.seed('notices', notices)
 
+/* ---------- 站内消息：平台推送给平台员工的站内消息 ---------- */
+
+const siteMessages = [
+  {
+    id: 'SM20261216001',
+    type: '金价提醒',
+    category: 'todo',
+    title: '金价涨破 790 元/克，请复核商品售价',
+    content: '当前基础金价已到达 790.20 元/克，触发规则「金价涨破 790 元提醒运营复核售价」。请及时复核商品销售定价，避免售价与行情偏离。',
+    priority: '重要',
+    source: '提醒规则 · 金价涨破 790 元提醒运营复核售价',
+    targetRoles: ['运营', '财务'],
+    relatedPage: 'price-rule-list',
+    relatedLabel: '去销售定价复核',
+    status: '未读',
+    createdAt: hoursAgo(1),
+    readAt: '',
+  },
+  {
+    id: 'SM20261216002',
+    type: '金价提醒',
+    category: 'todo',
+    title: '金价跌破 740 元/克，请关注客户咨询',
+    content: '当前基础金价已回落至 739.60 元/克，触发规则「金价跌破 740 元提醒客服与运营」。请留意客户咨询与下单情况，必要时同步调整售价。',
+    priority: '重要',
+    source: '提醒规则 · 金价跌破 740 元提醒客服与运营',
+    targetRoles: ['运营', '客服'],
+    relatedPage: 'market-quote',
+    relatedLabel: '查看市场行情',
+    status: '未读',
+    createdAt: hoursAgo(3),
+    readAt: '',
+  },
+  {
+    id: 'SM20261216003',
+    type: '金价提醒',
+    category: 'todo',
+    title: '单日涨幅超过 1%，请留意售价与风控策略',
+    content: '基础金价较昨日收盘上涨 1.08%，触发规则「单日涨跌幅超 1% 通知运营与全部客户」，已同步推送给订阅客户。',
+    priority: '普通',
+    source: '提醒规则 · 单日涨跌幅超 1% 通知运营与全部客户',
+    targetRoles: ['运营'],
+    relatedPage: 'price-alert-rule',
+    relatedLabel: '查看提醒规则',
+    status: '已读',
+    createdAt: hoursAgo(8),
+    readAt: hoursAgo(7),
+  },
+  {
+    id: 'SM20261216004',
+    type: '业务待办',
+    category: 'todo',
+    title: '有 1 笔对账批次超过 24 小时未处理',
+    content: '有 1 笔销售对账批次已超过 24 小时仍处于「待对账」状态，请尽快完成对账处理。',
+    priority: '普通',
+    source: '业务待办 · 对账超时提醒',
+    targetRoles: ['财务'],
+    relatedPage: 'reconcile-pending',
+    relatedLabel: '前往对账处理',
+    status: '未读',
+    createdAt: hoursAgo(2),
+    readAt: '',
+  },
+  {
+    id: 'SM20261216005',
+    type: '业务待办',
+    category: 'todo',
+    title: '新到 2 笔提现申请待审核',
+    content: '有 2 笔新的客户提现申请等待财务审核，请前往提现订单处理。',
+    priority: '普通',
+    source: '业务待办 · 客户资金',
+    targetRoles: ['财务'],
+    relatedPage: 'withdraw-order-list',
+    relatedLabel: '查看提现订单',
+    status: '未读',
+    createdAt: hoursAgo(5),
+    readAt: '',
+  },
+  {
+    id: 'SM20261216006',
+    type: '业务待办',
+    category: 'todo',
+    title: '有 1 笔订单已付款超过 24 小时未发货',
+    content: '有 1 笔订单已付款超过 24 小时仍处于「待发货」状态，请仓库尽快备货并安排发货。',
+    priority: '普通',
+    source: '业务待办 · 发货超时提醒',
+    targetRoles: ['运营', '仓库专员'],
+    relatedPage: 'delivery-pending',
+    relatedLabel: '前往待发货订单',
+    status: '未读',
+    createdAt: hoursAgo(4),
+    readAt: '',
+  },
+  {
+    id: 'SM20261216007',
+    type: '业务待办',
+    category: 'todo',
+    title: '有 1 笔企业订单预约今日到店提货',
+    content: '客户预约今日到店提货，请门店业务员提前核对提货码并做好核销准备。',
+    priority: '普通',
+    source: '业务待办 · 提货提醒',
+    targetRoles: ['门店业务员'],
+    relatedPage: 'enterprise-verify-record',
+    relatedLabel: '前往门店核销',
+    status: '未读',
+    createdAt: hoursAgo(6),
+    readAt: '',
+  },
+  {
+    id: 'SM20261216008',
+    type: '业务待办',
+    category: 'todo',
+    title: '有 3 笔发票即将超过开票时限',
+    content: '有 3 笔发票申请已临近开票时限，请及时上传发票并更新开票状态。',
+    priority: '普通',
+    source: '业务待办 · 开票提醒',
+    targetRoles: ['财务'],
+    relatedPage: 'invoice-list',
+    relatedLabel: '查看发票管理',
+    status: '已读',
+    createdAt: hoursAgo(26),
+    readAt: hoursAgo(25),
+  },
+  {
+    id: 'SM20261216009',
+    type: '业务待办',
+    category: 'todo',
+    title: '新到 3 位个人客户认证申请待初审',
+    content: '有 3 位新的个人客户提交了实名认证申请，请及时完成初审。',
+    priority: '普通',
+    source: '业务待办 · 客户认证',
+    targetRoles: ['运营', '客服'],
+    relatedPage: 'member-verify',
+    relatedLabel: '查看客户认证',
+    status: '已读',
+    createdAt: hoursAgo(30),
+    readAt: hoursAgo(29),
+  },
+  {
+    id: 'SM20261216010',
+    type: '风控预警',
+    category: 'todo',
+    title: '风险订单待处理提醒：大额付款需复核',
+    content: '系统监测到 1 笔大额付款订单命中「大额付款审核」规则，请风控专员尽快复核处理。',
+    priority: '重要',
+    source: '风控规则 · 大额付款审核',
+    targetRoles: ['风控', '运营'],
+    relatedPage: 'risk-order',
+    relatedLabel: '前往风险订单',
+    status: '未读',
+    createdAt: hoursAgo(1.5),
+    readAt: '',
+  },
+  {
+    id: 'SM20261216011',
+    type: '风控预警',
+    category: 'todo',
+    title: '监测到 1 笔支付异常订单',
+    content: '订单支付结果与渠道回执不一致，已标记为异常订单，请前往核对处理。',
+    priority: '重要',
+    source: '风控规则 · 支付异常监测',
+    targetRoles: ['风控'],
+    relatedPage: 'abnormal-order-list',
+    relatedLabel: '查看异常订单',
+    status: '已读',
+    createdAt: hoursAgo(12),
+    readAt: hoursAgo(10),
+  },
+  {
+    id: 'SM20261216012',
+    type: '系统公告',
+    category: 'notice',
+    title: '平台将于本周日 02:00-04:00 进行系统维护',
+    content: '平台将于本周日 02:00-04:00 进行系统升级维护，期间管理端与用户端部分功能将暂停使用，请提前做好安排。',
+    priority: '普通',
+    source: '平台公告',
+    targetRoles: ['全体'],
+    relatedPage: '',
+    relatedLabel: '',
+    status: '未读',
+    createdAt: hoursAgo(10),
+    readAt: '',
+  },
+  {
+    id: 'SM20261216013',
+    type: '系统公告',
+    category: 'notice',
+    title: '新版成本管理功能已上线',
+    content: '成本管理已支持按商品分类配置成本参数与成本方案，销售定价可选择「成本加成」方式，欢迎使用。',
+    priority: '普通',
+    source: '平台公告',
+    targetRoles: ['全体'],
+    relatedPage: '',
+    relatedLabel: '',
+    status: '已读',
+    createdAt: hoursAgo(48),
+    readAt: hoursAgo(47),
+  },
+  {
+    id: 'SM20261216014',
+    type: '系统公告',
+    category: 'notice',
+    title: '关于金价提醒推送方式调整的说明',
+    content: '提醒规则中平台员工推送方式已支持「站内信」，命中规则后的提醒将同步出现在站内消息中。',
+    priority: '普通',
+    source: '平台公告',
+    targetRoles: ['全体'],
+    relatedPage: '',
+    relatedLabel: '',
+    status: '已读',
+    createdAt: hoursAgo(72),
+    readAt: hoursAgo(70),
+  },
+]
+mock.seed('siteMessages', siteMessages)
+
 /* ---------- 营销中心：内容 / 优惠券 / 积分 / 活动 ---------- */
 
 function marketingImage(prompt) {
@@ -2146,6 +2407,80 @@ const saleReportDaily = dashboardDaily.flatMap((day) => SALE_CHANNEL_SPLITS.map(
   }
 }))
 mock.seed('saleReportDaily', saleReportDaily)
+
+/* ---------- 数据中心：购销信息台账（一条购金记录对应多条产成品明细） ---------- */
+
+const purchaseSalesLedger = [
+  {
+    id: 'PSL20261105001',
+    purchaseTime: '2026-11-05T10:30',
+    withdrawTime: '2026-11-06T14:20',
+    standardGoldNo: 'SGE202611050001',
+    brandMark: '安盛华',
+    spec: '1000克',
+    fineness: 'Au99.99',
+    amount: 618000,
+    withdrawerName: '张伟',
+    withdrawerIdNo: '440300199001011234',
+    declaredPurpose: '饰品加工',
+    purchaseInvoiceNo: 'FP20261105001',
+    actualPurpose: '饰品加工',
+    purposeChangeLog: '',
+    taxReportDate: '',
+    details: [
+      { productName: '足金手镯', goldUsedKg: 0.62, remainingGoldKg: 0.38, productQtyKg: 0.62, salesInvoiceNo: 'XS20261120001', buyer: '深圳金饰商贸有限公司', salesTime: '2026-11-20T15:00', remark: '' },
+      { productName: '足金项链', goldUsedKg: 0.3, remainingGoldKg: 0.08, productQtyKg: 0.3, salesInvoiceNo: 'XS20261122002', buyer: '广州金雅珠宝有限公司', salesTime: '2026-11-22T11:10', remark: '剩余 0.08 公斤留存库存' },
+    ],
+    createdAt: daysAgo(12),
+    updatedAt: daysAgo(12),
+  },
+  {
+    id: 'PSL20261118002',
+    purchaseTime: '2026-11-18T09:15',
+    withdrawTime: '2026-11-18T16:40',
+    standardGoldNo: 'SGE202611180007',
+    brandMark: '招金',
+    spec: '500克',
+    fineness: 'Au99.99',
+    amount: 305000,
+    withdrawerName: '李娜',
+    withdrawerIdNo: '440300198506152345',
+    declaredPurpose: '投资收藏',
+    purchaseInvoiceNo: 'FP20261118006',
+    actualPurpose: '饰品加工',
+    purposeChangeLog: '原申报用途为投资收藏，实际用于足金饰品加工，已按要求向税务机关报告',
+    taxReportDate: '2026-12-01',
+    details: [
+      { productName: '足金手链', goldUsedKg: 0.25, remainingGoldKg: 0.25, productQtyKg: 0.25, salesInvoiceNo: 'XS20261202001', buyer: '杭州金彩首饰店', salesTime: '2026-12-02T10:30', remark: '' },
+      { productName: '足金吊坠', goldUsedKg: 0.18, remainingGoldKg: 0.07, productQtyKg: 0.18, salesInvoiceNo: 'XS20261208003', buyer: '南京宝祥珠宝有限公司', salesTime: '2026-12-08T14:00', remark: '' },
+    ],
+    createdAt: daysAgo(8),
+    updatedAt: daysAgo(2),
+  },
+  {
+    id: 'PSL20261203003',
+    purchaseTime: '2026-12-03T13:00',
+    withdrawTime: '2026-12-04T09:50',
+    standardGoldNo: 'SGE202612030012',
+    brandMark: '安盛华',
+    spec: '200克',
+    fineness: 'Au99.99',
+    amount: 125600,
+    withdrawerName: '王强',
+    withdrawerIdNo: '440300199203202456',
+    declaredPurpose: '金料加工',
+    purchaseInvoiceNo: 'FP20261203009',
+    actualPurpose: '金料加工',
+    purposeChangeLog: '',
+    taxReportDate: '',
+    details: [
+      { productName: '足金戒指', goldUsedKg: 0.2, remainingGoldKg: 0, productQtyKg: 0.2, salesInvoiceNo: 'XS20261210005', buyer: '苏州金缘珠宝有限公司', salesTime: '2026-12-10T16:20', remark: '黄金已全部耗用完成' },
+    ],
+    createdAt: daysAgo(5),
+    updatedAt: daysAgo(5),
+  },
+]
+mock.seed('purchaseSalesLedger', purchaseSalesLedger)
 
 /* ---------- 风控中心：风控规则 / 风控订单 / 操作审计 / 会员冻结 ---------- */
 

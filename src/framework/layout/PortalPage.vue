@@ -9,30 +9,36 @@
         </div>
       </section>
 
-      <div class="todo-groups">
-        <div v-if="visibleItems.length" class="card-grid">
-          <button
-            v-for="item in visibleItems"
-            :key="item.key"
-            class="todo-card"
-            :class="`domain-${item.domain}`"
-            type="button"
-            @click="openItem(item)"
-          >
-            <strong class="card-count" :class="{ 'is-zero': !loading && counts[item.key] === 0 }">
-              {{ countText(counts[item.key]) }}
-            </strong>
-            <span class="card-label">{{ item.label }}</span>
-          </button>
+      <div class="portal-top">
+        <div class="todo-groups">
+          <div v-if="visibleItems.length" class="card-grid">
+            <button
+              v-for="item in visibleItems"
+              :key="item.key"
+              class="todo-card"
+              :class="`domain-${item.domain}`"
+              type="button"
+              @click="openItem(item)"
+            >
+              <strong class="card-count" :class="{ 'is-zero': !loading && counts[item.key] === 0 }">
+                {{ countText(counts[item.key]) }}
+              </strong>
+              <span class="card-label">{{ item.label }}</span>
+            </button>
+          </div>
+
+          <div v-else class="portal-empty">
+            <strong>暂无可处理事项</strong>
+            <span>当前账号没有可见的待办项，或所有业务数据为空。</span>
+          </div>
         </div>
 
-        <div v-else class="portal-empty">
-          <strong>暂无可处理事项</strong>
-          <span>当前账号没有可见的待办项，或所有业务数据为空。</span>
-        </div>
+        <aside class="portal-rail">
+          <SiteMessagePanel />
+        </aside>
+
+        <BusinessAnalytics class="portal-analytics" />
       </div>
-
-      <BusinessAnalytics />
     </main>
   </div>
 </template>
@@ -43,12 +49,13 @@
  * 结构固定为三块：页头 → 经营指标 → 待办总览与待办卡片（单行横向滚动）。
  * 待办卡片不设分组标题，业务域靠「顶部色带 + 数值同色」与排列顺序区分。
  * 销售趋势、热销商品、支付方式等周期分析已并入本页；
- * 运营报表仅保留销售报表、销售对账与退款流水。
+ * 运营报表仅保留销售对账。
  */
 import { computed, onActivated, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../permission/auth.js'
 import BusinessAnalytics from './BusinessAnalytics.vue'
+import SiteMessagePanel from '../../apps/demo/workspace/SiteMessagePanel.vue'
 import { mock } from '../../apps/demo/mock.js'
 
 const props = defineProps({
@@ -70,7 +77,6 @@ const TODO_GROUPS = [
     items: [
       { key: 'saleReconcilePending', label: '待对账批次', dataset: 'saleReconciles', status: '待对账', page: 'reconcile-pending', permission: 'finance:view' },
       { key: 'saleReconcileDiff', label: '对账差异批次', dataset: 'saleReconciles', status: '有差异', page: 'reconcile-diff', permission: 'finance:view' },
-      { key: 'refund', label: '待处理退款', dataset: 'refundFlows', status: '待处理', page: 'finance-refund', permission: 'finance:view' },
     ],
   },
   {
@@ -178,7 +184,7 @@ onActivated(() => {
   overflow-y: auto;
 }
 .portal-main {
-  max-width: 1080px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: var(--space-xl) var(--space-xl) 48px;
 }
@@ -216,8 +222,27 @@ onActivated(() => {
   font-size: var(--fs-12);
 }
 
-.todo-groups {
+.portal-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-areas:
+    "todo rail"
+    "analytics rail";
+  align-items: start;
   margin-top: var(--space-2xl);
+}
+.todo-groups {
+  grid-area: todo;
+  min-width: 0;
+}
+.portal-rail {
+  grid-area: rail;
+  min-width: 0;
+}
+.portal-analytics {
+  grid-area: analytics;
+  min-width: 0;
+  margin-top: var(--space-xl);
 }
 .card-grid {
   display: flex;
@@ -295,6 +320,21 @@ onActivated(() => {
   font-size: var(--fs-13);
 }
 
+@media (max-width: 1360px) {
+  .portal-top {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "todo"
+      "rail"
+      "analytics";
+  }
+  .portal-rail {
+    margin-top: var(--space-xl);
+  }
+  .portal-analytics {
+    margin-top: 0;
+  }
+}
 @media (max-width: 720px) {
   .portal-main { padding: var(--space-lg) var(--space-md) 32px; }
   .summary-band { padding: var(--space-md) var(--space-lg); }

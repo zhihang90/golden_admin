@@ -146,10 +146,9 @@ export const demoNav = {
           ],
         },
         {
-          label: '发票与退款',
+          label: '发票',
           items: [
             { page: 'invoice-list', label: '发票管理', icon: 'file-text', permission: 'invoice:view' },
-            { page: 'finance-refund', label: '退款记录', icon: 'receipt', permission: 'finance:view' },
           ],
         },
         {
@@ -170,7 +169,8 @@ export const demoNav = {
         {
           label: '报表统计',
           items: [
-            { page: 'data-sale-report', label: '销售报表', icon: 'file-text', permission: 'data:view' },
+            { page: 'daily-sales-report', label: '每日销售明细', icon: 'file-text', permission: 'data:view' },
+            { page: 'purchase-sales-ledger', label: '购销信息台账', icon: 'file-text', permission: 'data:view' },
           ],
         },
       ],

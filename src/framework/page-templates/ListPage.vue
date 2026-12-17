@@ -29,6 +29,7 @@
       :show-pager="showPager"
       :empty-text="emptyText"
       :column-setting="columnSetting"
+      :summary="summary"
       @update:page="changePage"
       @update:page-size="changePageSize"
       @selection-change="onSelectionChange"
@@ -76,6 +77,7 @@ const props = defineProps({
   collapsible: { type: Boolean, default: true },
   emptyText: { type: String, default: '暂无数据' },
   columnSetting: { type: Boolean, default: true },
+  summary: { type: Object, default: null },
 })
 
 const emit = defineEmits(['selection-change'])

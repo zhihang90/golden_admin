@@ -400,10 +400,11 @@ const userChart = computed(() => {
 .custom-range input { height: 30px; padding: 0 8px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text-main); font-size: var(--fs-12); }
 .ops-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
 .ops-card { padding: var(--space-lg); border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--bg-card); box-shadow: var(--shadow-sm); }
-.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); }
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-sm) var(--space-md); flex-wrap: wrap; }
+.card-head > div:first-child { min-width: 0; }
 .card-head h3 { margin: 0; color: var(--text-main); font-size: var(--fs-14); }
 .card-head p { margin: 4px 0 0; color: var(--text-muted); font-size: 11px; }
-.card-totals { display: flex; gap: var(--space-md); color: var(--text-muted); font-size: 11px; white-space: nowrap; }
+.card-totals { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px var(--space-sm); color: var(--text-muted); font-size: 11px; white-space: nowrap; }
 .card-totals b { margin: 0 2px; color: var(--text-main); font-variant-numeric: tabular-nums; }
 .chart { display: block; width: 100%; height: 168px; margin-top: var(--space-sm); }
 .grid { stroke: var(--border-light); stroke-width: 1; stroke-dasharray: 3 3; }

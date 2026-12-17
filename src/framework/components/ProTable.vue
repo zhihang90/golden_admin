@@ -45,7 +45,12 @@
               :key="col.key"
               :style="columnStyle(col)"
               :class="[alignClass(col), fixedClass(col), monospacedClass(col)]"
-            >{{ col.label }}</th>
+            >
+              <span class="th-cell-inner">
+                <span>{{ col.label }}</span>
+                <InfoTip v-if="col.tip" :text="col.tip" />
+              </span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -117,6 +122,22 @@
             </template>
           </template>
         </tbody>
+        <tfoot v-if="summary" class="table-summary">
+          <tr>
+            <td v-if="selectable" class="col-check"></td>
+            <td v-if="expandable" class="col-expand"></td>
+            <td
+              v-for="(col, idx) in visibleColumns"
+              :key="col.key"
+              :style="columnStyle(col)"
+              :class="[alignClass(col), monospacedClass(col)]"
+            >
+              <strong v-if="idx === 0">合计</strong>
+              <template v-else-if="summary[col.key] !== undefined && summary[col.key] !== null">{{ formatCell(col, summary) }}</template>
+              <span v-else class="summary-empty">—</span>
+            </td>
+          </tr>
+        </tfoot>
       </table>
       <div v-if="loading && data.length > 0" class="table-mask">
         <span class="spinner"></span>
@@ -160,6 +181,7 @@
  * 单元格自定义：<template #cell-status="{ row }">...</template>
  */
 import { computed, ref, watch } from 'vue'
+import InfoTip from './InfoTip.vue'
 
 const props = defineProps({
   columns: { type: Array, required: true },
@@ -177,6 +199,7 @@ const props = defineProps({
   emptyText: { type: String, default: '暂无数据' },
   columnSetting: { type: Boolean, default: true },
   maxHeight: { type: [String, Number], default: '' },
+  summary: { type: Object, default: null },
 })
 
 const emit = defineEmits(['update:page', 'update:pageSize', 'selection-change'])
@@ -435,6 +458,11 @@ function changePageSize(value) {
   padding-right: 0 !important;
   text-align: center;
 }
+.th-cell-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .expand-btn {
   display: inline-flex;
   align-items: center;
@@ -528,5 +556,15 @@ function changePageSize(value) {
 .page-ellipsis {
   color: var(--text-muted);
   padding: 0 2px;
+}
+.table-summary td {
+  background: var(--bg-muted);
+  font-weight: 600;
+  border-top: 2px solid var(--border-color, #e4e7ed);
+  color: var(--text-main);
+}
+.table-summary .summary-empty {
+  color: var(--text-muted);
+  font-weight: 400;
 }
 </style>

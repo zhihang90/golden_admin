@@ -13,23 +13,32 @@
         <button type="button" @click="loadData">重新加载</button>
       </div>
 
-      <MetricStrip :items="metricViews" />
+      <div class="workspace-body">
+        <div class="workspace-main-col">
+          <section class="overview-card">
+            <div class="overview-section">
+              <SectionHead title="核心指标" />
+              <MetricStrip :items="metricViews" :columns="metricColumns" />
+            </div>
 
-      <div v-if="auth.state.role !== 'management'" class="overview-grid" :class="{ 'overview-grid-full': auth.state.role === 'operations' }">
-        <GoldPriceCard v-if="auth.state.role !== 'operations'" :rates="data.goldRates || []" :points="data.goldRatePoints || []" />
-        <TodoBoard
-          :items="realtimeTodos"
-          :summary="todoSummary"
-          :loading="loading && !lastUpdated"
-          @open="openPage"
-        />
-      </div>
+            <div v-if="auth.state.role !== 'management'" class="overview-section">
+              <TodoBoard
+                :items="realtimeTodos"
+                :summary="todoSummary"
+                :loading="loading && !lastUpdated"
+                :columns="todoColumns"
+                @open="openPage"
+              />
+            </div>
 
-      <EmployeeBacklog :items="backlogViews" />
+            <div v-else class="overview-section">
+              <EmployeeBacklog :items="backlogViews" />
+            </div>
+          </section>
 
-      <BusinessAnalytics v-if="auth.state.role === 'management'" class="management-analytics" />
+          <BusinessAnalytics v-if="auth.state.role === 'management'" class="management-analytics" />
 
-      <section v-if="auth.state.role !== 'operations'" class="workspace-section analysis-section">
+          <section v-if="auth.state.role !== 'operations'" class="workspace-section analysis-section">
         <SectionHead title="高频分析" tip="趋势和分布可下钻到对应业务页面">
           <div class="range-control">
             <button v-for="option in rangeOptions" :key="option.value" type="button" :class="{ active: rangeMode === option.value }" @click="rangeMode = option.value">{{ option.label }}</button>
@@ -85,9 +94,15 @@
             <div v-else class="analysis-empty">暂无分布数据</div>
           </section>
         </div>
-      </section>
+          </section>
 
-      <OperationsCharts v-if="auth.state.role === 'operations'" :data="data" />
+          <OperationsCharts v-if="auth.state.role === 'operations'" :data="data" />
+        </div>
+
+        <aside class="workspace-rail">
+          <SiteMessagePanel />
+        </aside>
+      </div>
     </main>
   </div>
 </template>
@@ -98,11 +113,11 @@ import { useRouter } from 'vue-router'
 import PortalPage from '../../../framework/layout/PortalPage.vue'
 import BusinessAnalytics from '../../../framework/layout/BusinessAnalytics.vue'
 import OperationsCharts from '../workspace/OperationsCharts.vue'
-import GoldPriceCard from '../workspace/GoldPriceCard.vue'
 import MetricStrip from '../workspace/MetricStrip.vue'
 import TodoBoard from '../workspace/TodoBoard.vue'
 import EmployeeBacklog from '../workspace/EmployeeBacklog.vue'
 import SectionHead from '../workspace/SectionHead.vue'
+import SiteMessagePanel from '../workspace/SiteMessagePanel.vue'
 import { useAuth } from '../../../framework/permission/auth.js'
 import { formatMoney } from '../../../framework/utils/money.js'
 import { mock } from '../mock.js'
@@ -190,6 +205,18 @@ const backlogViews = computed(() => {
 const todoSummary = computed(() => ({
   total: loading.value && !lastUpdated.value ? '—' : totalCount.value,
 }))
+
+const metricColumns = computed(() => {
+  const count = metricViews.value.length
+  if (count <= 3) return Math.max(1, count)
+  if (count === 4) return 4
+  return 3
+})
+
+const todoColumns = computed(() => {
+  const count = realtimeTodos.value.length
+  return count <= 5 ? Math.max(1, count) : 3
+})
 
 function inSelectedRange(row) {
   const date = String(row.date || '').slice(0, 10)
@@ -366,18 +393,38 @@ onActivated(() => {
 .workspace-section {
   margin-top: var(--space-xl);
 }
+.workspace-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--space-lg);
+  align-items: start;
+  margin-top: var(--space-lg);
+}
+.workspace-main-col {
+  min-width: 0;
+  container-type: inline-size;
+}
+.workspace-rail {
+  min-width: 0;
+}
 .management-analytics {
   margin-top: var(--space-xl);
 }
-.overview-grid {
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: var(--space-lg);
-  align-items: stretch;
-  margin-top: var(--space-lg);
+.overview-card {
+  padding: var(--space-xl);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
 }
-/* 运营角色不展示实时金价卡片，待办区占满整行 */
-.overview-grid-full { grid-template-columns: minmax(0, 1fr); }
+.overview-section + .overview-section {
+  margin-top: var(--space-lg);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--border-light);
+}
+.overview-card .workspace-section {
+  margin-top: 0;
+}
 .range-control {
   display: flex;
   padding: 2px;
@@ -444,7 +491,7 @@ onActivated(() => {
 .analysis-head > span { flex-shrink: 0; color: var(--text-muted); font-size: var(--fs-12); }
 .analysis-head > span strong { color: var(--role-accent); }
 .trend-chart { width: 100%; overflow-x: auto; }
-.trend-chart svg { display: block; width: 100%; min-width: 540px; }
+.trend-chart svg { display: block; width: 100%; min-width: 500px; }
 .grid-line { stroke: var(--border-light); stroke-width: 1; stroke-dasharray: 4 4; }
 .axis-value, .axis-label { fill: var(--text-muted); font-family: var(--font-base); font-size: 11px; }
 .trend-line { fill: none; stroke: var(--role-accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -494,8 +541,15 @@ onActivated(() => {
   background: var(--role-accent);
 }
 
+@container (max-width: 820px) {
+  .analysis-grid { grid-template-columns: 1fr; }
+}
 @media (max-width: 1180px) {
-  .overview-grid { grid-template-columns: 1fr; }
+  .workspace-body { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-lg); }
+  .workspace-main-col { display: contents; }
+  .workspace-main-col > * { order: 3; margin-top: 0; }
+  .workspace-main-col > .overview-card { order: 1; }
+  .workspace-rail { order: 2; }
   .analysis-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
