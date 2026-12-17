@@ -8,7 +8,7 @@ import { demoNav } from './nav.js'
  * 之后导航以菜单的启用 / 停用状态为准，停用的目录连同子项整体不展示。
  */
 
-const STORAGE_KEY = 'anshenghua-gold-admin:menus:v61'
+const STORAGE_KEY = 'anshenghua-gold-admin:menus:v62'
 
 /** 本期停用的页面菜单：无 */
 const DISABLED_PAGES = []
@@ -18,8 +18,7 @@ const MENU_BUTTONS = {
   'product-list': [
     { name: '新增商品', permission: 'product:create' },
     { name: '编辑商品', permission: 'product:edit' },
-  ],
-  'product-category': [
+    { name: '调整库存', permission: 'product:edit' },
     { name: '新增分类', permission: 'product:create' },
     { name: '编辑分类', permission: 'product:edit' },
   ],

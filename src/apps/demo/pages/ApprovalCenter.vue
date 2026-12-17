@@ -160,42 +160,6 @@
         </section>
 
         <section class="detail-section">
-          <h3>规格对比</h3>
-          <div class="compare-table compare-variants">
-            <div class="compare-row compare-head">
-              <span>克重</span>
-              <span>变更前</span>
-              <span>变更后</span>
-            </div>
-            <div
-              v-for="row in variantDiffRows"
-              :key="row.id"
-              class="compare-row"
-              :class="{ 'is-changed': row.changed }"
-            >
-              <span class="compare-label">{{ row.grams }}g</span>
-              <span class="compare-before">
-                <template v-if="row.before">
-                  <em>售价</em>¥{{ money(row.before.price) }}
-                  <em>库存</em>{{ row.before.stock }}（阈值 {{ row.before.threshold ?? 0 }}）
-                  <em>状态</em>{{ row.before.status }} · {{ ruleNames[row.before.ruleId] || row.before.ruleId || '未关联规则' }}
-                </template>
-                <span v-else class="new-tag">新增规格</span>
-              </span>
-              <span class="compare-after">
-                <template v-if="row.after">
-                  <em>售价</em>¥{{ money(row.after.price) }}
-                  <em>库存</em>{{ row.after.stock }}（阈值 {{ row.after.threshold ?? 0 }}）
-                  <em>状态</em>{{ row.after.status }} · {{ ruleNames[row.after.ruleId] || row.after.ruleId || '未关联规则' }}
-                </template>
-                <span v-else class="new-tag">已移除</span>
-              </span>
-            </div>
-            <div v-if="!variantDiffRows.length" class="compare-empty">暂无规格数据</div>
-          </div>
-        </section>
-
-        <section class="detail-section">
           <h3>审批进度</h3>
           <div class="chain-list">
             <div v-for="(node, index) in activeDetail.chain" :key="node.key || index" class="chain-item">
@@ -435,6 +399,11 @@ const FIELD_DEFS = [
   { key: 'category', label: '商品分类', format: (value) => PRODUCT_CATEGORY_NAMES[value] || value || '-' },
   { key: 'audience', label: '销售对象', format: (value) => PRODUCT_AUDIENCE_NAMES[value] || value || '-' },
   { key: 'status', label: '商品状态', format: (value) => value || '-' },
+  { key: 'grams', label: '克重（g）', format: (value) => `${value}g` },
+  { key: 'ruleId', label: '销售定价规则', format: (value) => ruleNames.value[value] || value || '-' },
+  { key: 'price', label: '售价（元）', format: (value) => `¥${money(value)}` },
+  { key: 'stock', label: '库存', format: (value) => value ?? '-' },
+  { key: 'threshold', label: '预警阈值', format: (value) => value ?? '-' },
   { key: 'gallery', label: '商品图片', format: (value) => `${(value || []).length} 张` },
   { key: 'intro', label: '产品介绍', html: true },
   { key: 'scenes', label: '场景展示', html: true },
@@ -463,25 +432,6 @@ const fieldDiffRows = computed(() => {
       changed: !before || !same,
     }
   })
-})
-
-const variantDiffRows = computed(() => {
-  const snapshot = activeDetail.value?.snapshot
-  if (!snapshot?.after) return []
-  const beforeList = snapshot.before?.variants || []
-  const afterList = snapshot.after.variants || []
-  const ids = [...new Set([...afterList.map((item) => item.id), ...beforeList.map((item) => item.id)])]
-  return ids.map((id) => {
-    const before = beforeList.find((item) => item.id === id) || null
-    const after = afterList.find((item) => item.id === id) || null
-    return {
-      id,
-      grams: (after || before)?.grams || '',
-      before,
-      after,
-      changed: !before || !after || JSON.stringify(before) !== JSON.stringify(after),
-    }
-  }).sort((a, b) => Number(a.grams) - Number(b.grams))
 })
 
 function chainStatusText(node, index) {
@@ -677,7 +627,6 @@ watch(() => auth.state.role, () => {
 .compare-after { color: var(--text-main); word-break: break-word; }
 .compare-row.is-changed { background: color-mix(in srgb, var(--color-warning-soft) 55%, transparent); }
 .compare-row.is-changed .compare-after { color: var(--text-main); font-weight: 500; }
-.compare-variants .compare-row { grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr); }
 .compare-before em,
 .compare-after em { margin-right: 4px; color: var(--text-muted); font-style: normal; font-size: var(--fs-12); }
 .compare-before em:not(:first-child),

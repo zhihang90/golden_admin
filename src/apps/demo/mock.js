@@ -187,36 +187,6 @@ function roundMoney(value) {
   return Math.round((Number(value) + Number.EPSILON) * 100) / 100
 }
 
-function summarizeProduct(product, variants = product.variants || []) {
-  const totalStock = variants.reduce((sum, item) => sum + Number(item.stock || 0), 0)
-  const stockStatus = totalStock === 0
-    ? '售罄'
-    : variants.some((item) => Number(item.stock) <= Number(item.threshold ?? product.stockLowThreshold ?? 5))
-      ? '低库存'
-      : '有库存'
-  return {
-    ...product,
-    variants,
-    variantCount: variants.length,
-    totalStock,
-    firstPrice: variants[0]?.price || 0,
-    stockStatus,
-  }
-}
-
-function makeVariant(productId, grams, price, stock, threshold = 5, status = '上架', ruleId = '') {
-  return {
-    id: `${productId}:${grams}g`,
-    label: `${grams}g`,
-    grams,
-    price,
-    stock,
-    threshold,
-    status,
-    ruleId,
-  }
-}
-
 const productImages = {
   zodiac: '/images/products/zodiac.jpg',
   bar: '/images/products/bar.jpg',
@@ -302,105 +272,124 @@ const productDetailContent = {
   },
 }
 
-const productSeed = [
+/**
+ * 商品基础资料：一个 SKU 即一个商品。
+ * 多克重商品按规格拆分为多条独立商品记录，id 带克重后缀；单规格商品沿用原 id。
+ * specs 每项为 [克重, 售价, 库存, 预警阈值, 定价规则编码]。
+ */
+const productBaseSeed = [
   {
     id: 'zodiac-sheet', name: '丁未羊年金片', category: 'zodiac', audience: 'all',
-    image: productImages.zodiac, gallery: [productImages.zodiac], status: '上架', stockLowThreshold: 5, sold: 36,
-    variants: [makeVariant('zodiac-sheet', 1, 728, 26, 5, '上架', 'SPR-ZODIAC-01')], updatedAt: hoursAgo(2), createdAt: daysAgo(32),
+    image: productImages.zodiac, status: '已上架', sold: 36,
+    specs: [[1, 728, 26, 5, 'SPR-ZODIAC-01']],
+    updatedAt: hoursAgo(2), createdAt: daysAgo(32),
   },
   {
     id: 'zodiac-bar', name: '丁未羊年贺岁金条', category: 'zodiac', subCategory: 'zodiac-festival', audience: 'all',
-    image: productImages.zodiac, gallery: [productImages.zodiac], status: '上架', stockLowThreshold: 5, sold: 28,
-    variants: [makeVariant('zodiac-bar', 20, 12760, 18, 5, '上架', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 50, 31900, 9, 5, '上架', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 100, 63800, 4, 5, '上架', 'SPR-ZODIAC-01'), makeVariant('zodiac-bar', 200, 127600, 2, 5, '上架', 'SPR-ZODIAC-01')],
+    image: productImages.zodiac, status: '已上架', sold: 28,
+    specs: [[20, 12760, 18, 5, 'SPR-ZODIAC-01'], [50, 31900, 9, 5, 'SPR-ZODIAC-01'], [100, 63800, 4, 5, 'SPR-ZODIAC-01'], [200, 127600, 2, 5, 'SPR-ZODIAC-01']],
     updatedAt: hoursAgo(5), createdAt: daysAgo(30),
   },
   {
     id: 'zodiac-legacy', name: '丁未羊年传世金条', category: 'zodiac', audience: 'enterprise',
-    image: productImages.zodiac, gallery: [productImages.zodiac], status: '下架', stockLowThreshold: 5, sold: 12,
-    variants: [makeVariant('zodiac-legacy', 30, 19150, 7, 5, '上架', 'SPR-ZODIAC-01'), makeVariant('zodiac-legacy', 50, 31900, 5, 5, '上架', 'SPR-ZODIAC-01'), makeVariant('zodiac-legacy', 100, 63800, 0, 5, '上架', 'SPR-ZODIAC-01')],
+    image: productImages.zodiac, status: '未上架', sold: 12,
+    specs: [[30, 19150, 7, 5, 'SPR-ZODIAC-01'], [50, 31900, 5, 5, 'SPR-ZODIAC-01'], [100, 63800, 0, 5, 'SPR-ZODIAC-01']],
     updatedAt: daysAgo(1), createdAt: daysAgo(28),
   },
   {
     id: 'bar-sheet', name: '足金金条 AU9999 薄片款', category: 'bar-invest', subCategory: 'bar-invest', audience: 'all',
-    image: productImages.bar, gallery: [productImages.bar], status: '上架', stockLowThreshold: 5, sold: 42,
-    variants: [makeVariant('bar-sheet', 10, 6380, 26, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-sheet', 20, 12760, 18, 5, '上架', 'SPR-BAR-01')], updatedAt: hoursAgo(1), createdAt: daysAgo(45),
+    image: productImages.bar, status: '已上架', sold: 42,
+    specs: [[10, 6380, 26, 5, 'SPR-BAR-01'], [20, 12760, 18, 5, 'SPR-BAR-01']],
+    updatedAt: hoursAgo(1), createdAt: daysAgo(45),
   },
   {
     id: 'bar-cf', name: '足金金条 AU9999 CF款', category: 'bar-invest', subCategory: 'bar-invest', audience: 'individual',
-    image: productImages.bar, gallery: [productImages.bar], status: '上架', stockLowThreshold: 5, sold: 31,
-    variants: [makeVariant('bar-cf', 10, 6380, 12, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-cf', 100, 63800, 3, 5, '上架', 'SPR-BAR-01')], updatedAt: hoursAgo(3), createdAt: daysAgo(42),
+    image: productImages.bar, status: '已上架', sold: 31,
+    specs: [[10, 6380, 12, 5, 'SPR-BAR-01'], [100, 63800, 3, 5, 'SPR-BAR-01']],
+    updatedAt: hoursAgo(3), createdAt: daysAgo(42),
   },
   {
     id: 'bar-trapezoid', name: '足金金条 AU9999 梯形款', category: 'bar-invest', subCategory: 'bar-invest', audience: 'enterprise',
-    image: productImages.bar, gallery: [productImages.bar], status: '上架', stockLowThreshold: 5, sold: 25,
-    variants: [makeVariant('bar-trapezoid', 20, 12760, 15, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 50, 31900, 8, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 100, 63800, 6, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 200, 127600, 0, 5, '上架', 'SPR-BAR-01')],
+    image: productImages.bar, status: '已上架', sold: 25,
+    specs: [[20, 12760, 15, 5, 'SPR-BAR-01'], [50, 31900, 8, 5, 'SPR-BAR-01'], [100, 63800, 6, 5, 'SPR-BAR-01'], [200, 127600, 0, 5, 'SPR-BAR-01']],
     updatedAt: hoursAgo(8), createdAt: daysAgo(40),
   },
   {
     id: 'coin', name: '足金投资金币', category: 'coin', audience: 'all',
-    image: productImages.coin, gallery: [productImages.coin], status: '上架', stockLowThreshold: 5, sold: 19,
-    variants: [makeVariant('coin', 2, 1356, 22, 5, '上架', 'SPR-COIN-01')], updatedAt: daysAgo(2), createdAt: daysAgo(50),
+    image: productImages.coin, status: '已上架', sold: 19,
+    specs: [[2, 1356, 22, 5, 'SPR-COIN-01']],
+    updatedAt: daysAgo(2), createdAt: daysAgo(50),
   },
   {
     id: 'bean', name: '足金金豆', category: 'bar-invest', audience: 'individual',
-    image: productImages.bean, gallery: [productImages.bean], status: '上架', stockLowThreshold: 5, sold: 58,
-    variants: [makeVariant('bean', 1, 668, 4, 5, '上架', 'SPR-BAR-01')], updatedAt: hoursAgo(6), createdAt: daysAgo(36),
+    image: productImages.bean, status: '已上架', sold: 58,
+    specs: [[1, 668, 4, 5, 'SPR-BAR-01']],
+    updatedAt: hoursAgo(6), createdAt: daysAgo(36),
   },
   {
     id: 'knot', name: '福运中国结金章', category: 'zodiac', audience: 'all',
-    image: productImages.zodiac, gallery: [productImages.zodiac], status: '下架', stockLowThreshold: 5, sold: 9,
-    variants: [makeVariant('knot', 1, 768, 16, 5, '上架', 'SPR-ZODIAC-01')], updatedAt: daysAgo(4), createdAt: daysAgo(60),
+    image: productImages.zodiac, status: '未上架', sold: 9,
+    specs: [[1, 768, 16, 5, 'SPR-ZODIAC-01']],
+    updatedAt: daysAgo(4), createdAt: daysAgo(60),
   },
   {
     id: 'material-standard', name: '足金金料 AU9999 标准料', category: 'material', audience: 'enterprise',
-    image: productImages.material, gallery: [productImages.material], status: '上架', stockLowThreshold: 10, sold: 24,
-    variants: [makeVariant('material-standard', 100, 63840, 68, 10, '上架', 'SPR-RAW-100G')], updatedAt: hoursAgo(4), createdAt: daysAgo(24),
+    image: productImages.material, status: '已上架', sold: 24,
+    specs: [[100, 63840, 68, 10, 'SPR-RAW-100G']],
+    updatedAt: hoursAgo(4), createdAt: daysAgo(24),
   },
   {
     id: 'material-cast', name: '足金金料 AU9999 浇铸料', category: 'material', audience: 'enterprise',
-    image: productImages.material, gallery: [productImages.material], status: '上架', stockLowThreshold: 10, sold: 13,
-    variants: [makeVariant('material-cast', 100, 63840, 36, 10, '上架', 'SPR-RAW-100G')], updatedAt: hoursAgo(7), createdAt: daysAgo(21),
+    image: productImages.material, status: '已上架', sold: 13,
+    specs: [[100, 63840, 36, 10, 'SPR-RAW-100G']],
+    updatedAt: hoursAgo(7), createdAt: daysAgo(21),
   },
   {
     id: 'material-rolled', name: '足金金料 AU9999 压延料', category: 'material', audience: 'enterprise',
-    image: productImages.material, gallery: [productImages.material], status: '上架', stockLowThreshold: 10, sold: 8,
-    variants: [makeVariant('material-rolled', 100, 63840, 6, 10, '上架', 'SPR-RAW-100G')], updatedAt: daysAgo(1), createdAt: daysAgo(18),
+    image: productImages.material, status: '已上架', sold: 8,
+    specs: [[100, 63840, 6, 10, 'SPR-RAW-100G']],
+    updatedAt: daysAgo(1), createdAt: daysAgo(18),
   },
   {
     id: 'material-refined', name: '足金金料 AU9999 精炼料', category: 'material', audience: 'all',
-    image: productImages.material, gallery: [productImages.material], status: '上架', stockLowThreshold: 10, sold: 6,
-    variants: [makeVariant('material-refined', 100, 63840, 22, 10, '上架', 'SPR-RAW-100G')], updatedAt: hoursAgo(11), createdAt: daysAgo(15),
+    image: productImages.material, status: '已上架', sold: 6,
+    specs: [[100, 63840, 22, 10, 'SPR-RAW-100G']],
+    updatedAt: hoursAgo(11), createdAt: daysAgo(15),
   },
   {
     id: 'material-custom', name: '足金金料 AU9999 定制料', category: 'material', audience: 'enterprise',
-    image: productImages.material, gallery: [productImages.material], status: '下架', stockLowThreshold: 10, sold: 0,
-    variants: [makeVariant('material-custom', 100, 63840, 0, 10, '上架', 'SPR-RAW-100G')], updatedAt: daysAgo(2), createdAt: daysAgo(11),
+    image: productImages.material, status: '未上架', sold: 0,
+    specs: [[100, 63840, 0, 10, 'SPR-RAW-100G']],
+    updatedAt: daysAgo(2), createdAt: daysAgo(11),
   },
 ]
 
-const RULE_PREFIX = { bar: 'SPR-BAR', 'bar-invest': 'SPR-BAR', zodiac: 'SPR-ZODIAC', coin: 'SPR-COIN', material: 'SPR-RAW' }
-productSeed.forEach((product) => {
-  Object.assign(product, productDetailContent[product.id] || {})
-  product.variants.forEach((variant) => {
-    variant.ruleId = `${RULE_PREFIX[product.category]}-${variant.grams}G`
-    // 二级分类随商品带出，便于按二级分类筛选库存
-    variant.subCategory = product.subCategory || ''
-  })
+const products = productBaseSeed.flatMap((base) => {
+  const multi = base.specs.length > 1
+  return base.specs.map(([grams, price, stock, threshold, ruleId]) => ({
+    id: multi ? `${base.id}-${grams}g` : base.id,
+    name: base.name,
+    category: base.category,
+    ...(base.subCategory ? { subCategory: base.subCategory } : {}),
+    audience: base.audience,
+    image: base.image,
+    gallery: [base.image],
+    status: base.status,
+    grams,
+    price,
+    stock,
+    threshold,
+    ruleId,
+    sold: base.sold,
+    ...(productDetailContent[base.id] || {}),
+    updatedAt: base.updatedAt,
+    createdAt: base.createdAt,
+  }))
 })
-
-const products = productSeed.map((item) => summarizeProduct(item))
 mock.seed('products', products)
 
-const productVariants = products.flatMap((product) =>
-  product.variants.map((variant) => ({
-    ...variant,
-    productId: product.id,
-    productName: product.name,
-    category: product.category,
-    updatedAt: product.updatedAt,
-  })),
-)
-mock.seed('productVariants', productVariants)
+/** 销售定价规则编码前缀：商品与规则通过同一分类前缀的编码关联 */
+const RULE_PREFIX = { bar: 'SPR-BAR', 'bar-invest': 'SPR-BAR', zodiac: 'SPR-ZODIAC', coin: 'SPR-COIN', material: 'SPR-RAW' }
 
 /** 分类商品数：一级分类包含其子分类下的商品，二级分类只统计自身归类的商品 */
 function categoryProductCount(codes) {
@@ -478,17 +467,17 @@ const costSchemes = [
 mock.seed('costSchemes', costSchemes)
 
 const stockRecords = [
-  { id: 'STK20261122001', variantId: 'bean:1g', productName: '足金金豆', variantLabel: '1g', changeType: '销售出库', beforeStock: 8, changeQuantity: -4, afterStock: 4, reason: '销售订单支付成功自动扣减', operator: '系统', createdAt: hoursAgo(6) },
-  { id: 'STK20261122002', variantId: 'bar-sheet:10g', productName: '足金金条 AU9999 薄片款', variantLabel: '10g', changeType: '采购入库', beforeStock: 16, changeQuantity: 10, afterStock: 26, reason: '本周安全库存补货', operator: '林晓', createdAt: hoursAgo(9) },
-  { id: 'STK20261121001', variantId: 'zodiac-bar:100g', productName: '丁未羊年贺岁金条', variantLabel: '100g', changeType: '盘点调整', beforeStock: 5, changeQuantity: -1, afterStock: 4, reason: '月度盘点差异调整', operator: '仓储管理员', createdAt: daysAgo(1) },
-  { id: 'STK20261120001', variantId: 'bar-cf:10g', productName: '足金金条 AU9999 CF款', variantLabel: '10g', changeType: '取消回补', beforeStock: 11, changeQuantity: 1, afterStock: 12, reason: '订单取消自动回补库存', operator: '系统', createdAt: daysAgo(2) },
+  { id: 'STK20261122001', productId: 'bean', productName: '足金金豆', grams: 1, changeType: '销售出库', beforeStock: 8, changeQuantity: -4, afterStock: 4, reason: '销售订单支付成功自动扣减', operator: '系统', createdAt: hoursAgo(6) },
+  { id: 'STK20261122002', productId: 'bar-sheet-10g', productName: '足金金条 AU9999 薄片款', grams: 10, changeType: '采购入库', beforeStock: 16, changeQuantity: 10, afterStock: 26, reason: '本周安全库存补货', operator: '林晓', createdAt: hoursAgo(9) },
+  { id: 'STK20261121001', productId: 'zodiac-bar-100g', productName: '丁未羊年贺岁金条', grams: 100, changeType: '盘点调整', beforeStock: 5, changeQuantity: -1, afterStock: 4, reason: '月度盘点差异调整', operator: '仓储管理员', createdAt: daysAgo(1) },
+  { id: 'STK20261120001', productId: 'bar-cf-10g', productName: '足金金条 AU9999 CF款', grams: 10, changeType: '取消回补', beforeStock: 11, changeQuantity: 1, afterStock: 12, reason: '订单取消自动回补库存', operator: '系统', createdAt: daysAgo(2) },
 ]
 mock.seed('stockRecords', stockRecords)
 
 const priceRecords = [
-  { id: 'PRC20261122001', productId: 'bar-sheet', productName: '足金金条 AU9999 薄片款', variantLabel: '10g', pricingMethod: '销售定价规则', oldPrice: 6350, newPrice: 6380, reason: '销售定价规则更新自动重算', operator: '系统', createdAt: hoursAgo(1) },
-  { id: 'PRC20261121001', productId: 'zodiac-sheet', productName: '丁未羊年金片', variantLabel: '1g', pricingMethod: '销售定价规则', oldPrice: 708, newPrice: 728, reason: '贺岁系列价格调整', operator: '林晓', createdAt: daysAgo(1) },
-  { id: 'PRC20261120001', productId: 'coin', productName: '足金投资金币', variantLabel: '2g', pricingMethod: '销售定价规则', oldPrice: 1326, newPrice: 1356, reason: '工费成本更新', operator: '林晓', createdAt: daysAgo(2) },
+  { id: 'PRC20261122001', productId: 'bar-sheet-10g', productName: '足金金条 AU9999 薄片款', grams: 10, pricingMethod: '销售定价规则', oldPrice: 6350, newPrice: 6380, reason: '销售定价规则更新自动重算', operator: '系统', createdAt: hoursAgo(1) },
+  { id: 'PRC20261121001', productId: 'zodiac-sheet', productName: '丁未羊年金片', grams: 1, pricingMethod: '销售定价规则', oldPrice: 708, newPrice: 728, reason: '贺岁系列价格调整', operator: '林晓', createdAt: daysAgo(1) },
+  { id: 'PRC20261120001', productId: 'coin', productName: '足金投资金币', grams: 2, pricingMethod: '销售定价规则', oldPrice: 1326, newPrice: 1356, reason: '工费成本更新', operator: '林晓', createdAt: daysAgo(2) },
 ]
 mock.seed('priceRecords', priceRecords)
 
@@ -704,9 +693,8 @@ const saleCustomers = [
 const marketPriceSeed = [586.0, 585.5, 584.8, 585.2, 586.3, 584.5, 583.9, 585.8, 586.5, 584.2, 585.0, 583.5, 584.9, 586.1]
 const salesOrders = salesStatusSeed.map((status, index) => {
   const product = products[(index * 3 + 1) % products.length]
-  const variant = product.variants[index % product.variants.length]
   const quantity = index % 5 === 0 ? 2 : 1
-  const goodsAmount = roundMoney(variant.price * quantity)
+  const goodsAmount = roundMoney(product.price * quantity)
   const marketPrice = roundMoney(marketPriceSeed[index % marketPriceSeed.length])
   const salePrice = roundMoney(marketPrice + 22)
   const createdAt = hoursAgo(index * 9 + 3)
@@ -717,7 +705,7 @@ const salesOrders = salesStatusSeed.map((status, index) => {
   return {
     id: `SO202611${String(22001 + index)}`,
     memberId: `M${String(customerIndex + 1).padStart(6, '0')}`,
-    items: [{ productId: product.id, variantId: variant.id, productName: product.name, variantLabel: variant.label, grams: variant.grams, image: product.image, price: variant.price, quantity, marketPrice, salePrice }],
+    items: [{ productId: product.id, variantId: product.id, productName: product.name, variantLabel: `${product.grams}g`, grams: product.grams, image: product.image, price: product.price, quantity, marketPrice, salePrice }],
     userName: customer[0], phone: customer[1], receiver: customer[0], address: customer[2],
     goodsAmount, freightAmount: 0, totalAmount: goodsAmount,
     payMethod: ['微信支付', '支付宝', '银行卡', '钱包支付', '云闪付'][index % 5], status,
@@ -737,9 +725,8 @@ const salesOrders = salesStatusSeed.map((status, index) => {
 for (let i = 0; i < 10; i++) {
   const idx = salesOrders.length + i
   const product = products[(idx * 2 + 3) % products.length]
-  const variant = product.variants[idx % product.variants.length]
   const quantity = i % 3 === 0 ? 2 : 1
-  const goodsAmount = roundMoney(variant.price * quantity)
+  const goodsAmount = roundMoney(product.price * quantity)
   const marketPrice = roundMoney(marketPriceSeed[idx % marketPriceSeed.length])
   const salePrice = roundMoney(marketPrice + 22)
   const createdAt = hoursAgo(240 - i * 18)
@@ -750,7 +737,7 @@ for (let i = 0; i < 10; i++) {
   salesOrders.push({
     id: `SO202611${String(22001 + idx)}`,
     memberId: `M${String(customerIdx + 1).padStart(6, '0')}`,
-    items: [{ productId: product.id, variantId: variant.id, productName: product.name, variantLabel: variant.label, grams: variant.grams, image: product.image, price: variant.price, quantity, marketPrice, salePrice }],
+    items: [{ productId: product.id, variantId: product.id, productName: product.name, variantLabel: `${product.grams}g`, grams: product.grams, image: product.image, price: product.price, quantity, marketPrice, salePrice }],
     userName: customer[0], phone: customer[1], receiver: customer[0], address: customer[2],
     goodsAmount, freightAmount: 0, totalAmount: goodsAmount,
     payMethod: ['微信支付', '支付宝', '银行卡', '钱包支付', '云闪付'][i % 5], status,
@@ -1897,21 +1884,22 @@ mock.seed('siteMessages', siteMessages)
 /* ---------- 审批中心：商品审批样板数据 ---------- */
 
 const approvalSeed = []
+const productChain = () => [{ key: 'risk', name: '风控内容审核', role: 'risk', roleLabel: '风控', status: '待处理', handlerRole: '', handlerName: '', handledAt: '', opinion: '' }]
+const approvalBase = {
+  type: 'product-upsert',
+  typeName: '商品新建/编辑上架',
+  bizType: 'product',
+  version: 1,
+}
 
 {
   const zodiacProduct = products.find((item) => item.id === 'zodiac-sheet')
-  const zodiacBeforeVariants = zodiacProduct.variants.map((item) => ({ ...item }))
-  const zodiacAfterVariants = zodiacProduct.variants.map((item) => ({ ...item, price: 738, stock: 30 }))
-  const zodiacBeforeProduct = { ...zodiacProduct }
-  delete zodiacBeforeProduct.variants
-  const zodiacAfterProduct = summarizeProduct({ ...zodiacProduct, name: '丁未羊年金片 · 贺岁版', updatedAt: hoursAgo(1.2) }, zodiacAfterVariants)
-  delete zodiacAfterProduct.variants
+  const zodiacBefore = { ...zodiacProduct }
+  const zodiacAfter = { ...zodiacProduct, name: '丁未羊年金片 · 贺岁版', price: 738, stock: 30, updatedAt: hoursAgo(1.2) }
   approvalSeed.push({
+    ...approvalBase,
     id: 'AP20261217001',
-    type: 'product-upsert',
-    typeName: '商品新建/编辑上架',
     action: 'edit',
-    bizType: 'product',
     bizId: 'zodiac-sheet',
     bizName: '丁未羊年金片 · 贺岁版',
     submitterRole: 'operations',
@@ -1920,23 +1908,18 @@ const approvalSeed = []
     submittedAt: hoursAgo(1.2),
     status: '待审批',
     currentNode: 0,
-    version: 1,
-    chain: [{ key: 'risk', name: '风控内容审核', role: 'risk', roleLabel: '风控', status: '待处理', handlerRole: '', handlerName: '', handledAt: '', opinion: '' }],
+    chain: productChain(),
     lastOpinion: '',
     snapshot: {
-      before: { product: zodiacBeforeProduct, variants: zodiacBeforeVariants },
-      after: { product: zodiacAfterProduct, variants: zodiacAfterVariants },
+      before: { product: zodiacBefore },
+      after: { product: zodiacAfter },
     },
     updatedAt: hoursAgo(1.2),
   })
 }
 
 {
-  const giftVariants = [
-    makeVariant('bar-gift', 20, 12980, 10, 5, '上架', 'SPR-BAR-01'),
-    makeVariant('bar-gift', 50, 32250, 6, 5, '上架', 'SPR-BAR-01'),
-  ]
-  const giftProduct = summarizeProduct({
+  const giftProduct = {
     id: 'bar-gift',
     name: '足金金条 AU9999 礼盒款',
     category: 'bar-invest',
@@ -1947,19 +1930,20 @@ const approvalSeed = []
     priceDesc: '<h3>价格说明</h3><p>售价按实时金价与关联销售定价规则计算。</p>',
     image: productImages.bar,
     gallery: [productImages.bar],
-    status: '上架',
-    stockLowThreshold: 5,
+    status: '未上架',
+    grams: 20,
+    price: 12980,
+    stock: 0,
+    threshold: 5,
+    ruleId: 'SPR-BAR-01',
     sold: 0,
     createdAt: hoursAgo(2.4),
     updatedAt: hoursAgo(2.4),
-  }, giftVariants)
-  delete giftProduct.variants
+  }
   approvalSeed.push({
+    ...approvalBase,
     id: 'AP20261217002',
-    type: 'product-upsert',
-    typeName: '商品新建/编辑上架',
     action: 'create',
-    bizType: 'product',
     bizId: 'bar-gift',
     bizName: '足金金条 AU9999 礼盒款',
     submitterRole: 'operations',
@@ -1968,12 +1952,11 @@ const approvalSeed = []
     submittedAt: hoursAgo(2.4),
     status: '待审批',
     currentNode: 0,
-    version: 1,
-    chain: [{ key: 'risk', name: '风控内容审核', role: 'risk', roleLabel: '风控', status: '待处理', handlerRole: '', handlerName: '', handledAt: '', opinion: '' }],
+    chain: productChain(),
     lastOpinion: '',
     snapshot: {
       before: null,
-      after: { product: giftProduct, variants: giftVariants },
+      after: { product: giftProduct },
     },
     updatedAt: hoursAgo(2.4),
   })
@@ -1981,16 +1964,12 @@ const approvalSeed = []
 
 {
   const beanProduct = products.find((item) => item.id === 'bean')
-  const beanBefore = summarizeProduct({ ...beanProduct, status: '下架', updatedAt: hoursAgo(30) }, beanProduct.variants)
-  delete beanBefore.variants
-  const beanAfter = summarizeProduct({ ...beanProduct, status: '上架', updatedAt: hoursAgo(29) }, beanProduct.variants)
-  delete beanAfter.variants
+  const beanBefore = { ...beanProduct, status: '未上架', updatedAt: hoursAgo(30) }
+  const beanAfter = { ...beanProduct, status: '已上架', updatedAt: hoursAgo(29) }
   approvalSeed.push({
+    ...approvalBase,
     id: 'AP20261216001',
-    type: 'product-upsert',
-    typeName: '商品新建/编辑上架',
     action: 'shelf',
-    bizType: 'product',
     bizId: 'bean',
     bizName: '足金金豆',
     submitterRole: 'operations',
@@ -1999,20 +1978,18 @@ const approvalSeed = []
     submittedAt: hoursAgo(30),
     status: '已通过',
     currentNode: 0,
-    version: 1,
     chain: [{ key: 'risk', name: '风控内容审核', role: 'risk', roleLabel: '风控', status: '已通过', handlerRole: 'risk', handlerName: '风控专员', handledAt: hoursAgo(29), opinion: '资料齐全，同意上架' }],
     lastOpinion: '资料齐全，同意上架',
     snapshot: {
-      before: { product: beanBefore, variants: beanProduct.variants.map((item) => ({ ...item })) },
-      after: { product: beanAfter, variants: beanProduct.variants.map((item) => ({ ...item })) },
+      before: { product: beanBefore },
+      after: { product: beanAfter },
     },
     updatedAt: hoursAgo(29),
   })
 }
 
 {
-  const beadVariants = [makeVariant('zodiac-bead', 1, 699, 20, 5, '上架', 'SPR-ZODIAC-01')]
-  const beadProduct = summarizeProduct({
+  const beadProduct = {
     id: 'zodiac-bead',
     name: '足金转运珠',
     category: 'zodiac',
@@ -2022,19 +1999,20 @@ const approvalSeed = []
     priceDesc: '',
     image: productImages.zodiac,
     gallery: [productImages.zodiac],
-    status: '上架',
-    stockLowThreshold: 5,
+    status: '未上架',
+    grams: 1,
+    price: 699,
+    stock: 0,
+    threshold: 5,
+    ruleId: 'SPR-ZODIAC-01',
     sold: 0,
     createdAt: hoursAgo(26),
     updatedAt: hoursAgo(26),
-  }, beadVariants)
-  delete beadProduct.variants
+  }
   approvalSeed.push({
+    ...approvalBase,
     id: 'AP20261216002',
-    type: 'product-upsert',
-    typeName: '商品新建/编辑上架',
     action: 'create',
-    bizType: 'product',
     bizId: 'zodiac-bead',
     bizName: '足金转运珠',
     submitterRole: 'operations',
@@ -2043,32 +2021,25 @@ const approvalSeed = []
     submittedAt: hoursAgo(26),
     status: '已驳回',
     currentNode: 0,
-    version: 1,
     chain: [{ key: 'risk', name: '风控内容审核', role: 'risk', roleLabel: '风控', status: '已驳回', handlerRole: 'risk', handlerName: '风控专员', handledAt: hoursAgo(25), opinion: '商品主图与详情描述不一致，请补充实拍图后重新提交' }],
     lastOpinion: '商品主图与详情描述不一致，请补充实拍图后重新提交',
     snapshot: {
       before: null,
-      after: { product: beadProduct, variants: beadVariants },
+      after: { product: beadProduct },
     },
     updatedAt: hoursAgo(25),
   })
 }
 
 {
-  const barCfProduct = products.find((item) => item.id === 'bar-cf')
-  const barCfBeforeVariants = barCfProduct.variants.map((item) => ({ ...item }))
-  const barCfAfterVariants = barCfProduct.variants.map((item) => (Number(item.grams) === 10 ? { ...item, stock: 20 } : { ...item }))
+  const barCfProduct = products.find((item) => item.id === 'bar-cf-10g')
   const barCfBefore = { ...barCfProduct }
-  delete barCfBefore.variants
-  const barCfAfter = summarizeProduct({ ...barCfProduct, updatedAt: hoursAgo(0.6) }, barCfAfterVariants)
-  delete barCfAfter.variants
+  const barCfAfter = { ...barCfProduct, stock: 20, updatedAt: hoursAgo(0.6) }
   approvalSeed.push({
+    ...approvalBase,
     id: 'AP20261217003',
-    type: 'product-upsert',
-    typeName: '商品新建/编辑上架',
     action: 'edit',
-    bizType: 'product',
-    bizId: 'bar-cf',
+    bizId: 'bar-cf-10g',
     bizName: '足金金条 AU9999 CF款',
     submitterRole: 'operations',
     submitterName: '运营专员',
@@ -2076,12 +2047,11 @@ const approvalSeed = []
     submittedAt: '',
     status: '草稿',
     currentNode: 0,
-    version: 1,
-    chain: [{ key: 'risk', name: '风控内容审核', role: 'risk', roleLabel: '风控', status: '待处理', handlerRole: '', handlerName: '', handledAt: '', opinion: '' }],
+    chain: productChain(),
     lastOpinion: '',
     snapshot: {
-      before: { product: barCfBefore, variants: barCfBeforeVariants },
-      after: { product: barCfAfter, variants: barCfAfterVariants },
+      before: { product: barCfBefore },
+      after: { product: barCfAfter },
     },
     updatedAt: hoursAgo(0.6),
   })
@@ -3632,7 +3602,6 @@ mock.seed('abnormalOrders', abnormalOrders)
 
 export {
   mock,
-  summarizeProduct,
   roundMoney,
   paginateRows,
   addTradeLog,

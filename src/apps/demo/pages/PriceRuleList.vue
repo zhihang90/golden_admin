@@ -1,5 +1,5 @@
 <template>
-  <ListPage ref="listRef" title="销售定价" description="配置可复用的销售定价规则，供商品规格关联" :fields="fields" :columns="columns" :request="request" :row-selectable="(row) => !row.group" :show-pager="false" selectable>
+  <ListPage ref="listRef" title="销售定价" description="配置可复用的销售定价规则，供商品关联" :fields="fields" :columns="columns" :request="request" :row-selectable="(row) => !row.group" :show-pager="false" selectable>
     <template #actions><button class="btn btn-secondary" type="button" @click="trialVisible = true">售价试算</button><button class="btn btn-primary" @click="openCreate">新增规则</button></template>
     <template #batch="{ rows, clear }">
       <button class="btn btn-primary" type="button" @click="openBatch(rows, clear)">批量调价</button>
@@ -68,7 +68,7 @@
       <div class="form-section-title">基本信息</div>
       <div class="form-grid">
         <div class="form-item"><label class="form-label"><span class="required">*</span>规则名称</label><input v-model="form.name" class="form-control" placeholder="例如：投资金条 10 克个人价" /></div>
-        <div class="form-item"><label class="form-label">规则编码</label><div class="field-row"><input v-model="form.code" class="form-control" disabled /><InfoTip text="系统自动生成，不支持修改；商品规格通过编码关联规则" /></div></div>
+        <div class="form-item"><label class="form-label">规则编码</label><div class="field-row"><input v-model="form.code" class="form-control" disabled /><InfoTip text="系统自动生成，不支持修改；商品通过编码关联规则" /></div></div>
         <div class="form-item"><label class="form-label"><span class="required">*</span>商品分类</label><div class="field-row"><ProSelect v-model="form.category" class="form-control" :disabled="formMode === 'edit'" @update:modelValue="onCategoryChange"><option v-for="item in categories" :key="item.code" :value="item.code" :data-depth="item.depth">{{ item.name }}</option></ProSelect><InfoTip :text="categoryTip" /></div></div>
         <div class="form-item"><label class="form-label"><span class="required">*</span>克重规格</label><div class="field-row"><ProSelect v-model="form.grams" class="form-control" :disabled="!gramsOptions.length"><option v-for="grams in gramsOptions" :key="grams" :value="grams">{{ grams }} 克</option></ProSelect><InfoTip :text="gramsTip" /></div></div>
         <div class="form-item"><label class="form-label">规则状态</label><RadioGroup v-model="form.status" :options="['启用', '停用']" /></div>
@@ -124,7 +124,7 @@
         <span v-for="row in statusRows" :key="row.id">{{ row.name }}</span>
       </div>
       <div class="notice-box">
-        <span>停用后不可被新规格选择，已关联 SKU 保留最近有效售价；重新启用时会按当前参数重算售价。</span>
+        <span>停用后不可被新商品选择，已关联商品保留最近有效售价；重新启用时会按当前参数重算售价。</span>
       </div>
     </div>
   </ProModal>
@@ -193,7 +193,7 @@ import UnitInput from '../../../framework/components/UnitInput.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
-import { mock, summarizeProduct } from '../mock.js'
+import { mock } from '../mock.js'
 import { liveGold, linkedPrice } from '../liveGold.js'
 import { loadCostContext, schemeCost } from '../costModel.js'
 import { categorySelectOptions, orderCategoryTree } from '../categoryTree.js'
@@ -262,9 +262,9 @@ function buildTreeRows(rules, categoryList) {
 async function request(params) {
   // 树形列表按分类整体展示，不分页：只取筛选条件，忽略 page / pageSize
   const { kwName = '', kwCode = '', category = '', status = '', margin = '' } = params
-  const [result, variants, categoryResult, context] = await Promise.all([
+  const [result, products, categoryResult, context] = await Promise.all([
     mock.query('salePremiumRules', { page: 1, pageSize: 10000, category, status }),
-    mock.query('productVariants', { page: 1, pageSize: 10000 }),
+    mock.query('products', { page: 1, pageSize: 10000 }),
     mock.query('productCategories', { page: 1, pageSize: 10000 }),
     loadCostContext(),
   ])
@@ -277,7 +277,7 @@ async function request(params) {
       (!kwCode || lower(item.code).includes(lower(kwCode)))
     )
     .map((item) => {
-      const linkedCount = variants.list.filter((variant) => variant.ruleId === item.id).length
+      const linkedCount = products.list.filter((product) => product.ruleId === item.id).length
       return withCost({ ...item, linkedCount }, goldPrice)
     })
     .filter((item) => marginMatches(item, margin))
@@ -341,7 +341,7 @@ const gramsOptions = computed(() => {
 /** 弹层内的成本试算：保本价来自该分类 + 克重规格的成本方案 */
 const formCost = computed(() => schemeCost(costContext.value, form.category, form.grams, liveGold.price))
 
-const categoryTip = computed(() => (formMode.value === 'edit' ? '分类创建后不可修改' : '商品规格只能关联同分类的规则'))
+const categoryTip = computed(() => (formMode.value === 'edit' ? '分类创建后不可修改' : '商品只能关联同分类的规则'))
 const gramsTip = computed(() => (gramsOptions.value.length
   ? '选择后自动匹配该规格的成本方案，用于试算成本与毛利'
   : '该分类还没有成本方案，请先到「成本管理」新增'))
@@ -422,27 +422,23 @@ function openEdit(row) { formMode.value = 'edit'; resetForm(row); openCostContex
 function nextVersion(version) { const match = String(version || 'V1.0').match(/V(\d+)\.(\d+)/); return match ? `V${match[1]}.${Number(match[2]) + 1}` : 'V1.1' }
 
 async function recalculateLinked(rule, now) {
-  const [variants, context] = await Promise.all([
-    mock.query('productVariants', { ruleId: rule.id, page: 1, pageSize: 10000 }),
+  const [products] = await Promise.all([
+    mock.query('products', { ruleId: rule.id, page: 1, pageSize: 10000 }),
     loadCostContext(),
   ])
   const priceFor = (grams) => linkedPrice(rule, grams, liveGold.price, 'individual')
-  const productIds = [...new Set(variants.list.map((item) => item.productId))]
-  for (const productId of productIds) {
-    const product = await mock.get('products', productId)
-    if (!product) continue
-    const changed = product.variants.filter((item) => item.ruleId === rule.id)
-    const variantsNext = product.variants.map((item) => item.ruleId === rule.id ? { ...item, price: priceFor(item.grams) } : item)
-    const priceChanged = changed.filter((item) => item.price !== variantsNext.find((next) => next.id === item.id)?.price)
-    await mock.update('products', product.id, summarizeProduct({ ...product, updatedAt: now }, variantsNext))
-    await Promise.all(variantsNext.filter((item) => item.ruleId === rule.id).map((item) => mock.update('productVariants', item.id, { price: item.price, updatedAt: now })))
-    await Promise.all(priceChanged.map((item) => mock.create('priceRecords', {
-      id: `PRC${Date.now()}${item.grams}`, productId: product.id, productName: product.name, variantLabel: item.label,
-      pricingMethod: '销售定价规则', oldPrice: item.price, newPrice: variantsNext.find((next) => next.id === item.id).price,
-      reason: `销售定价规则 ${rule.version} 生效`, operator: '系统管理员', createdAt: now,
-    })))
+  for (const product of products.list) {
+    const nextPrice = priceFor(product.grams)
+    await mock.update('products', product.id, { price: nextPrice, updatedAt: now })
+    if (Number(product.price) !== Number(nextPrice)) {
+      await mock.create('priceRecords', {
+        id: `PRC${Date.now()}${product.grams}`, productId: product.id, productName: product.name, grams: product.grams,
+        pricingMethod: '销售定价规则', oldPrice: product.price, newPrice: nextPrice,
+        reason: `销售定价规则 ${rule.version} 生效`, operator: '系统管理员', createdAt: now,
+      })
+    }
   }
-  return variants.total
+  return products.total
 }
 
 async function save() {

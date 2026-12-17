@@ -1,5 +1,5 @@
 import { computed, reactive } from 'vue'
-import { mock, summarizeProduct } from './mock.js'
+import { mock } from './mock.js'
 import { useAuth } from '../../framework/permission/auth.js'
 import { loadSiteMessages } from './site-message-store.js'
 
@@ -184,10 +184,8 @@ function buildChain(type) {
   }))
 }
 
-function productSnapshot(product, variants) {
-  const record = clone(product)
-  delete record.variants
-  return { product: record, variants: clone(variants || []) }
+function productSnapshot(product) {
+  return { product: clone(product) }
 }
 
 /* ---------- 站内消息触达 ---------- */
@@ -257,14 +255,14 @@ async function notifyResult(row, result, opinion) {
 
 /* ---------- 提交、草稿、撤回 ---------- */
 
-export async function saveProductDraft({ action = 'create', product, variants, before = null }) {
+export async function saveProductDraft({ action = 'create', product, before = null }) {
   await loadApprovals()
   const { state: authState } = useAuth()
   const now = new Date().toISOString()
   const existingDraft = draftForProduct(product.id)
   const snapshot = {
-    before: before ? productSnapshot(before.product, before.variants) : null,
-    after: productSnapshot(product, variants),
+    before: before ? productSnapshot(before) : null,
+    after: productSnapshot(product),
   }
   const payload = {
     type: 'product-upsert',
@@ -298,15 +296,15 @@ export async function saveProductDraft({ action = 'create', product, variants, b
   return row
 }
 
-export async function submitProductApproval({ action = 'create', product, variants, before = null }) {
+export async function submitProductApproval({ action = 'create', product, before = null }) {
   await loadApprovals()
   const { state: authState } = useAuth()
   const now = new Date().toISOString()
   const existingDraft = draftForProduct(product.id)
   const type = APPROVAL_TYPES['product-upsert']
   const snapshot = {
-    before: before ? productSnapshot(before.product, before.variants) : null,
-    after: productSnapshot(product, variants),
+    before: before ? productSnapshot(before) : null,
+    after: productSnapshot(product),
   }
   const payload = {
     type: type.code,
@@ -432,59 +430,34 @@ export async function rejectApproval(id, { opinion = '' } = {}) {
 
 async function applyProductSnapshot(approval) {
   const after = approval.snapshot?.after
-  if (!after?.product || !after?.variants) throw new Error('审批快照缺失，无法写回')
+  if (!after?.product) throw new Error('审批快照缺失，无法写回')
   const now = new Date().toISOString()
   const productData = after.product
-  const variants = after.variants.map((item) => ({ ...item }))
   const oldProduct = await mock.get('products', productData.id).catch(() => null)
-  const oldVariants = oldProduct?.variants || []
-  const summary = summarizeProduct(
-    {
-      ...productData,
-      sold: oldProduct?.sold || productData.sold || 0,
-      createdAt: oldProduct?.createdAt || productData.createdAt || now,
-      updatedAt: now,
-    },
-    variants,
-  )
-  if (oldProduct) await mock.update('products', productData.id, summary)
-  else await mock.create('products', summary)
+  const nextProduct = {
+    ...productData,
+    sold: oldProduct?.sold || productData.sold || 0,
+    createdAt: oldProduct?.createdAt || productData.createdAt || now,
+    updatedAt: now,
+  }
+  if (oldProduct) await mock.update('products', productData.id, nextProduct)
+  else await mock.create('products', nextProduct)
 
-  const existing = await mock.query('productVariants', { productId: productData.id, page: 1, pageSize: 1000 })
-  const nextIds = variants.map((item) => item.id)
-  await Promise.all(variants.map((variant) => {
-    const data = {
-      ...variant,
+  const priceChanged = oldProduct && (Number(oldProduct.price) !== Number(productData.price) || oldProduct.ruleId !== productData.ruleId)
+  if (priceChanged) {
+    await mock.create('priceRecords', {
+      id: `PRC${Date.now()}${productData.grams || ''}`,
       productId: productData.id,
       productName: productData.name,
-      category: productData.category,
-      updatedAt: now,
-    }
-    return existing.list.some((item) => item.id === variant.id)
-      ? mock.update('productVariants', variant.id, data)
-      : mock.create('productVariants', data)
-  }))
-  await Promise.all(existing.list.filter((item) => !nextIds.includes(item.id)).map((item) => mock.remove('productVariants', item.id)))
-
-  const priceChanges = variants.filter((variant) => {
-    const previous = oldVariants.find((item) => item.id === variant.id)
-    return previous && (Number(previous.price) !== Number(variant.price) || previous.ruleId !== variant.ruleId)
-  })
- await Promise.all(priceChanges.map((variant, index) => {
-    const previous = oldVariants.find((item) => item.id === variant.id)
-    return mock.create('priceRecords', {
-      id: `PRC${Date.now()}${variant.grams}${index}`,
-      productId: productData.id,
-      productName: productData.name,
-      variantLabel: variant.label,
+      grams: productData.grams,
       pricingMethod: '销售定价规则',
-      oldPrice: previous.price,
-      newPrice: variant.price,
+      oldPrice: oldProduct.price,
+      newPrice: productData.price,
       reason: '商品审批通过后生效',
       operator: approval.chain?.[approval.currentNode]?.handlerName || '风控专员',
       createdAt: now,
     })
-  }))
+  }
 }
 
 const WRITERS = {

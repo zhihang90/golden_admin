@@ -74,20 +74,20 @@ function inDateRange(value, range) {
 }
 
 /** 单个商品行的全成本（含税费/运费），按成交时刻上金所价测算 */
-function itemCost(item, variantMap, ruleMap) {
-  const variant = variantMap[item.variantId]
-  const rule = variant ? ruleMap[variant.ruleId] : null
+function itemCost(item, productMap, ruleMap) {
+  const product = productMap[item.productId]
+  const rule = product ? ruleMap[product.ruleId] : null
   if (!rule) return 0
   const cost = schemeCost(costContext.value, rule.category, item.grams, Number(item.marketPrice || 0))
   return cost ? Number(cost.totalCost || 0) * Number(item.quantity || 1) : 0
 }
 
-function buildRow(order, variantMap, ruleMap) {
+function buildRow(order, productMap, ruleMap) {
   const items = order.items || []
   const productCodes = [...new Set(items.map((item) => item.productId))].join('、')
   const quantity = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0)
   const weight = roundMoney(items.reduce((sum, item) => sum + Number(item.grams || 0) * Number(item.quantity || 0), 0))
-  const costPrice = roundMoney(items.reduce((sum, item) => sum + itemCost(item, variantMap, ruleMap), 0))
+  const costPrice = roundMoney(items.reduce((sum, item) => sum + itemCost(item, productMap, ruleMap), 0))
   return {
     id: order.id,
     paidAt: order.paidAt,
@@ -104,15 +104,13 @@ function buildRow(order, variantMap, ruleMap) {
 
 async function request(params) {
   const { page = 1, pageSize = 20, ...filters } = params
-  const [orderResult, variantResult, ruleResult, productResult, context] = await Promise.all([
+  const [orderResult, ruleResult, productResult, context] = await Promise.all([
     mock.query('salesOrders', { page: 1, pageSize: 10000 }),
-    mock.query('productVariants', { page: 1, pageSize: 10000 }),
     mock.query('salePremiumRules', { page: 1, pageSize: 10000 }),
     mock.query('products', { page: 1, pageSize: 1000 }),
     loadCostContext(),
   ])
   costContext.value = context
-  const variantMap = Object.fromEntries(variantResult.list.map((v) => [v.id, v]))
   const ruleMap = Object.fromEntries(ruleResult.list.map((r) => [r.id, r]))
   const productMap = Object.fromEntries(productResult.list.map((p) => [p.id, p]))
 
@@ -135,7 +133,7 @@ async function request(params) {
       }
       return true
     })
-    .map((order) => buildRow(order, variantMap, ruleMap))
+    .map((order) => buildRow(order, productMap, ruleMap))
     .sort((a, b) => new Date(b.paidAt) - new Date(a.paidAt))
 
   exportCount.value = rows.length

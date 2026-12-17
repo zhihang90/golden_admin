@@ -49,9 +49,7 @@ export const demoNav = {
         {
           label: '商品资料',
           items: [
-            { page: 'product-list', label: '商品管理', icon: 'package', permission: 'product:view' },
-            { page: 'product-category', label: '商品分类', icon: 'tags', permission: 'product:view' },
-            { page: 'product-stock', label: '库存管理', icon: 'box', permission: 'product:view' },
+            { page: 'product-list', label: '商品库存', icon: 'box', permission: 'product:view' },
           ],
         },
         {

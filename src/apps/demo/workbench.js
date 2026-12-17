@@ -95,7 +95,7 @@ export const ROLE_WORKSPACES = {
     ],
     quickLinks: [
       { label: '审批中心', page: 'approval-center' },
-      { label: '商品管理', page: 'product-list' }, { label: '库存管理', page: 'product-stock' },
+      { label: '商品库存', page: 'product-list' },
       { label: '个人订单', page: 'sale-order-list' }, { label: '企业订单', page: 'enterprise-order-list' },
       { label: '客户列表', page: 'member-list' }, { label: '营销活动', page: 'marketing-campaign' },
     ],
@@ -105,7 +105,7 @@ export const ROLE_WORKSPACES = {
     trendUnit: '元',
     trend: (data) => rows(data, 'dashboardDaily').map((row) => ({ date: row.date, value: row.saleAmount, secondary: row.saleOrders })),
     distributionTitle: '热销商品与库存预警联动',
-    distributionCaption: '按商品成交金额排序，点击商品进入商品管理',
+    distributionCaption: '按商品成交金额排序，点击商品进入商品库存',
     distributionUnit: '元',
     distributionFormat: 'money',
     distributionPage: 'product-list',
@@ -238,7 +238,7 @@ export const ROLE_WORKSPACES = {
     ],
     quickLinks: [
       { label: '待发货订单', page: 'delivery-pending' }, { label: '物流记录', page: 'delivery-record' },
-      { label: '库存管理', page: 'product-stock' },
+      { label: '商品库存', page: 'product-list' },
     ],
     trendTitle: '发货量与发货时效趋势',
     trendCaption: '按发货日期汇总发货单量',
@@ -336,7 +336,7 @@ export const ROLE_WORKSPACES = {
 
 export const WORKSPACE_DATASETS = [
   'approvals',
-  'products', 'productVariants', 'salesOrders', 'enterpriseOrders', 'deliveries', 'members',
+  'products', 'salesOrders', 'enterpriseOrders', 'deliveries', 'members',
   'memberVerifyRecords', 'dashboardDaily', 'saleReportDaily', 'saleReconciles', 'refundFlows', 'abnormalOrders',
   'invoices', 'goldRates', 'salePremiumRules', 'riskOrders', 'enterpriseVerifyRecords', 'enterpriseVerifications',
   'riskFreezeRecords', 'riskAuditLogs', 'riskRules', 'supportTickets', 'walletAccounts', 'withdrawOrders',

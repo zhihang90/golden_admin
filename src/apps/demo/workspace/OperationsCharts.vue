@@ -261,14 +261,12 @@ const salesChart = computed(() => {
 const productStats = computed(() => {
   const products = props.data.products || []
   const total = products.length
-  const onShelf = products.filter((row) => row.status === '上架').length
-  const pending = products.filter((row) => row.status === '待审核').length
-  const offShelf = products.filter((row) => row.status === '下架').length
+  const onShelf = products.filter((row) => row.status === '已上架').length
+  const offShelf = products.filter((row) => row.status === '未上架').length
   const circumference = 2 * Math.PI * 62
   const values = [
     { name: '已上架', value: onShelf, className: 'seg-on' },
-    { name: '待审核', value: pending, className: 'seg-pending' },
-    { name: '已下架', value: offShelf, className: 'seg-off' },
+    { name: '未上架', value: offShelf, className: 'seg-off' },
   ]
   let cursor = 0
   const segments = values.map((item) => {
