@@ -85,8 +85,8 @@ export function useSiteMessages() {
     row.readAt = now
   }
 
-  async function markAllRead() {
-    const targets = messages.value.filter((row) => row.status === '未读')
+  async function markAllRead(rows = messages.value) {
+    const targets = rows.filter((row) => row.status === '未读')
     if (!targets.length) return
     const now = new Date().toISOString()
     await Promise.all(targets.map((row) => mock.update('siteMessages', row.id, { status: '已读', readAt: now })))
@@ -94,12 +94,6 @@ export function useSiteMessages() {
       row.status = '已读'
       row.readAt = now
     })
-  }
-
-  async function removeMessage(id) {
-    await mock.remove('siteMessages', id)
-    const index = state.rows.findIndex((item) => String(item.id) === String(id))
-    if (index > -1) state.rows.splice(index, 1)
   }
 
   return {
@@ -112,6 +106,5 @@ export function useSiteMessages() {
     unreadNoticeCount,
     markRead,
     markAllRead,
-    removeMessage,
   }
 }

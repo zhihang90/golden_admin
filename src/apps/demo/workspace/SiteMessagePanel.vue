@@ -1,32 +1,39 @@
 <template>
   <div class="msg-rail">
-    <section class="msg-card">
+    <section class="msg-card msg-card--messages">
       <div class="msg-card-head">
         <div class="msg-card-title">
           <h3>站内消息</h3>
           <span v-if="unreadActionableCount" class="msg-pending-chip">{{ unreadActionableCount }} 条待处理未读</span>
-          <span v-else class="msg-idle-text">{{ loading ? '消息加载中…' : '暂无待处理消息' }}</span>
         </div>
-        <button class="btn btn-text msg-all-btn" type="button" @click="openAll()">全部消息</button>
       </div>
 
-      <div v-if="visibleActionable.length" class="msg-action-list">
-        <div v-for="row in visibleActionable" :key="row.id" class="msg-action-row">
+      <div class="msg-action-list">
+        <button
+          v-for="row in visibleActionable"
+          :key="row.id"
+          class="msg-action-row"
+          type="button"
+          :title="row.title"
+          @click="openDetail(row)"
+        >
           <span class="msg-dot show"></span>
-          <button class="msg-action-main" type="button" :title="row.title" @click="openDetail(row)">
+          <span class="msg-action-main">
             <span class="msg-action-meta">
               <span class="tag" :class="messageTypeClass(row.type)">{{ row.type }}</span>
-              <span v-if="row.priority === '重要'" class="tag tag-danger">重要</span>
               <span class="msg-time">{{ shortTime(row.createdAt) }}</span>
             </span>
             <span class="msg-action-title">{{ row.title }}</span>
-          </button>
-          <button class="btn btn-sm msg-handle-btn" type="button" @click="handleRow(row)">去处理</button>
-        </div>
+          </span>
+        </button>
+        <div v-if="!visibleActionable.length" class="msg-empty">{{ loading ? '消息加载中…' : '暂无待处理消息' }}</div>
+      </div>
+      <div class="msg-card-foot">
+        <button class="msg-card-all" type="button" @click="openAll()">全部消息 ›</button>
       </div>
     </section>
 
-    <section v-if="noticeMessages.length" class="msg-card">
+    <section class="msg-card msg-card--notices">
       <div class="msg-card-head">
         <div class="msg-card-title">
           <h3>公告通知</h3>
@@ -51,16 +58,17 @@
           <span class="msg-notice-title">{{ row.title }}</span>
           <span class="msg-notice-date">{{ shortDate(row.createdAt) }}</span>
         </button>
+        <div v-if="!previewNotices.length" class="msg-empty">{{ loading ? '消息加载中…' : '暂无公告通知' }}</div>
       </div>
-      <div class="msg-notice-foot">
-        <button class="msg-notice-all" type="button" @click="openAll('notice')">全部公告 ›</button>
+      <div class="msg-card-foot">
+        <button class="msg-card-all" type="button" @click="openAll('notice')">全部公告 ›</button>
       </div>
     </section>
   </div>
 
   <ProModal
     v-model:visible="allVisible"
-    title="全部消息"
+    :title="noticeOnly ? '全部公告' : '全部消息'"
     width="760px"
     height="min(calc(100vh - 48px), 760px)"
     :show-footer="false"
@@ -69,17 +77,11 @@
       <StatusTabs v-model="allTab" :tabs="allTabs" />
 
       <div class="all-filters">
-        <ProSelect v-model="readFilter" class="form-control all-read-select">
-          <option value="">全部状态</option>
-          <option value="未读">未读</option>
-          <option value="已读">已读</option>
-        </ProSelect>
         <ProSelect v-model="typeFilter" class="form-control all-type-select">
           <option value="">全部类型</option>
           <option v-for="item in SITE_MESSAGE_TYPES" :key="item" :value="item">{{ item }}</option>
         </ProSelect>
-        <input v-model.trim="keyword" class="form-control all-search" type="text" placeholder="搜索标题或内容" />
-        <button class="btn btn-sm all-readall" type="button" :disabled="!unreadCount || markingAll" @click="onMarkAllRead">
+        <button class="btn btn-sm all-readall" type="button" :disabled="!scopedUnreadCount || markingAll" @click="onMarkAllRead">
           {{ markingAll ? '处理中…' : '全部标为已读' }}
         </button>
       </div>
@@ -95,13 +97,13 @@
             :key="row.id"
             class="msg-item"
             :class="{ unread: row.status === '未读' }"
+            @click="openDetail(row)"
           >
             <span class="msg-dot" :class="{ show: row.status === '未读' }"></span>
-            <button class="msg-body" type="button" @click="openDetail(row)">
+            <button class="msg-body" type="button" @click.stop="openDetail(row)">
               <span class="msg-title-row">
                 <span class="tag" :class="messageTypeClass(row.type)">{{ row.type }}</span>
                 <strong class="msg-title">{{ row.title }}</strong>
-                <span v-if="row.priority === '重要'" class="tag tag-danger">重要</span>
               </span>
               <span class="msg-summary">{{ row.content }}</span>
               <span class="msg-meta">
@@ -109,10 +111,8 @@
                 <span>{{ formatDateTime(row.createdAt) }}</span>
               </span>
             </button>
-            <div class="msg-actions">
-              <button class="btn btn-text" type="button" @click="openDetail(row)">查看</button>
-              <button v-if="row.status === '未读'" class="btn btn-text" type="button" @click="onMarkRead(row)">标为已读</button>
-              <button class="btn btn-text danger" type="button" @click="openRemove(row)">删除</button>
+            <div v-if="row.status === '未读'" class="msg-actions">
+              <button class="btn btn-text" type="button" @click.stop="onMarkRead(row)">标为已读</button>
             </div>
           </article>
         </template>
@@ -144,7 +144,6 @@
       <div class="detail-head">
         <div class="detail-tags">
           <span class="tag" :class="messageTypeClass(detail.type)">{{ detail.type }}</span>
-          <span v-if="detail.priority === '重要'" class="tag tag-danger">重要</span>
           <span class="tag" :class="detail.status === '未读' ? 'tag-warning' : 'tag-gray'">{{ detail.status }}</span>
         </div>
         <h3>{{ detail.title }}</h3>
@@ -175,25 +174,13 @@
     </template>
   </ProModal>
 
-  <ProModal
-    v-model:visible="removeVisible"
-    title="删除消息"
-    width="440px"
-    :confirm-loading="removing"
-    confirm-text="确认删除"
-    @confirm="confirmRemove"
-  >
-    <p v-if="removeTarget" class="confirm-text">
-      确定删除消息 <strong>{{ removeTarget.title }}</strong> 吗？删除后不可恢复。
-    </p>
-  </ProModal>
 </template>
 
 <script setup>
 /**
  * 工作台右侧提醒栏：所有角色共用。
- * 拆成「站内消息」与「公告通知」两张卡片；
- * 站内消息只展示最多 3 条未读待处理消息，公告通知展示最近 3 条；
+ * 拆成「站内消息」与「公告通知」两张卡片，均固定高度；
+ * 站内消息展示最多 4 条未读待处理消息，公告通知展示最近 4 条；
  * 完整历史在「全部消息」弹层内查看，不单独开路由页。
  */
 import { computed, onDeactivated, onMounted, ref, watch } from 'vue'
@@ -217,31 +204,22 @@ const {
   messages,
   actionableMessages,
   noticeMessages,
-  unreadCount,
   unreadActionableCount,
   unreadNoticeCount,
   loading,
   markRead,
   markAllRead,
-  removeMessage,
 } = useSiteMessages()
-
-function priorityWeight(row) {
-  return row.priority === '重要' ? 1 : 0
-}
 
 const visibleActionable = computed(() =>
   actionableMessages.value
     .filter((row) => row.status === '未读')
     .slice()
-    .sort((a, b) => {
-      if (priorityWeight(a) !== priorityWeight(b)) return priorityWeight(b) - priorityWeight(a)
-      return String(b.createdAt).localeCompare(String(a.createdAt))
-    })
-    .slice(0, 3)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    .slice(0, 4)
 )
 
-const previewNotices = computed(() => noticeMessages.value.slice(0, 3))
+const previewNotices = computed(() => noticeMessages.value.slice(0, 4))
 
 function shortTime(value) {
   const text = formatDateTime(value)
@@ -266,15 +244,6 @@ function openDetail(row) {
   }
 }
 
-function handleRow(row) {
-  if (row.status === '未读') {
-    markRead(row.id).catch((error) => console.error('[SiteMessage] 标记已读失败', error))
-  }
-  if (row.relatedPage) {
-    router.push({ path: `/admin/${row.relatedPage}`, query: row.relatedQuery || {} })
-  }
-}
-
 function goRelated(row) {
   if (!row?.relatedPage) return
   detailVisible.value = false
@@ -287,30 +256,34 @@ function goRelated(row) {
 /* ---------- 全部消息弹层 ---------- */
 
 const allVisible = ref(false)
-const allTab = ref('all')
-const readFilter = ref('')
+const allTab = ref('未读')
+const noticeOnly = ref(false)
 const typeFilter = ref('')
-const keyword = ref('')
 const page = ref(1)
 const markingAll = ref(false)
 
+const scopedMessages = computed(() =>
+  noticeOnly.value ? noticeMessages.value : messages.value
+)
+
+const scopedUnreadCount = computed(() =>
+  scopedMessages.value.filter((row) => row.status === '未读').length
+)
+
 const allTabs = computed(() => [
-  { value: 'all', label: '全部', count: messages.value.length },
-  { value: 'todo', label: '待处理', count: actionableMessages.value.length },
-  { value: 'notice', label: '公告通知', count: noticeMessages.value.length },
+  { value: '未读', label: '未读', count: scopedUnreadCount.value },
+  {
+    value: '已读',
+    label: '已读',
+    count: scopedMessages.value.filter((row) => row.status === '已读').length,
+  },
 ])
 
-const filteredRows = computed(() => {
-  const lower = keyword.value.toLowerCase()
-  return messages.value.filter((row) => {
-    if (allTab.value === 'todo' && row.category === 'notice') return false
-    if (allTab.value === 'notice' && row.category !== 'notice') return false
-    if (readFilter.value && row.status !== readFilter.value) return false
-    if (typeFilter.value && row.type !== typeFilter.value) return false
-    if (lower && !`${row.title} ${row.content}`.toLowerCase().includes(lower)) return false
-    return true
-  })
-})
+const filteredRows = computed(() => scopedMessages.value.filter((row) => {
+  if (row.status !== allTab.value) return false
+  if (typeFilter.value && row.type !== typeFilter.value) return false
+  return true
+}))
 
 const totalPages = computed(() => Math.max(1, Math.ceil(filteredRows.value.length / PAGE_SIZE)))
 const pagedRows = computed(() =>
@@ -318,13 +291,11 @@ const pagedRows = computed(() =>
 )
 
 const emptyText = computed(() => {
-  if (readFilter.value === '未读') return '暂无未读消息'
-  if (allTab.value === 'todo') return '暂无待处理消息'
-  if (allTab.value === 'notice') return '暂无公告通知'
-  return '暂无站内消息'
+  const target = noticeOnly.value ? '公告' : '消息'
+  return `暂无${allTab.value}${target}`
 })
 
-watch([allTab, readFilter, typeFilter, keyword], () => {
+watch([allTab, typeFilter], () => {
   page.value = 1
 })
 
@@ -332,11 +303,10 @@ watch(totalPages, (max) => {
   if (page.value > max) page.value = max
 })
 
-function openAll(tab = 'all') {
-  allTab.value = tab
-  readFilter.value = ''
+function openAll(scope = 'all') {
+  noticeOnly.value = scope === 'notice'
+  allTab.value = '未读'
   typeFilter.value = ''
-  keyword.value = ''
   page.value = 1
   allVisible.value = true
 }
@@ -346,34 +316,13 @@ function onMarkRead(row) {
 }
 
 async function onMarkAllRead() {
-  if (markingAll.value || !unreadCount.value) return
+  if (markingAll.value || !scopedUnreadCount.value) return
   markingAll.value = true
   try {
-    await markAllRead()
+    await markAllRead(scopedMessages.value)
     showToast('已全部标为已读')
   } finally {
     markingAll.value = false
-  }
-}
-
-const removeVisible = ref(false)
-const removeTarget = ref(null)
-const removing = ref(false)
-
-function openRemove(row) {
-  removeTarget.value = row
-  removeVisible.value = true
-}
-
-async function confirmRemove() {
-  if (!removeTarget.value) return
-  removing.value = true
-  try {
-    await removeMessage(removeTarget.value.id)
-    removeVisible.value = false
-    showToast('消息已删除')
-  } finally {
-    removing.value = false
   }
 }
 
@@ -384,7 +333,6 @@ onMounted(() => {
 onDeactivated(() => {
   allVisible.value = false
   detailVisible.value = false
-  removeVisible.value = false
 })
 </script>
 
@@ -396,14 +344,23 @@ onDeactivated(() => {
   min-width: 0;
 }
 .msg-card {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   box-shadow: var(--shadow-sm);
 }
+.msg-card--messages {
+  height: 420px;
+}
+.msg-card--notices {
+  height: 212px;
+}
 .msg-card-head {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
@@ -437,20 +394,27 @@ onDeactivated(() => {
   font-size: var(--fs-12);
   white-space: nowrap;
 }
-.msg-all-btn {
-  flex-shrink: 0;
-  padding: 2px 4px;
-  font-size: var(--fs-12);
-}
-
 .msg-action-list {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
   border-top: 1px solid var(--border-light);
 }
 .msg-action-row {
   display: flex;
+  flex-shrink: 0;
   align-items: flex-start;
   gap: var(--space-sm);
+  width: 100%;
+  height: 84px;
+  overflow: hidden;
   padding: 10px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
   transition: background 0.15s;
 }
 .msg-action-row + .msg-action-row {
@@ -514,17 +478,6 @@ onDeactivated(() => {
 .msg-action-row:hover .msg-action-title {
   color: var(--color-primary);
 }
-.msg-handle-btn {
-  flex-shrink: 0;
-  align-self: center;
-  color: var(--color-primary);
-  border-color: var(--color-primary);
-  background: var(--bg-card);
-}
-.msg-handle-btn:hover {
-  background: var(--color-primary-soft);
-}
-
 .msg-notice-unread {
   display: inline-flex;
   align-items: center;
@@ -541,15 +494,20 @@ onDeactivated(() => {
 }
 .msg-notice-list {
   display: flex;
+  flex: 1;
+  min-height: 0;
   flex-direction: column;
+  overflow: hidden;
   padding: 4px 16px 6px;
   border-top: 1px solid var(--border-light);
 }
 .msg-notice-row {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--space-sm);
   width: 100%;
+  height: 30px;
   padding: 6px 0;
   border: none;
   background: transparent;
@@ -591,13 +549,23 @@ onDeactivated(() => {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
-.msg-notice-foot {
+.msg-card-foot {
   display: flex;
+  flex-shrink: 0;
   justify-content: flex-end;
   padding: 4px 10px 6px;
   border-top: 1px solid var(--border-light);
 }
-.msg-notice-all {
+.msg-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+.msg-card-all {
   padding: 3px 6px;
   border: none;
   border-radius: var(--radius-sm);
@@ -607,7 +575,7 @@ onDeactivated(() => {
   font-size: var(--fs-12);
   cursor: pointer;
 }
-.msg-notice-all:hover {
+.msg-card-all:hover {
   background: var(--bg-muted);
 }
 
@@ -624,15 +592,8 @@ onDeactivated(() => {
   flex-wrap: wrap;
   margin-bottom: var(--space-md);
 }
-.all-read-select {
-  width: 110px;
-}
 .all-type-select {
   width: 140px;
-}
-.all-search {
-  flex: 1;
-  min-width: 150px;
 }
 .all-readall {
   flex-shrink: 0;
@@ -648,8 +609,15 @@ onDeactivated(() => {
   display: flex;
   align-items: flex-start;
   gap: var(--space-sm);
+  width: 100%;
   padding: var(--space-md) var(--space-lg);
+  border: 0;
   border-bottom: 1px solid var(--border-light);
+  background: var(--bg-card);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
   transition: background 0.15s;
 }
 .msg-item:last-of-type {
@@ -773,27 +741,5 @@ onDeactivated(() => {
   line-height: 1.8;
   white-space: pre-wrap;
   word-break: break-word;
-}
-.confirm-text {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
-  line-height: 1.8;
-}
-
-@media (max-width: 768px) {
-  .msg-action-row {
-    flex-wrap: wrap;
-  }
-  .msg-handle-btn {
-    margin-left: 16px;
-  }
-  .msg-item {
-    flex-wrap: wrap;
-  }
-  .msg-actions {
-    align-self: flex-start;
-    padding-left: 16px;
-  }
 }
 </style>

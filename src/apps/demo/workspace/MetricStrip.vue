@@ -1,7 +1,7 @@
 <template>
   <div class="metric-grid" :style="{ '--metric-cols': columns }">
     <div v-for="item in items" :key="item.key" class="metric-item">
-      <span class="metric-label">{{ item.label }}</span>
+      <span class="metric-label" :class="{ tip: item.tip }" :data-tip="item.tip">{{ item.label }}</span>
       <div class="metric-figure">
         <strong>{{ item.value }}</strong>
         <span>{{ item.unit }}</span>
@@ -31,10 +31,42 @@ defineProps({
   text-align: center;
 }
 .metric-label {
-  display: block;
+  position: relative;
+  display: inline-block;
   color: var(--text-muted);
   font-size: var(--fs-12);
   line-height: 1.5;
+}
+.metric-label.tip {
+  cursor: help;
+  border-bottom: 1px dashed var(--border-color);
+}
+.metric-label.tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 8px);
+  z-index: 30;
+  width: 220px;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  background: rgba(17, 24, 39, 0.94);
+  color: #fff;
+  font-size: var(--fs-12);
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -2px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  pointer-events: none;
+}
+.metric-label.tip:hover::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
 }
 .metric-figure {
   display: flex;

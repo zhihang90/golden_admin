@@ -38,7 +38,7 @@
 
           <BusinessAnalytics v-if="auth.state.role === 'management'" class="management-analytics" />
 
-          <section v-if="auth.state.role !== 'operations'" class="workspace-section analysis-section">
+          <section v-if="!isOperationsWorkspace" class="workspace-section analysis-section">
         <SectionHead title="高频分析" tip="趋势和分布可下钻到对应业务页面">
           <div class="range-control">
             <button v-for="option in rangeOptions" :key="option.value" type="button" :class="{ active: rangeMode === option.value }" @click="rangeMode = option.value">{{ option.label }}</button>
@@ -96,7 +96,7 @@
         </div>
           </section>
 
-          <OperationsCharts v-if="auth.state.role === 'operations'" :data="data" />
+          <OperationsCharts v-if="isOperationsWorkspace" :data="data" />
         </div>
 
         <aside class="workspace-rail">
@@ -143,7 +143,11 @@ const rangeOptions = [
   { label: '自定义', value: 'custom' },
 ]
 
-const config = computed(() => ROLE_WORKSPACES[auth.state.role] || null)
+const config = computed(() => {
+  if (auth.state.role === 'super_admin') return ROLE_WORKSPACES.operations
+  return ROLE_WORKSPACES[auth.state.role] || null
+})
+const isOperationsWorkspace = computed(() => ['operations', 'super_admin'].includes(auth.state.role))
 
 function selectedRows(item) {
   if (!config.value) return []
