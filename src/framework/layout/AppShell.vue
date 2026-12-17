@@ -175,7 +175,7 @@ const workspaceTab = computed(() =>
 )
 const workspacePath = computed(() => `${props.basePath}/${props.nav.workspace?.page || 'workspace'}`)
 const effectiveTabs = computed(() => {
-  const filtered = filterNav(props.nav, auth.canAccess).tabs
+  const filtered = filterNav(props.nav, auth.canAccess).tabs.filter((tab) => tab.key !== WORKSPACE_KEY)
   return [workspaceTab.value, ...filtered].filter(Boolean)
 })
 const visibleNav = computed(() => filterNav(props.nav, auth.canAccess))
@@ -201,6 +201,7 @@ function leafPageOf(key) {
   return items.length === 1 ? (items[0].page || '') : ''
 }
 function isLeafTab(key) {
+  if (key === WORKSPACE_KEY) return !groupsFor(key).length
   return Boolean(leafPageOf(key))
 }
 
@@ -238,8 +239,9 @@ function firstPageOf(menu) {
 
 function switchTab(key) {
   if (key === WORKSPACE_KEY) {
+    const sameTab = activeTab.value === key
     activeTab.value = key
-    expandedTab.value = ''
+    expandedTab.value = groupsFor(key).length ? (sameTab && expandedTab.value === key ? '' : key) : ''
     const page = props.nav.workspace?.page || 'workspace'
     router.push(`${props.basePath}/${page}`)
     return
@@ -276,7 +278,15 @@ watch(
     if (!props.syncTabWithRoute) return
     if (props.nav.workspace && path === `${props.basePath}/${props.nav.workspace.page || 'workspace'}`) {
       activeTab.value = WORKSPACE_KEY
-      expandedTab.value = ''
+      expandedTab.value = groupsFor(WORKSPACE_KEY).length ? WORKSPACE_KEY : ''
+      return
+    }
+    const workspaceHit = groupsFor(WORKSPACE_KEY).some((group) =>
+      (group.items || []).some((item) => item.page && (path === `${props.basePath}/${item.page}` || route.meta?.listPath === item.page))
+    )
+    if (workspaceHit) {
+      activeTab.value = WORKSPACE_KEY
+      expandedTab.value = WORKSPACE_KEY
       return
     }
     for (const tab of visibleNav.value.tabs) {

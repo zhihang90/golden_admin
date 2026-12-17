@@ -73,6 +73,7 @@ const ticketRows = (data, filter) => rows(data, 'supportTickets').filter(filter)
 export const ROLE_WORKSPACES = {
   operations: {
     todos: [
+      { key: 'approval-rejected', label: '审批驳回待修改', page: 'approval-center', query: { tab: 'mine', status: '已驳回' }, dateField: 'updatedAt', select: (data) => rows(data, 'approvals').filter((row) => row.status === '已驳回' && ['operations', 'super_admin'].includes(row.submitterRole)) },
       { key: 'pending-auth', label: '待审核认证', page: 'member-verify', query: { status: '认证中' }, dateField: 'submittedAt', select: (data) => byStatus(data, 'memberVerifyRecords', '认证中') },
       { key: 'pending-complaint', label: '待处理客诉', page: 'support-ticket-list', query: { status: '待回复' }, dateField: 'updatedAt', select: (data) => rows(data, 'supportTickets').filter((row) => ['待回复', '待升级'].includes(row.status)) },
       { key: 'large-payment', label: '大额付款审核', page: 'risk-order', query: { status: '待处理' }, dateField: 'createdAt', viewOnly: true, select: (data) => rows(data, 'riskOrders').filter((row) => row.status === '待处理' && String(row.hitRule || '').includes('大额')) },
@@ -93,6 +94,7 @@ export const ROLE_WORKSPACES = {
       { key: 'today-sales', label: '今日销售总额', unit: '元', format: 'money', tip: '今日支付成功订单的实付金额合计，按支付时间统计', value: (data) => sum(rows(data, 'salesOrders').filter((row) => isToday(row.paidAt)), 'totalAmount') },
     ],
     quickLinks: [
+      { label: '审批中心', page: 'approval-center' },
       { label: '商品管理', page: 'product-list' }, { label: '库存管理', page: 'product-stock' },
       { label: '个人订单', page: 'sale-order-list' }, { label: '企业订单', page: 'enterprise-order-list' },
       { label: '客户列表', page: 'member-list' }, { label: '营销活动', page: 'marketing-campaign' },
@@ -129,6 +131,7 @@ export const ROLE_WORKSPACES = {
       { key: 'invoice-count', label: '当前待开票笔数', unit: '笔', tip: '当前处于「开票中」状态的发票申请数量', value: (data) => byStatus(data, 'invoices', '开票中').length },
     ],
     quickLinks: [
+      { label: '审批中心', page: 'approval-center' },
       { label: '销售定价', page: 'price-rule-list' },
       { label: '资金明细', page: 'fund-flow-list' },
       { label: '发票管理', page: 'invoice-list' }, { label: '待对账／差异处理', page: 'reconcile-pending' },
@@ -150,6 +153,7 @@ export const ROLE_WORKSPACES = {
   },
   risk: {
     todos: [
+      { key: 'product-approval', label: '商品审批待审核', page: 'approval-center', query: { tab: 'pending' }, dateField: 'submittedAt', select: (data) => rows(data, 'approvals').filter((row) => row.status === '待审批' && (row.chain || [])[row.currentNode || 0]?.role === 'risk') },
       { key: 'enterprise-verify', label: '企业认证待审核', page: 'enterprise-verify', query: { status: '待初审' }, dateField: 'submittedAt', select: (data) => byStatus(data, 'enterpriseVerifyRecords', '待初审') },
       { key: 'risk-order', label: '风险订单待审核', page: 'risk-order', query: { status: '待处理' }, dateField: 'createdAt', select: (data) => byStatus(data, 'riskOrders', '待处理') },
       { key: 'mis-verify', label: '误核销待复核', page: 'enterprise-verify-record', query: { status: '误核销' }, dateField: 'misRegisteredAt', select: (data) => byStatus(data, 'enterpriseVerifications', '误核销') },
@@ -166,6 +170,7 @@ export const ROLE_WORKSPACES = {
       { key: 'sensitive-count', label: '当前敏感操作待复核数', unit: '笔', tip: '当前操作结果为「失败」、需要复核的敏感账务操作记录数量', value: (data) => rows(data, 'riskAuditLogs').filter((row) => row.result === '失败').length },
     ],
     quickLinks: [
+      { label: '审批中心', page: 'approval-center' },
       { label: '企业客户认证', page: 'enterprise-verify' }, { label: '风险订单', page: 'risk-order' },
       { label: '异常订单', page: 'abnormal-order-list' }, { label: '会员冻结', page: 'risk-member-freeze' },
       { label: '风险规则', page: 'risk-rule' }, { label: '操作日志', page: 'audit-log' },
@@ -307,6 +312,7 @@ export const ROLE_WORKSPACES = {
       { key: 'reconcile-issue', label: '当前未决对账差异数', unit: '笔', tip: '当前处于「有差异」状态的销售对账批次数量', value: (data) => byStatus(data, 'saleReconciles', '有差异').length },
     ],
     quickLinks: [
+      { label: '审批中心', page: 'approval-center' },
       { label: '个人订单', page: 'sale-order-list' },
       { label: '企业订单', page: 'enterprise-order-list' }, { label: '差异处理', page: 'reconcile-diff' },
       { label: '操作日志', page: 'audit-log' }, { label: '角色管理', page: 'role-list' },
@@ -329,6 +335,7 @@ export const ROLE_WORKSPACES = {
 }
 
 export const WORKSPACE_DATASETS = [
+  'approvals',
   'products', 'productVariants', 'salesOrders', 'enterpriseOrders', 'deliveries', 'members',
   'memberVerifyRecords', 'dashboardDaily', 'saleReportDaily', 'saleReconciles', 'refundFlows', 'abnormalOrders',
   'invoices', 'goldRates', 'salePremiumRules', 'riskOrders', 'enterpriseVerifyRecords', 'enterpriseVerifications',

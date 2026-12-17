@@ -57,10 +57,10 @@ export const demoNav = {
         {
           label: '金价管理',
           items: [
-            { page: 'sge-quote', label: '上金所报价', icon: 'activity', permission: 'market:view' },
             { page: 'cost-scheme-list', label: '成本管理', icon: 'calculator', permission: 'product:view' },
             { page: 'price-rule-list', label: '销售定价', icon: 'percent', permission: 'product:view' },
             { page: 'price-change-log', label: '调价记录', icon: 'scroll-text', permission: 'product:view' },
+            { page: 'sge-quote', label: '上金所报价', icon: 'activity', permission: 'market:view' },
           ],
         },
       ],
@@ -225,6 +225,17 @@ export const demoNav = {
           items: [
             { page: 'sys-dict', label: '基础数据', icon: 'database', permission: 'dict:view' },
             { page: 'audit-log', label: '操作日志', icon: 'scroll-text', permission: 'audit:view' },
+          ],
+        },
+      ],
+    },
+    workspace: {
+      title: '工作台',
+      groups: [
+        {
+          label: '工作台',
+          items: [
+            { page: 'approval-center', label: '审批中心', icon: 'file-text', permission: 'approval:view' },
           ],
         },
       ],

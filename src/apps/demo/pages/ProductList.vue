@@ -25,7 +25,7 @@
         <div class="variant-panel-head">
           <strong>规格明细</strong>
           <span class="variant-panel-tip">售价按实时金价与关联的销售定价规则计算</span>
-          <button class="btn btn-text" @click="openEdit(row)">编辑商品与规格</button>
+          <button class="btn btn-text" :class="{ 'is-locked': row.approvalState?.key === 'pending' }" @click="openEdit(row)">编辑商品与规格</button>
         </div>
         <div class="variant-grid variant-grid-head">
           <span>克重规格</span>
@@ -49,8 +49,8 @@
           <span>{{ ruleMap[item.ruleId]?.name || '未关联规则' }}</span>
           <span><StatusTag :status="item.status" :type="item.status === '上架' ? 'success' : 'gray'" /></span>
           <span class="variant-ops">
-            <button class="btn btn-text" @click="openStockAdjust(row, item)">调整库存</button>
-            <button class="btn btn-text" @click="toggleVariantStatus(row, item)">{{ item.status === '上架' ? '下架' : '上架' }}</button>
+            <button class="btn btn-text" :class="{ 'is-locked': row.approvalState?.key === 'pending' }" @click="openStockAdjust(row, item)">调整库存</button>
+            <button class="btn btn-text" :class="{ 'is-locked': row.approvalState?.key === 'pending' }" @click="toggleVariantStatus(row, item)">{{ item.status === '上架' ? '下架' : '上架' }}</button>
           </span>
         </div>
       </div>
@@ -87,11 +87,25 @@
       </div>
     </template>
     <template #cell-status="{ value }"><StatusTag :status="value" :type="value === '上架' ? 'success' : 'gray'" /></template>
+    <template #cell-approvalState="{ row }">
+      <span v-if="row.approvalState" class="tag" :class="row.approvalState.className">{{ row.approvalState.label }}</span>
+      <span v-else class="text-muted">—</span>
+    </template>
     <template #cell-updatedAt="{ value }">{{ formatDateTime(value) }}</template>
     <template #cell-actions="{ row }">
       <div class="cell-actions">
-        <button v-permission="'product:edit'" class="btn btn-text" @click="openEdit(row)">编辑</button>
-        <button v-permission="'product:edit'" class="btn btn-text" @click="toggleStatus(row)">{{ row.status === '上架' ? '下架' : '上架' }}</button>
+        <button
+          v-permission="'product:edit'"
+          class="btn btn-text"
+          :class="{ 'is-locked': row.approvalState?.key === 'pending' }"
+          @click="openEdit(row)"
+        >编辑</button>
+        <button
+          v-permission="'product:edit'"
+          class="btn btn-text"
+          :class="{ 'is-locked': row.approvalState?.key === 'pending' }"
+          @click="toggleStatus(row)"
+        >{{ row.status === '上架' ? '下架' : '上架' }}</button>
       </div>
     </template>
   </ListPage>
@@ -100,10 +114,7 @@
     v-model:visible="formVisible"
     :title="formMode === 'create' ? '新增商品' : '编辑商品'"
     width="1120px"
-    :confirm-loading="saving"
-    confirm-text="保存商品"
     height="min(calc(100vh - 48px), 820px)"
-    @confirm="save"
   >
     <div class="form-stack">
       <div class="form-section-title">基础信息</div>
@@ -224,8 +235,12 @@
           <button class="btn btn-text danger" type="button" :disabled="form.variants.length === 1" @click="form.variants.splice(index, 1)">移除</button>
         </div>
       </div>
-      <p v-if="formError" class="form-error">{{ formError }}</p>
     </div>
+    <template #footer>
+      <button class="btn" type="button" :disabled="saving" @click="formVisible = false">取消</button>
+      <button class="btn" type="button" :disabled="saving" @click="saveDraft">保存草稿</button>
+      <button class="btn btn-primary" type="button" :disabled="saving" @click="submitApproval">{{ saving ? '提交中…' : '提交审核' }}</button>
+    </template>
   </ProModal>
 
   <ProModal
@@ -307,7 +322,8 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, onActivated, onMounted, reactive, ref } from 'vue'
+import { computed, defineAsyncComponent, onActivated, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import RadioGroup from '../../../framework/components/RadioGroup.vue'
@@ -317,9 +333,23 @@ import { Info } from 'lucide-vue-next'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
+import { useAuth } from '../../../framework/permission/auth.js'
 import { mock, summarizeProduct, PRODUCT_CATEGORY_NAMES, PRODUCT_AUDIENCE_NAMES } from '../mock.js'
 import { linkedPrice, liveGold } from '../liveGold.js'
 import { categoryScope, categorySelectOptions } from '../categoryTree.js'
+import {
+  approvalById,
+  draftForProduct,
+  loadApprovals,
+  pendingApprovalForProduct,
+  productApprovalState,
+  saveProductDraft,
+  submitProductApproval,
+} from '../approval-store.js'
+
+const route = useRoute()
+const router = useRouter()
+const auth = useAuth()
 
 const RichTextEditor = defineAsyncComponent(() => import('../../../framework/components/RichTextEditor.vue'))
 
@@ -365,11 +395,13 @@ const columns = [
   { key: 'firstPrice', label: '首档售价', align: 'right' },
   { key: 'totalStock', label: '总库存', width: 130 },
   { key: 'status', label: '商品状态', width: 80 },
+  { key: 'approvalState', label: '审批状态', width: 110 },
   { key: 'updatedAt', label: '更新时间', width: 150 },
   { key: 'actions', label: '操作', width: 130, align: 'right' },
 ]
 
 async function request(params) {
+  await loadApprovals()
   const { page = 1, pageSize = 10, minPrice, maxPrice, kwName = '', kwProductNo = '', category = '', ...rest } = params
   const result = await mock.query('products', { ...rest, page: 1, pageSize: 1000 })
   const lower = (value) => String(value ?? '').toLowerCase()
@@ -385,13 +417,22 @@ async function request(params) {
     return true
   })
   const start = (page - 1) * pageSize
-  return { list: filtered.slice(start, start + pageSize), total: filtered.length }
+  const list = filtered.slice(start, start + pageSize).map((item) => ({
+    ...item,
+    approvalState: productApprovalState(item.id),
+  }))
+  return { list, total: filtered.length }
+}
+
+function guardLocked(row) {
+  if (!pendingApprovalForProduct(row.id)) return false
+  showToast('该商品正在风控审核中，暂不可操作')
+  return true
 }
 
 const formVisible = ref(false)
 const formMode = ref('create')
 const saving = ref(false)
-const formError = ref('')
 const ruleMap = computed(() => Object.fromEntries(ruleOptions.value.map((item) => [item.id, item])))
 function variantPrice(item, audience = 'individual') {
   const price = linkedPrice(ruleMap.value[item?.ruleId], item?.grams, liveGold.price, audience)
@@ -527,7 +568,6 @@ function resetForm(row = null) {
     })),
   })
   detailTab.value = 'intro'
-  formError.value = ''
 }
 
 function onCategoryChange() {
@@ -535,7 +575,14 @@ function onCategoryChange() {
   form.variants.forEach((item) => { if (!valid.has(item.ruleId)) item.ruleId = defaultRuleId(form.category) })
 }
 function openCreate() { formMode.value = 'create'; resetForm(); formVisible.value = true }
-function openEdit(row) { formMode.value = 'edit'; resetForm(row); formVisible.value = true }
+function openEdit(row) {
+  if (guardLocked(row)) return
+  const draft = draftForProduct(row.id)
+  formMode.value = 'edit'
+  if (draft?.snapshot?.after) resetForm({ ...draft.snapshot.after.product, variants: draft.snapshot.after.variants })
+  else resetForm(row)
+  formVisible.value = true
+}
 function addVariant() { form.variants.push({ key: `new-${Date.now()}`, grams: '', price: null, stock: 0, threshold: 5, status: '上架', ruleId: defaultRuleId(form.category) }) }
 function setCoverImage(index) {
   const [image] = form.gallery.splice(index, 1)
@@ -577,74 +624,61 @@ async function onPickImages(event) {
 }
 
 function validate() {
-  if (!form.name.trim() || !form.id.trim() || !form.category || !form.audience || !form.gallery.length) { formError.value = '请完整填写商品名称、ID、分类、销售对象并上传商品图片'; return false }
-  if (!form.variants.length) { formError.value = '请至少保留一个商品规格'; return false }
+  if (!form.name.trim() || !form.id.trim() || !form.category || !form.audience || !form.gallery.length) { showToast('请完整填写商品名称、ID、分类、销售对象并上传商品图片'); return false }
+  if (!form.variants.length) { showToast('请至少保留一个商品规格'); return false }
   const weights = new Set()
   for (const item of form.variants) {
     const rule = ruleMap.value[item.ruleId]
-    if (!rule || rule.status !== '启用' || rule.category !== form.category) { formError.value = '每个规格只能关联该商品分类下启用中的销售定价规则'; return false }
-    if (!(Number(item.grams) > 0)) { formError.value = '请为每个规格选择克重'; return false }
+    if (!rule || rule.status !== '启用' || rule.category !== form.category) { showToast('每个规格只能关联该商品分类下启用中的销售定价规则'); return false }
+    if (!(Number(item.grams) > 0)) { showToast('请为每个规格选择克重'); return false }
     if (!Number.isInteger(Number(item.stock)) || Number(item.stock) < 0) {
-      formError.value = '请检查规格库存，库存须为非负整数'
+      showToast('请检查规格库存，库存须为非负整数')
       return false
     }
-    if (weights.has(Number(item.grams))) { formError.value = '同一商品的规格克重不能重复'; return false }
+    if (weights.has(Number(item.grams))) { showToast('同一商品的规格克重不能重复'); return false }
     weights.add(Number(item.grams))
   }
   return true
 }
 
-async function save() {
+function snapshotBefore(row) {
+  if (!row) return null
+  const product = { ...row }
+  delete product.variants
+  return { product, variants: (row.variants || []).map((item) => ({ ...item })) }
+}
+
+function buildSnapshotPayload(oldProduct) {
+  const now = new Date().toISOString()
+  const variants = form.variants.map((item) => ({
+    id: `${form.id.trim()}:${Number(item.grams)}g`,
+    label: `${Number(item.grams)}g`,
+    grams: Number(item.grams),
+    price: Number(variantPrice(item)),
+    stock: Number(item.stock),
+    threshold: Number(item.threshold || 0),
+    status: item.status,
+    ruleId: item.ruleId,
+  }))
+  const payload = summarizeProduct({
+    id: form.id.trim(), name: form.name.trim(), category: form.category, audience: form.audience,
+    intro: form.intro.trim(), scenes: form.scenes.trim(), priceDesc: form.priceDesc.trim(),
+    image: form.gallery[0], gallery: [...form.gallery],
+    status: form.status, stockLowThreshold: Math.min(...variants.map((item) => item.threshold)), sold: oldProduct?.sold || 0,
+    createdAt: oldProduct?.createdAt || now, updatedAt: now,
+  }, variants)
+  return { product: payload, variants }
+}
+
+async function saveDraft() {
   if (!validate()) return
   saving.value = true
   try {
-    const now = new Date().toISOString()
-    const oldProduct = formMode.value === 'edit' ? await mock.get('products', form.id) : null
-    const oldVariants = oldProduct?.variants || []
-    const variants = form.variants.map((item) => ({
-      id: `${form.id}:${Number(item.grams)}g`,
-      label: `${Number(item.grams)}g`,
-      grams: Number(item.grams),
-      price: Number(variantPrice(item)),
-      stock: Number(item.stock),
-      threshold: Number(item.threshold || 0),
-      status: item.status,
-      ruleId: item.ruleId,
-    }))
-    const payload = summarizeProduct({
-      id: form.id.trim(), name: form.name.trim(), category: form.category, audience: form.audience,
-      intro: form.intro.trim(), scenes: form.scenes.trim(), priceDesc: form.priceDesc.trim(),
-      image: form.gallery[0], gallery: [...form.gallery],
-      status: form.status, stockLowThreshold: Math.min(...variants.map((item) => item.threshold)), sold: oldProduct?.sold || 0,
-      createdAt: oldProduct?.createdAt || now, updatedAt: now,
-    }, variants)
-    if (oldProduct) await mock.update('products', form.id, payload)
-    else await mock.create('products', payload)
-
-    const existing = await mock.query('productVariants', { productId: form.id, page: 1, pageSize: 1000 })
-    const nextIds = variants.map((item) => item.id)
-    await Promise.all(variants.map((variant) => {
-      const data = { ...variant, productId: form.id, productName: form.name.trim(), category: form.category, updatedAt: now }
-      return existing.list.some((item) => item.id === variant.id)
-        ? mock.update('productVariants', variant.id, data)
-        : mock.create('productVariants', data)
-    }))
-    await Promise.all(existing.list.filter((item) => !nextIds.includes(item.id)).map((item) => mock.remove('productVariants', item.id)))
-
-    const priceChanges = variants.filter((item) => {
-      const previous = oldVariants.find((old) => old.id === item.id)
-      return previous && (Number(previous.price) !== Number(item.price) || previous.ruleId !== item.ruleId)
-    })
-    await Promise.all(priceChanges.map((item) => {
-      const previous = oldVariants.find((old) => old.id === item.id)
-      return mock.create('priceRecords', {
-        id: `PRC${Date.now()}${item.grams}`, productId: form.id, productName: form.name.trim(), variantLabel: item.label,
-        pricingMethod: '销售定价规则', oldPrice: previous.price, newPrice: item.price, reason: '商品编辑调整规格售价', operator: '系统管理员', createdAt: now,
-      })
-    }))
-
+    const existing = formMode.value === 'edit' ? await mock.get('products', form.id).catch(() => null) : null
+    const { product, variants } = buildSnapshotPayload(existing)
+    await saveProductDraft({ action: formMode.value, product, variants, before: existing ? snapshotBefore(existing) : null })
     formVisible.value = false
-    showToast(oldProduct ? '商品已保存，价格与库存信息已同步' : '商品已创建')
+    showToast('草稿已保存，仅本人可见')
     listRef.value?.refresh()
     loadSummary()
   } finally {
@@ -652,18 +686,69 @@ async function save() {
   }
 }
 
+async function submitApproval() {
+  if (!validate()) return
+  if (formMode.value === 'edit' && pendingApprovalForProduct(form.id)) {
+    showToast('该商品正在风控审核中，请勿重复提交')
+    return
+  }
+  saving.value = true
+  try {
+    const existing = formMode.value === 'edit' ? await mock.get('products', form.id).catch(() => null) : null
+    const { product, variants } = buildSnapshotPayload(existing)
+    await submitProductApproval({ action: formMode.value, product, variants, before: existing ? snapshotBefore(existing) : null })
+    formVisible.value = false
+    showToast('已提交风控审核，审核通过后正式生效')
+    listRef.value?.refresh()
+    loadSummary()
+  } finally {
+    saving.value = false
+  }
+}
+
+async function submitShelfApproval(row) {
+  const existing = await mock.get('products', row.id)
+  const product = { ...existing, status: '上架' }
+  delete product.variants
+  const variants = (existing.variants || []).map((item) => ({ ...item }))
+  await submitProductApproval({ action: 'shelf', product, variants, before: snapshotBefore(existing) })
+}
+
 async function toggleStatus(row) {
-  await mock.update('products', row.id, { status: row.status === '上架' ? '下架' : '上架', updatedAt: new Date().toISOString() })
-  showToast(row.status === '上架' ? '商品已下架' : '商品已上架')
+  if (guardLocked(row)) return
+  if (row.status === '下架') {
+    await submitShelfApproval(row)
+    showToast('已提交上架审批，待风控审核')
+    listRef.value?.refresh()
+    loadSummary()
+    return
+  }
+  await mock.update('products', row.id, { status: '下架', updatedAt: new Date().toISOString() })
+  showToast('商品已下架')
   listRef.value?.refresh()
   loadSummary()
 }
 
 async function batchToggle(status, clear) {
   if (!selectedRows.value.length) return
+  const selected = selectedRows.value
+  if (selected.some((row) => pendingApprovalForProduct(row.id))) {
+    showToast('所选商品中有正在风控审核中的商品，请取消选择后再操作')
+    return
+  }
+  if (status === '上架') {
+    const targets = selected.filter((row) => row.status !== '上架')
+    if (!targets.length) { showToast('所选商品均已是上架状态'); return }
+    for (const row of targets) await submitShelfApproval(row)
+    showToast(`已提交 ${targets.length} 个商品上架审批，待风控审核`)
+    clear()
+    listRef.value?.refresh()
+    loadSummary()
+    return
+  }
   const now = new Date().toISOString()
-  await Promise.all(selectedRows.value.map((row) => mock.update('products', row.id, { status, updatedAt: now })))
-  showToast(`已批量${status === '上架' ? '上架' : '下架'} ${selectedRows.value.length} 个商品`)
+  await Promise.all(selected.map((row) => mock.update('products', row.id, { status, updatedAt: now })))
+  showToast(`已批量下架 ${selected.length} 个商品`)
   clear()
   listRef.value?.refresh()
   loadSummary()
@@ -682,6 +767,7 @@ const stockResult = computed(() => {
 })
 
 function openStockAdjust(row, variant) {
+  if (guardLocked(row)) return
   stockTarget.value = { row, variant }
   Object.assign(stockForm, { type: '采购入库', quantity: 0, reason: '' })
   stockError.value = ''
@@ -730,6 +816,7 @@ async function saveStockAdjust() {
 }
 
 async function toggleVariantStatus(row, variant) {
+  if (guardLocked(row)) return
   const next = variant.status === '上架' ? '下架' : '上架'
   const now = new Date().toISOString()
   const product = await mock.get('products', row.id)
@@ -743,18 +830,44 @@ async function toggleVariantStatus(row, variant) {
   loadSummary()
 }
 
+async function handleDraftQuery() {
+  const draftId = route.query?.draftId
+  if (!draftId) return
+  await loadApprovals()
+  if (!ruleOptions.value.length) await loadRules()
+  const draft = approvalById(String(draftId))
+  if (draft && draft.status === '草稿' && draft.snapshot?.after) {
+    formMode.value = draft.action === 'create' ? 'create' : 'edit'
+    resetForm({ ...draft.snapshot.after.product, variants: draft.snapshot.after.variants })
+    formVisible.value = true
+  } else {
+    showToast('该草稿已提交或不存在')
+  }
+  router.replace({ path: route.path })
+}
+
 let firstActivation = true
 onActivated(() => {
   if (firstActivation) {
     firstActivation = false
     return
   }
-  listRef.value?.refresh()
+  loadApprovals(true).then(() => listRef.value?.refresh()).catch(() => {})
   loadSummary()
   loadRules()
   loadWeights()
+  if (route.query?.draftId) handleDraftQuery()
 })
-onMounted(() => { loadOptions(); loadSummary(); loadRules(); loadWeights() })
+onMounted(async () => {
+  loadOptions()
+  loadSummary()
+  loadWeights()
+  await loadRules()
+  if (route.query?.draftId) handleDraftQuery()
+})
+watch(() => auth.state.role, () => {
+  loadApprovals(true).then(() => listRef.value?.refresh()).catch(() => {})
+})
 </script>
 
 <style scoped>
@@ -846,8 +959,12 @@ onMounted(() => { loadOptions(); loadSummary(); loadRules(); loadWeights() })
 .variant-row:last-child { border-bottom: none; }
 .variant-head { background: var(--bg-muted); color: var(--text-muted); font-size: var(--fs-12); }
 .form-error { padding: var(--space-md); border-radius: var(--radius-md); background: var(--color-danger-soft); color: var(--color-danger); font-size: var(--fs-13); }
+.cell-actions .btn-text.is-locked,
+.variant-ops .btn-text.is-locked,
+.variant-panel-head .btn-text.is-locked { color: var(--text-disabled); }
 .variant-panel { padding: var(--space-md) var(--space-lg); }
 .variant-panel-head { display: flex; align-items: center; gap: var(--space-md); padding-bottom: var(--space-md); }
+.variant-panel-head .btn-text.is-locked { color: var(--text-disabled); }
 .variant-panel-head strong { font-size: var(--fs-13); color: var(--text-main); }
 .variant-panel-tip { flex: 1; color: var(--text-muted); font-size: var(--fs-12); }
 .variant-grid { display: grid; grid-template-columns: 1.2fr 1fr 0.7fr 0.9fr 1.3fr 0.8fr 1.1fr; gap: var(--space-md); align-items: center; padding: 9px var(--space-lg); border-bottom: 1px solid var(--border-lighter); background: var(--bg-card); font-size: var(--fs-13); }

@@ -51,6 +51,7 @@ const roles = [
       'market:view', 'market:edit', 'invoice:view', 'invoice:redflush',
       'finance:view', 'wallet:view', 'service:view',
       'risk:view', 'risk:edit', 'notice:view', 'notice:create', 'notice:edit', 'notice:send',
+      'approval:view', 'approval:submit',
     ],
     createdAt: daysAgo(410),
   },
@@ -83,6 +84,7 @@ const roles = [
       'finance:view', 'wallet:view', 'wallet:audit', 'wallet:export',
       'invoice:view', 'invoice:upload', 'invoice:update', 'invoice:redflush',
       'trade:view', 'enterprise:view', 'product:view', 'data:view', 'notice:view',
+      'approval:view',
     ],
     createdAt: daysAgo(400),
   },
@@ -99,6 +101,7 @@ const roles = [
       'risk:view', 'risk:edit', 'trade:view', 'member:view', 'member:freeze',
       'enterprise:view', 'enterprise:verify', 'enterprise:misverify',
       'finance:view', 'wallet:view', 'invoice:view', 'notice:view',
+      'approval:view', 'approval:audit',
     ],
     createdAt: daysAgo(395),
   },
@@ -142,7 +145,7 @@ const roles = [
       'data:view', 'trade:view', 'enterprise:view', 'finance:view', 'risk:view',
       'role:view', 'role:create', 'role:edit', 'role:delete', 'user:view',
       'service:view', 'member:view', 'logistics:view', 'product:view',
-      'wallet:view', 'invoice:view',
+      'wallet:view', 'invoice:view', 'approval:view',
     ],
     createdAt: daysAgo(115),
   },
@@ -164,6 +167,7 @@ mock.seed('users', users)
 
 const PRODUCT_CATEGORY_NAMES = {
   bar: '金条',
+  'bar-invest': '投资金条',
   zodiac: '生肖金条',
   coin: '金币',
   material: '金料',
@@ -218,6 +222,7 @@ const productImages = {
   bar: '/images/products/bar.jpg',
   coin: '/images/products/coin.jpg',
   bean: '/images/products/bean.jpg',
+  material: '/images/products/bar.jpg',
 }
 
 /**
@@ -270,6 +275,31 @@ const productDetailContent = {
     scenes: '<h3>适用场景</h3><ul><li>春节、婚庆等节庆礼赠</li><li>开运转运类小克重收藏</li><li>伴手礼、员工节日福利</li></ul>',
     priceDesc: '<h3>价格说明</h3><p>售价 = 实时金价 × 克重 + 工艺工费，工艺款工费高于投资金条。</p><ul><li>工费按件收取</li><li>成交价以支付时锁定金价为准</li><li>非质量问题不支持七天无理由退货</li></ul>',
   },
+  'material-standard': {
+    intro: '<h3>足金金料 AU9999 · 标准料</h3><p>100 克标准锭料，足金 999.9 纯度，形态规整便于计量，适合企业生产投料与贵金属原料储备。</p><ul><li>材质：足金 999.9</li><li>形态：标准锭料</li><li>规格：100 克</li></ul>',
+    scenes: '<h3>适用场景</h3><ul><li>首饰、金条加工企业生产投料</li><li>企业贵金属原料储备</li><li>对公结算，客户自提</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价按基础金价溢价 5% 计价，企业客户按企业价成交，支持对公转账、客户自提。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以支付时锁价为准</li><li>支持增值税专用发票</li></ul>',
+  },
+  'material-cast': {
+    intro: '<h3>足金金料 AU9999 · 浇铸料</h3><p>浇铸成型的原料金料，足金 999.9 纯度，单块 100 克，适合再熔炼与深加工使用。</p><ul><li>材质：足金 999.9</li><li>形态：浇铸料</li><li>规格：100 克</li></ul>',
+    scenes: '<h3>适用场景</h3><ul><li>金饰、金条再熔炼加工</li><li>加工企业日常原料周转</li><li>对公结算，客户自提</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价按基础金价溢价 5% 计价，企业客户按企业价成交，支持对公转账、客户自提。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以支付时锁价为准</li><li>支持增值税专用发票</li></ul>',
+  },
+  'material-rolled': {
+    intro: '<h3>足金金料 AU9999 · 压延料</h3><p>经压延工序成型的片状金料，足金 999.9 纯度，单批 100 克，可直接用于冲压、压铸等成型工艺。</p><ul><li>材质：足金 999.9</li><li>形态：压延片料</li><li>规格：100 克</li></ul>',
+    scenes: '<h3>适用场景</h3><ul><li>金片、金章冲压加工</li><li>精密压铸件生产投料</li><li>对公结算，客户自提</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价按基础金价溢价 5% 计价，企业客户按企业价成交，支持对公转账、客户自提。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以支付时锁价为准</li><li>支持增值税专用发票</li></ul>',
+  },
+  'material-refined': {
+    intro: '<h3>足金金料 AU9999 · 精炼料</h3><p>精炼提纯后的高纯金料，足金 999.9 纯度，杂质控制稳定，适合对成色一致性要求较高的生产场景。</p><ul><li>材质：足金 999.9</li><li>形态：精炼锭料</li><li>规格：100 克</li></ul>',
+    scenes: '<h3>适用场景</h3><ul><li>高成色要求的精品加工</li><li>检测机构取样与研发打样</li><li>对公结算，客户自提</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价按基础金价溢价 5% 计价，个人与企业用户各自按对应价格成交，支持对公转账、客户自提。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以支付时锁价为准</li><li>支持电子发票与增值税专用发票</li></ul>',
+  },
+  'material-custom': {
+    intro: '<h3>足金金料 AU9999 · 定制料</h3><p>按企业客户工艺要求定制的原料金料，足金 999.9 纯度，单批 100 克，需提前确认排产与交期。</p><ul><li>材质：足金 999.9</li><li>形态：定制锭料</li><li>规格：100 克</li></ul>',
+    scenes: '<h3>适用场景</h3><ul><li>企业专属工艺配方投料</li><li>小批量新品试产</li><li>对公结算，客户自提</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价按基础金价溢价 5% 计价，企业客户按企业价成交，需联系客户经理确认排产。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以确认单锁价为准</li><li>支持增值税专用发票</li></ul>',
+  },
 }
 
 const productSeed = [
@@ -291,17 +321,17 @@ const productSeed = [
     updatedAt: daysAgo(1), createdAt: daysAgo(28),
   },
   {
-    id: 'bar-sheet', name: '足金金条 AU9999 薄片款', category: 'bar', subCategory: 'bar-invest', audience: 'all',
+    id: 'bar-sheet', name: '足金金条 AU9999 薄片款', category: 'bar-invest', subCategory: 'bar-invest', audience: 'all',
     image: productImages.bar, gallery: [productImages.bar], status: '上架', stockLowThreshold: 5, sold: 42,
     variants: [makeVariant('bar-sheet', 10, 6380, 26, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-sheet', 20, 12760, 18, 5, '上架', 'SPR-BAR-01')], updatedAt: hoursAgo(1), createdAt: daysAgo(45),
   },
   {
-    id: 'bar-cf', name: '足金金条 AU9999 CF款', category: 'bar', subCategory: 'bar-invest', audience: 'individual',
+    id: 'bar-cf', name: '足金金条 AU9999 CF款', category: 'bar-invest', subCategory: 'bar-invest', audience: 'individual',
     image: productImages.bar, gallery: [productImages.bar], status: '上架', stockLowThreshold: 5, sold: 31,
     variants: [makeVariant('bar-cf', 10, 6380, 12, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-cf', 100, 63800, 3, 5, '上架', 'SPR-BAR-01')], updatedAt: hoursAgo(3), createdAt: daysAgo(42),
   },
   {
-    id: 'bar-trapezoid', name: '足金金条 AU9999 梯形款', category: 'bar', subCategory: 'bar-invest', audience: 'enterprise',
+    id: 'bar-trapezoid', name: '足金金条 AU9999 梯形款', category: 'bar-invest', subCategory: 'bar-invest', audience: 'enterprise',
     image: productImages.bar, gallery: [productImages.bar], status: '上架', stockLowThreshold: 5, sold: 25,
     variants: [makeVariant('bar-trapezoid', 20, 12760, 15, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 50, 31900, 8, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 100, 63800, 6, 5, '上架', 'SPR-BAR-01'), makeVariant('bar-trapezoid', 200, 127600, 0, 5, '上架', 'SPR-BAR-01')],
     updatedAt: hoursAgo(8), createdAt: daysAgo(40),
@@ -312,7 +342,7 @@ const productSeed = [
     variants: [makeVariant('coin', 2, 1356, 22, 5, '上架', 'SPR-COIN-01')], updatedAt: daysAgo(2), createdAt: daysAgo(50),
   },
   {
-    id: 'bean', name: '足金金豆', category: 'bar', subCategory: 'bar-bean', audience: 'individual',
+    id: 'bean', name: '足金金豆', category: 'bar-invest', audience: 'individual',
     image: productImages.bean, gallery: [productImages.bean], status: '上架', stockLowThreshold: 5, sold: 58,
     variants: [makeVariant('bean', 1, 668, 4, 5, '上架', 'SPR-BAR-01')], updatedAt: hoursAgo(6), createdAt: daysAgo(36),
   },
@@ -321,9 +351,34 @@ const productSeed = [
     image: productImages.zodiac, gallery: [productImages.zodiac], status: '下架', stockLowThreshold: 5, sold: 9,
     variants: [makeVariant('knot', 1, 768, 16, 5, '上架', 'SPR-ZODIAC-01')], updatedAt: daysAgo(4), createdAt: daysAgo(60),
   },
+  {
+    id: 'material-standard', name: '足金金料 AU9999 标准料', category: 'material', audience: 'enterprise',
+    image: productImages.material, gallery: [productImages.material], status: '上架', stockLowThreshold: 10, sold: 24,
+    variants: [makeVariant('material-standard', 100, 63840, 68, 10, '上架', 'SPR-RAW-100G')], updatedAt: hoursAgo(4), createdAt: daysAgo(24),
+  },
+  {
+    id: 'material-cast', name: '足金金料 AU9999 浇铸料', category: 'material', audience: 'enterprise',
+    image: productImages.material, gallery: [productImages.material], status: '上架', stockLowThreshold: 10, sold: 13,
+    variants: [makeVariant('material-cast', 100, 63840, 36, 10, '上架', 'SPR-RAW-100G')], updatedAt: hoursAgo(7), createdAt: daysAgo(21),
+  },
+  {
+    id: 'material-rolled', name: '足金金料 AU9999 压延料', category: 'material', audience: 'enterprise',
+    image: productImages.material, gallery: [productImages.material], status: '上架', stockLowThreshold: 10, sold: 8,
+    variants: [makeVariant('material-rolled', 100, 63840, 6, 10, '上架', 'SPR-RAW-100G')], updatedAt: daysAgo(1), createdAt: daysAgo(18),
+  },
+  {
+    id: 'material-refined', name: '足金金料 AU9999 精炼料', category: 'material', audience: 'all',
+    image: productImages.material, gallery: [productImages.material], status: '上架', stockLowThreshold: 10, sold: 6,
+    variants: [makeVariant('material-refined', 100, 63840, 22, 10, '上架', 'SPR-RAW-100G')], updatedAt: hoursAgo(11), createdAt: daysAgo(15),
+  },
+  {
+    id: 'material-custom', name: '足金金料 AU9999 定制料', category: 'material', audience: 'enterprise',
+    image: productImages.material, gallery: [productImages.material], status: '下架', stockLowThreshold: 10, sold: 0,
+    variants: [makeVariant('material-custom', 100, 63840, 0, 10, '上架', 'SPR-RAW-100G')], updatedAt: daysAgo(2), createdAt: daysAgo(11),
+  },
 ]
 
-const RULE_PREFIX = { bar: 'SPR-BAR', zodiac: 'SPR-ZODIAC', coin: 'SPR-COIN' }
+const RULE_PREFIX = { bar: 'SPR-BAR', 'bar-invest': 'SPR-BAR', zodiac: 'SPR-ZODIAC', coin: 'SPR-COIN', material: 'SPR-RAW' }
 productSeed.forEach((product) => {
   Object.assign(product, productDetailContent[product.id] || {})
   product.variants.forEach((variant) => {
@@ -1806,8 +1861,233 @@ const siteMessages = [
     createdAt: hoursAgo(72),
     readAt: hoursAgo(70),
   },
+  {
+    id: 'SM20261217001',
+    type: '业务待办',
+    category: 'todo',
+    title: '商品审批待审核：丁未羊年金片 · 贺岁版',
+    content: '运营专员提交了商品「丁未羊年金片 · 贺岁版」的编辑申请，请核对变更内容并完成风控内容审核。',
+    source: '审批中心 · 商品审批',
+    targetRoles: ['风控'],
+    relatedPage: 'approval-center',
+    relatedLabel: '去审批',
+    relatedQuery: { tab: 'pending', approvalId: 'AP20261217001' },
+    status: '未读',
+    createdAt: hoursAgo(1.2),
+    readAt: '',
+  },
+  {
+    id: 'SM20261217002',
+    type: '业务待办',
+    category: 'todo',
+    title: '商品审批被驳回：足金转运珠',
+    content: '您提交的商品「足金转运珠」审批被驳回。审核意见：商品主图与详情描述不一致，请补充实拍图后重新提交。',
+    source: '审批中心 · 商品审批',
+    targetRoles: ['运营'],
+    relatedPage: 'approval-center',
+    relatedLabel: '查看并修改',
+    relatedQuery: { tab: 'mine', approvalId: 'AP20261216002' },
+    status: '未读',
+    createdAt: hoursAgo(25),
+    readAt: '',
+  },
 ]
 mock.seed('siteMessages', siteMessages)
+
+/* ---------- 审批中心：商品审批样板数据 ---------- */
+
+const approvalSeed = []
+
+{
+  const zodiacProduct = products.find((item) => item.id === 'zodiac-sheet')
+  const zodiacBeforeVariants = zodiacProduct.variants.map((item) => ({ ...item }))
+  const zodiacAfterVariants = zodiacProduct.variants.map((item) => ({ ...item, price: 738, stock: 30 }))
+  const zodiacBeforeProduct = { ...zodiacProduct }
+  delete zodiacBeforeProduct.variants
+  const zodiacAfterProduct = summarizeProduct({ ...zodiacProduct, name: '丁未羊年金片 · 贺岁版', updatedAt: hoursAgo(1.2) }, zodiacAfterVariants)
+  delete zodiacAfterProduct.variants
+  approvalSeed.push({
+    id: 'AP20261217001',
+    type: 'product-upsert',
+    typeName: '商品新建/编辑上架',
+    action: 'edit',
+    bizType: 'product',
+    bizId: 'zodiac-sheet',
+    bizName: '丁未羊年金片 · 贺岁版',
+    submitterRole: 'operations',
+    submitterName: '运营专员',
+    submitterDept: '平台运营部',
+    submittedAt: hoursAgo(1.2),
+    status: '待审批',
+    currentNode: 0,
+    version: 1,
+    chain: [{ key: 'risk', name: '风控内容审核', role: 'risk', roleLabel: '风控', status: '待处理', handlerRole: '', handlerName: '', handledAt: '', opinion: '' }],
+    lastOpinion: '',
+    snapshot: {
+      before: { product: zodiacBeforeProduct, variants: zodiacBeforeVariants },
+      after: { product: zodiacAfterProduct, variants: zodiacAfterVariants },
+    },
+    updatedAt: hoursAgo(1.2),
+  })
+}
+
+{
+  const giftVariants = [
+    makeVariant('bar-gift', 20, 12980, 10, 5, '上架', 'SPR-BAR-01'),
+    makeVariant('bar-gift', 50, 32250, 6, 5, '上架', 'SPR-BAR-01'),
+  ]
+  const giftProduct = summarizeProduct({
+    id: 'bar-gift',
+    name: '足金金条 AU9999 礼盒款',
+    category: 'bar-invest',
+    subCategory: 'bar-invest',
+    audience: 'all',
+    intro: '<h3>礼盒款投资金条</h3><p>配套礼盒包装，适合节日礼赠与长期收藏。</p>',
+    scenes: '<h3>适用场景</h3><p>节日礼赠、企业答谢。</p>',
+    priceDesc: '<h3>价格说明</h3><p>售价按实时金价与关联销售定价规则计算。</p>',
+    image: productImages.bar,
+    gallery: [productImages.bar],
+    status: '上架',
+    stockLowThreshold: 5,
+    sold: 0,
+    createdAt: hoursAgo(2.4),
+    updatedAt: hoursAgo(2.4),
+  }, giftVariants)
+  delete giftProduct.variants
+  approvalSeed.push({
+    id: 'AP20261217002',
+    type: 'product-upsert',
+    typeName: '商品新建/编辑上架',
+    action: 'create',
+    bizType: 'product',
+    bizId: 'bar-gift',
+    bizName: '足金金条 AU9999 礼盒款',
+    submitterRole: 'operations',
+    submitterName: '运营专员',
+    submitterDept: '平台运营部',
+    submittedAt: hoursAgo(2.4),
+    status: '待审批',
+    currentNode: 0,
+    version: 1,
+    chain: [{ key: 'risk', name: '风控内容审核', role: 'risk', roleLabel: '风控', status: '待处理', handlerRole: '', handlerName: '', handledAt: '', opinion: '' }],
+    lastOpinion: '',
+    snapshot: {
+      before: null,
+      after: { product: giftProduct, variants: giftVariants },
+    },
+    updatedAt: hoursAgo(2.4),
+  })
+}
+
+{
+  const beanProduct = products.find((item) => item.id === 'bean')
+  const beanBefore = summarizeProduct({ ...beanProduct, status: '下架', updatedAt: hoursAgo(30) }, beanProduct.variants)
+  delete beanBefore.variants
+  const beanAfter = summarizeProduct({ ...beanProduct, status: '上架', updatedAt: hoursAgo(29) }, beanProduct.variants)
+  delete beanAfter.variants
+  approvalSeed.push({
+    id: 'AP20261216001',
+    type: 'product-upsert',
+    typeName: '商品新建/编辑上架',
+    action: 'shelf',
+    bizType: 'product',
+    bizId: 'bean',
+    bizName: '足金金豆',
+    submitterRole: 'operations',
+    submitterName: '运营专员',
+    submitterDept: '平台运营部',
+    submittedAt: hoursAgo(30),
+    status: '已通过',
+    currentNode: 0,
+    version: 1,
+    chain: [{ key: 'risk', name: '风控内容审核', role: 'risk', roleLabel: '风控', status: '已通过', handlerRole: 'risk', handlerName: '风控专员', handledAt: hoursAgo(29), opinion: '资料齐全，同意上架' }],
+    lastOpinion: '资料齐全，同意上架',
+    snapshot: {
+      before: { product: beanBefore, variants: beanProduct.variants.map((item) => ({ ...item })) },
+      after: { product: beanAfter, variants: beanProduct.variants.map((item) => ({ ...item })) },
+    },
+    updatedAt: hoursAgo(29),
+  })
+}
+
+{
+  const beadVariants = [makeVariant('zodiac-bead', 1, 699, 20, 5, '上架', 'SPR-ZODIAC-01')]
+  const beadProduct = summarizeProduct({
+    id: 'zodiac-bead',
+    name: '足金转运珠',
+    category: 'zodiac',
+    audience: 'individual',
+    intro: '<h3>足金转运珠</h3><p>1 克足金 999.9 转运珠，可穿绳佩戴。</p>',
+    scenes: '',
+    priceDesc: '',
+    image: productImages.zodiac,
+    gallery: [productImages.zodiac],
+    status: '上架',
+    stockLowThreshold: 5,
+    sold: 0,
+    createdAt: hoursAgo(26),
+    updatedAt: hoursAgo(26),
+  }, beadVariants)
+  delete beadProduct.variants
+  approvalSeed.push({
+    id: 'AP20261216002',
+    type: 'product-upsert',
+    typeName: '商品新建/编辑上架',
+    action: 'create',
+    bizType: 'product',
+    bizId: 'zodiac-bead',
+    bizName: '足金转运珠',
+    submitterRole: 'operations',
+    submitterName: '运营专员',
+    submitterDept: '平台运营部',
+    submittedAt: hoursAgo(26),
+    status: '已驳回',
+    currentNode: 0,
+    version: 1,
+    chain: [{ key: 'risk', name: '风控内容审核', role: 'risk', roleLabel: '风控', status: '已驳回', handlerRole: 'risk', handlerName: '风控专员', handledAt: hoursAgo(25), opinion: '商品主图与详情描述不一致，请补充实拍图后重新提交' }],
+    lastOpinion: '商品主图与详情描述不一致，请补充实拍图后重新提交',
+    snapshot: {
+      before: null,
+      after: { product: beadProduct, variants: beadVariants },
+    },
+    updatedAt: hoursAgo(25),
+  })
+}
+
+{
+  const barCfProduct = products.find((item) => item.id === 'bar-cf')
+  const barCfBeforeVariants = barCfProduct.variants.map((item) => ({ ...item }))
+  const barCfAfterVariants = barCfProduct.variants.map((item) => (Number(item.grams) === 10 ? { ...item, stock: 20 } : { ...item }))
+  const barCfBefore = { ...barCfProduct }
+  delete barCfBefore.variants
+  const barCfAfter = summarizeProduct({ ...barCfProduct, updatedAt: hoursAgo(0.6) }, barCfAfterVariants)
+  delete barCfAfter.variants
+  approvalSeed.push({
+    id: 'AP20261217003',
+    type: 'product-upsert',
+    typeName: '商品新建/编辑上架',
+    action: 'edit',
+    bizType: 'product',
+    bizId: 'bar-cf',
+    bizName: '足金金条 AU9999 CF款',
+    submitterRole: 'operations',
+    submitterName: '运营专员',
+    submitterDept: '平台运营部',
+    submittedAt: '',
+    status: '草稿',
+    currentNode: 0,
+    version: 1,
+    chain: [{ key: 'risk', name: '风控内容审核', role: 'risk', roleLabel: '风控', status: '待处理', handlerRole: '', handlerName: '', handledAt: '', opinion: '' }],
+    lastOpinion: '',
+    snapshot: {
+      before: { product: barCfBefore, variants: barCfBeforeVariants },
+      after: { product: barCfAfter, variants: barCfAfterVariants },
+    },
+    updatedAt: hoursAgo(0.6),
+  })
+}
+
+mock.seed('approvals', approvalSeed)
 
 /* ---------- 营销中心：内容 / 优惠券 / 积分 / 活动 ---------- */
 

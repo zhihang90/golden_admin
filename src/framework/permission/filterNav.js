@@ -28,5 +28,17 @@ export function filterNav(nav, check = canAccess) {
     menus[tab.key] = { ...menu, groups }
   }
 
+  // 工作台子菜单（如审批中心）不占一级 tab，但同样按权限过滤
+  if (nav.workspace && nav.menus?.workspace) {
+    const groups = (nav.menus.workspace.groups || [])
+      .filter((group) => check(group))
+      .map((group) => ({
+        ...group,
+        items: (group.items || []).filter((item) => check(item)),
+      }))
+      .filter((group) => group.items.length > 0)
+    if (groups.length) menus.workspace = { ...nav.menus.workspace, groups }
+  }
+
   return { ...nav, tabs, menus }
 }

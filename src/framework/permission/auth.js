@@ -28,6 +28,7 @@ const ROLE_PRESETS = {
       'notice:view', 'notice:create', 'notice:edit', 'notice:send',
       'agreement:view', 'dict:view', 'risk:view', 'risk:edit',
       'config:view', 'config:edit',
+      'approval:view', 'approval:submit',
     ],
   },
   service: {
@@ -62,7 +63,7 @@ const ROLE_PRESETS = {
       'data:view', 'trade:view', 'enterprise:view', 'finance:view', 'risk:view',
       'role:view', 'role:create', 'role:edit', 'role:delete', 'user:view',
       'service:view', 'member:view', 'logistics:view', 'product:view',
-      'wallet:view', 'invoice:view',
+      'wallet:view', 'invoice:view', 'approval:view',
     ],
   },
   finance: {
@@ -72,6 +73,7 @@ const ROLE_PRESETS = {
       'finance:view', 'wallet:view', 'wallet:audit', 'wallet:export',
       'invoice:view', 'invoice:upload', 'invoice:update', 'invoice:redflush',
       'trade:view', 'enterprise:view', 'product:view', 'data:view', 'notice:view',
+      'approval:view',
     ],
   },
   risk: {
@@ -81,6 +83,7 @@ const ROLE_PRESETS = {
       'risk:view', 'risk:edit', 'trade:view', 'member:view', 'member:freeze',
       'enterprise:view', 'enterprise:verify', 'enterprise:misverify',
       'finance:view', 'wallet:view', 'invoice:view', 'notice:view',
+      'approval:view', 'approval:audit',
     ],
   },
 }

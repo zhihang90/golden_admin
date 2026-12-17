@@ -8,7 +8,7 @@ import { demoNav } from './nav.js'
  * 之后导航以菜单的启用 / 停用状态为准，停用的目录连同子项整体不展示。
  */
 
-const STORAGE_KEY = 'anshenghua-gold-admin:menus:v59'
+const STORAGE_KEY = 'anshenghua-gold-admin:menus:v61'
 
 /** 本期停用的页面菜单：无 */
 const DISABLED_PAGES = []
@@ -97,6 +97,12 @@ const MENU_BUTTONS = {
   ],
   'sys-dict': [{ name: '维护基础数据', permission: 'dict:edit' }],
   'biz-config-order': [{ name: '修改配置', permission: 'config:edit' }],
+  'approval-center': [
+    { name: '提交审核', permission: 'approval:submit' },
+    { name: '撤回审批', permission: 'approval:submit' },
+    { name: '审批通过', permission: 'approval:audit' },
+    { name: '驳回审批', permission: 'approval:audit' },
+  ],
 }
 
 function bySort(a, b) {
@@ -108,12 +114,12 @@ function buildMenuRecords(nav = demoNav) {
   const rows = []
   const now = new Date().toISOString()
 
-  nav.tabs.forEach((tab, tabIndex) => {
-    const tabId = `dir:${tab.key}`
+  function appendTab(tabKey, tabLabel, menu, sort) {
+    const tabId = `dir:${tabKey}`
     rows.push({
       id: tabId,
-      code: tab.key,
-      name: tab.label,
+      code: tabKey,
+      name: tabLabel,
       type: '目录',
       parentId: 0,
       parentName: '-',
@@ -121,21 +127,20 @@ function buildMenuRecords(nav = demoNav) {
       path: '/admin',
       permission: '',
       icon: '',
-      sort: tabIndex + 1,
+      sort,
       status: '启用',
       createdAt: now,
     })
 
-    const menu = nav.menus?.[tab.key]
     ;(menu?.groups || []).forEach((group, groupIndex) => {
-      const groupId = `group:${tab.key}:${groupIndex}`
+      const groupId = `group:${tabKey}:${groupIndex}`
       rows.push({
         id: groupId,
-        code: `group:${tab.key}:${groupIndex}`,
+        code: `group:${tabKey}:${groupIndex}`,
         name: group.label,
         type: '目录',
         parentId: tabId,
-        parentName: tab.label,
+        parentName: tabLabel,
         level: 2,
         path: '',
         permission: '',
@@ -184,6 +189,13 @@ function buildMenuRecords(nav = demoNav) {
         })
       })
     })
+  }
+
+  if (nav.workspace) {
+    appendTab('workspace', nav.workspace.label || '工作台', nav.menus?.workspace, 1)
+  }
+  nav.tabs.forEach((tab, tabIndex) => {
+    appendTab(tab.key, tab.label, nav.menus?.[tab.key], tabIndex + 2)
   })
 
   return rows
