@@ -15,26 +15,23 @@
   <ListPage ref="listRef" title="库存总览" :fields="fields" :columns="columns" :request="request">
     <template #cell-product="{ row }">
       <div v-if="row.group" class="spu-group">
-        <strong>{{ row.name }}</strong>
-        <span class="tag tag-gray">{{ row.skuCount }} 个 SKU</span>
+        <span class="tree-branch"></span>
+        <img v-if="row.image" class="product-img" :src="row.image" alt="" />
+        <div class="product-lines">
+          <div class="product-title-line">
+            <strong :title="row.name">{{ row.name }}</strong>
+            <span class="tag tag-gray">{{ row.skuCount }} 个 SKU</span>
+          </div>
+          <span class="mono">{{ row.spuId }}</span>
+        </div>
       </div>
       <div v-else class="product-cell sku-cell">
         <span class="tree-branch"></span>
-        <img class="product-img" :src="row.image" alt="" />
-        <div class="cell-main"><strong>{{ row.name }}</strong></div>
+        <div class="product-lines">
+          <strong>{{ row.unitGrams }} 克</strong>
+          <span class="mono">{{ row.skuCode }}</span>
+        </div>
       </div>
-    </template>
-    <template #cell-spuCode="{ row }">
-      <span v-if="row.group" class="mono">{{ row.spuId }}</span>
-      <span v-else class="text-muted">—</span>
-    </template>
-    <template #cell-skuCode="{ row }">
-      <span v-if="!row.group" class="mono">{{ row.skuCode }}</span>
-      <span v-else class="text-muted">—</span>
-    </template>
-    <template #cell-unitGrams="{ row }">
-      <span v-if="!row.group">{{ row.unitGrams }} g</span>
-      <span v-else class="text-muted">—</span>
     </template>
     <template #cell-inStock="{ row }">
       <div class="quantity-cell"><strong>{{ row.pieces }} 件</strong><span>{{ row.grams }} g</span></div>
@@ -55,8 +52,6 @@
     <template #cell-batchInfo="{ row }">
       <div class="cell-main">
         <span>{{ row.batchCount }} 个批次</span>
-        <small v-if="row.earliest">最早入库 {{ formatDateTime(row.earliest).slice(0, 10) }}</small>
-        <small v-else>暂无批次</small>
       </div>
     </template>
     <template #cell-unitCost="{ row }">
@@ -90,7 +85,6 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import SummaryBar from '../../../framework/components/SummaryBar.vue'
 import InfoTip from '../../../framework/components/InfoTip.vue'
 import LockDetailModal from './LockDetailModal.vue'
-import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { mock, PRODUCT_CATEGORY_NAMES } from '../mock.js'
 import { categoryScope, categorySelectOptions } from '../categoryTree.js'
@@ -111,7 +105,7 @@ const summaryItems = computed(() => [
   { label: '在库 SKU 数', value: summary.stockedSku, tip: '当前有在库库存的商品数量' },
   { label: '可用库存', value: `${summary.availablePieces} 件 / ${kgText(summary.availableGrams)}`, tip: '可用 = 在库 − 锁定占用，可正常接单的数量；克重按千克展示' },
   { label: '锁定占用', value: `${summary.lockedPieces} 件 / ${kgText(summary.lockedGrams)}`, tip: '待发货订单锁定的数量，确认发货后自动释放；克重按千克展示' },
-  { label: '库存成本总额', value: `¥${money(summary.cost / 10000)} 万`, tip: '全部批次剩余克重 × 批次单位成本合计，按历史采购成本口径；金额按万元展示' },
+  { label: '库存成本总额', value: `¥${money(summary.cost / 10000)} 万`, tip: '全部批次剩余克重 × 批次单位成本合计，按历史入库成本口径；金额按万元展示' },
 ])
 
 /** 商品分类：复用商品管理的分类树，下拉按层级缩进、筛选命中下级分类 */
@@ -127,19 +121,17 @@ async function loadCategoryOptions() {
 const warehouseOptions = [{ label: WAREHOUSE_NAME, value: WAREHOUSE_NAME }]
 const fields = computed(() => [
   { key: 'warehouse', label: '仓库', type: 'select', options: warehouseOptions },
-  { key: 'kwProduct', label: '商品', placeholder: '商品名称 / 编号' },
+  { key: 'kwProductNo', label: 'SPU / SKU 编码', placeholder: '请输入编码' },
+  { key: 'kwName', label: '款式名称', placeholder: '请输入款式名称' },
   { key: 'category', label: '商品分类', type: 'select', options: categoryOptions.value.map((item) => ({ label: item.name, value: item.code, depth: item.depth })) },
   { key: 'stockStatus', label: '库存状态', type: 'select', options: ['充足', '低库存', '售罄'].map((value) => ({ label: value, value })) },
 ])
 const columns = [
-  { key: 'product', label: '商品信息', minWidth: 200, tip: 'SPU 行展示款式与规格数，SKU 行展示商品图与名称' },
-  { key: 'spuCode', label: 'SPU 编码', width: 132, tip: '一个款式一个 SPU 编码，同款所有 SKU 共用' },
-  { key: 'skuCode', label: 'SKU 编码', width: 158, tip: 'SKU 编码为库存批次与出入库单据的唯一关联键' },
-  { key: 'unitGrams', label: '克重', width: 70, align: 'right', tip: '单个 SKU 的克重规格' },
+  { key: 'product', label: '款式 / 规格', minWidth: 230, tip: '款式行显示款式图片、名称、SKU 数与 SPU 编号，规格行显示克重与 SKU 编号' },
   { key: 'inStock', label: '在库', width: 105, tip: '当前在库件数与克重（含被订单锁定部分）；SPU 行汇总同款全部 SKU' },
   { key: 'locked', label: '锁定占用', width: 105, tip: '待发货订单锁定的数量，确认发货后自动释放；SKU 行点击可查看占用订单明细' },
   { key: 'available', label: '可用', width: 105, tip: '可用 = 在库 − 锁定占用，可正常接单的数量' },
-  { key: 'batchInfo', label: '批次分布', width: 140, tip: '在库批次数量与最早入库时间，FIFO 先进先出按入库时间先后扣减' },
+  { key: 'batchInfo', label: '批次分布', width: 96, tip: '当前在库的批次数量，FIFO 先进先出按入库时间先后扣减' },
   { key: 'unitCost', label: '加权单位成本', width: 115, align: 'right', tip: '各批次成本按剩余克重加权平均的每克成本' },
   { key: 'stockValue', label: '库存金额', width: 110, align: 'right', tip: '库存金额 = 批次单位成本 × 在库克重合计' },
   { key: 'stockStatus', label: '库存状态', width: 105, tip: 'SKU 按可用库存与预警阈值判断；SPU 行展示可售 SKU 数' },
@@ -169,6 +161,7 @@ function buildSpuGroups(rows) {
       group: true,
       spuId: first.spuId || '—',
       name: first.name,
+      image: first.image || '',
       skuCount: skuRows.length,
       pieces: sum('pieces'),
       grams,
@@ -179,7 +172,6 @@ function buildSpuGroups(rows) {
       totalCost,
       unitCost: grams > 0 ? roundMoney(totalCost / grams) : 0,
       batchCount: sum('batchCount'),
-      earliest: skuRows.map((row) => row.earliest).filter(Boolean).sort()[0] || '',
       availableSkuCount: skuRows.filter((row) => Number(row.availablePieces) > 0).length,
       skuRows,
     }
@@ -188,7 +180,7 @@ function buildSpuGroups(rows) {
 
 /** 按 SKU 汇总库存，再按 SPU 分组；分页以 SPU 款式为单位 */
 async function request(params) {
-  const { page = 1, pageSize = 10, warehouse = '', kwProduct = '', category = '', stockStatus = '' } = params
+  const { page = 1, pageSize = 10, warehouse = '', kwProductNo = '', kwName = '', category = '', stockStatus = '' } = params
   const context = await loadProductPickerContext()
   const { products } = context
   const batches = warehouse ? context.batches.filter((batch) => batch.warehouse === warehouse) : context.batches
@@ -202,7 +194,6 @@ async function request(params) {
       }
       const productBatches = batches
         .filter((batch) => batch.productId === product.id && Number(batch.remainingPieces) > 0)
-        .sort((a, b) => String(a.inDate).localeCompare(String(b.inDate)))
       const stockStatus = Number(entry.availablePieces) <= 0
         ? '售罄'
         : Number(entry.availablePieces) <= Number(product.threshold || 0) ? '低库存' : '充足'
@@ -212,12 +203,12 @@ async function request(params) {
         skuCode: product.skuCode || product.id,
         unitGrams: Number(product.grams),
         batchCount: productBatches.length,
-        earliest: productBatches[0]?.inDate || '',
         stockStatus,
       }
     })
     .filter((row) => {
-      if (kwProduct && !lower(row.name).includes(lower(kwProduct)) && !lower(row.skuCode).includes(lower(kwProduct)) && !lower(row.spuId).includes(lower(kwProduct))) return false
+      if (kwProductNo && !lower(row.skuCode).includes(lower(kwProductNo)) && !lower(row.spuId).includes(lower(kwProductNo))) return false
+      if (kwName && !lower(row.name).includes(lower(kwName))) return false
       // 选中一级分类时连同下级分类下的商品一起命中，选中二级分类时只命中该分类
       if (scope && !scope.has(String(row.category)) && !scope.has(String(row.subCategory))) return false
       if (stockStatus && row.stockStatus !== stockStatus) return false
@@ -291,7 +282,11 @@ onMounted(() => {
 .overview-empty { padding: var(--space-lg) 0; color: var(--text-muted); font-size: var(--fs-12); text-align: center; }
 .spu-group { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
 .spu-group strong { font-size: var(--fs-13); font-weight: 600; }
-.product-cell { display: flex; align-items: center; gap: var(--space-sm); }
+.product-lines { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.product-lines strong { font-size: var(--fs-13); font-weight: 600; white-space: nowrap; }
+.product-title-line { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
+.product-title-line strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.product-cell { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
 .sku-cell { padding-left: 18px; }
 .tree-branch { flex: none; width: 12px; height: 1px; margin-right: 2px; background: var(--border-color); }
 .product-img { width: 34px; height: 34px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-light); background: var(--bg-muted); flex: 0 0 auto; }

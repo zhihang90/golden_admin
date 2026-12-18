@@ -40,6 +40,7 @@
               />
             </th>
             <th v-if="expandable" class="col-expand"></th>
+            <th v-if="indexColumn" class="col-index">序号</th>
             <th
               v-for="col in visibleColumns"
               :key="col.key"
@@ -59,6 +60,7 @@
             <tr v-for="i in skeletonRowCount" :key="`sk-${i}`" class="skeleton-row">
               <td v-if="selectable"><span class="sk-line sk-box"></span></td>
               <td v-if="expandable"><span class="sk-line sk-box"></span></td>
+              <td v-if="indexColumn" class="col-index"><span class="sk-line" style="width: 60%"></span></td>
               <td v-for="col in visibleColumns" :key="`sk-${i}-${col.key}`">
                 <span class="sk-line" :style="{ width: skeletonWidth(col, i) }"></span>
               </td>
@@ -103,6 +105,7 @@
                     </svg>
                   </button>
                 </td>
+                <td v-if="indexColumn" class="col-index">{{ rowNumbers.get(row[rowKey]) ?? '' }}</td>
                 <td
                   v-for="col in visibleColumns"
                   :key="col.key"
@@ -126,13 +129,14 @@
           <tr>
             <td v-if="selectable" class="col-check"></td>
             <td v-if="expandable" class="col-expand"></td>
+            <td v-if="indexColumn" class="col-index"><strong>合计</strong></td>
             <td
               v-for="(col, idx) in visibleColumns"
               :key="col.key"
               :style="columnStyle(col)"
               :class="[alignClass(col), monospacedClass(col)]"
             >
-              <strong v-if="idx === 0">合计</strong>
+              <strong v-if="!indexColumn && idx === 0">合计</strong>
               <template v-else-if="summary[col.key] !== undefined && summary[col.key] !== null">{{ formatCell(col, summary) }}</template>
               <span v-else class="summary-empty">—</span>
             </td>
@@ -200,6 +204,7 @@ const props = defineProps({
   columnSetting: { type: Boolean, default: true },
   maxHeight: { type: [String, Number], default: '' },
   summary: { type: Object, default: null },
+  indexColumn: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['update:page', 'update:pageSize', 'selection-change'])
@@ -210,8 +215,23 @@ const expandedKeys = ref([])
 
 const visibleColumns = computed(() => props.columns.filter((col) => visibleMap.value[col.key] !== false))
 const colSpan = computed(
-  () => visibleColumns.value.length + (props.selectable ? 1 : 0) + (props.expandable ? 1 : 0)
+  () => visibleColumns.value.length + (props.selectable ? 1 : 0) + (props.expandable ? 1 : 0) + (props.indexColumn ? 1 : 0)
 )
+
+/** 序号跨页连续：分组行（SPU / 分类父行）不占序号 */
+const rowNumbers = computed(() => {
+  const map = new Map()
+  let seq = (props.page - 1) * props.pageSize
+  props.data.forEach((row) => {
+    if (row.group === true) {
+      map.set(row[props.rowKey], '')
+      return
+    }
+    seq += 1
+    map.set(row[props.rowKey], seq)
+  })
+  return map
+})
 const skeletonRowCount = 5
 
 // 骨架屏每行宽度伪随机但稳定（按 col.key + i 哈希）
@@ -229,7 +249,7 @@ const maxHeightValue = computed(() => {
 
 const tableMinWidth = computed(() => {
   const width = visibleColumns.value.reduce((sum, col) => sum + (col.width || col.minWidth || 120), 0)
-  return `${width + (props.selectable ? 44 : 0) + (props.expandable ? 40 : 0)}px`
+  return `${width + (props.selectable ? 44 : 0) + (props.expandable ? 40 : 0) + (props.indexColumn ? 64 : 0)}px`
 })
 
 const selectedRows = computed(() =>
@@ -457,6 +477,14 @@ function changePageSize(value) {
   width: 40px;
   padding-right: 0 !important;
   text-align: center;
+}
+.col-index {
+  width: 64px;
+  min-width: 64px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
 }
 .th-cell-inner {
   display: inline-flex;

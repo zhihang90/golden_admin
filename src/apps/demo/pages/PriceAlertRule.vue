@@ -73,7 +73,7 @@
 
         <section class="form-section">
           <div class="form-section-title">触发条件</div>
-          <p class="form-tip">可多选，命中任一条件即触发；当前基础金价 ¥{{ money(currentBasePrice) }}/克。</p>
+          <p class="form-tip">可多选，命中任一条件即触发；当前实时金价 ¥{{ money(currentBasePrice) }}/克。</p>
 
           <div class="cond-row">
             <label class="form-check cond-check"><input v-model="form.priceUpEnabled" type="checkbox" />价格涨到</label>
@@ -469,11 +469,11 @@ function validate() {
   if (!form.priceUpEnabled && !form.priceDownEnabled && !form.percentUpEnabled && !form.percentDownEnabled && !form.changeEnabled && !form.dailyEnabled) return '请至少选择一个触发条件'
   if (form.priceUpEnabled) {
     if (!(Number(form.priceUpValue) > 0)) return '请填写「价格涨到」的目标价'
-    if (Number(form.priceUpValue) <= currentBasePrice.value) return '「价格涨到」的目标价需高于当前基础金价'
+    if (Number(form.priceUpValue) <= currentBasePrice.value) return '「价格涨到」的目标价需高于当前实时金价'
   }
   if (form.priceDownEnabled) {
     if (!(Number(form.priceDownValue) > 0)) return '请填写「价格跌到」的目标价'
-    if (Number(form.priceDownValue) >= currentBasePrice.value) return '「价格跌到」的目标价需低于当前基础金价'
+    if (Number(form.priceDownValue) >= currentBasePrice.value) return '「价格跌到」的目标价需低于当前实时金价'
   }
   for (const [enabled, value, label] of [
     [form.percentUpEnabled, form.percentUpValue, '涨幅超过'],

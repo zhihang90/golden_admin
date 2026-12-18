@@ -48,6 +48,7 @@ export const APPROVAL_TYPES = {
 export const APPROVAL_ACTION_LABELS = {
   create: '新建',
   edit: '编辑',
+  spuEdit: '款式编辑',
   shelf: '上架',
   inbound: '入库单',
   outbound: '出库单',

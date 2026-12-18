@@ -213,7 +213,7 @@ const productDetailContent = {
   'zodiac-legacy': {
     intro: '<h3>丁未羊年传世金条</h3><p>面向企业客户的生肖典藏金条，足金 999.9 高浮雕工艺，配套典藏包装与独立编号证书，适合长期传承与商务馈赠。</p><ul><li>材质：足金 999.9</li><li>工艺：高浮雕精铸</li><li>规格：30 克 / 50 克 / 100 克</li></ul>',
     scenes: '<h3>适用场景</h3><ul><li>企业商务馈赠、签约纪念</li><li>周年庆典、优秀员工表彰</li><li>家族长期收藏与传承</li></ul>',
-    priceDesc: '<h3>价格说明</h3><p>企业客户按企业价成交，售价 = 实时金价 × 克重 + 工费，批量采购可联系客户经理核对报价。</p><ul><li>企业价与个人价分别核算</li><li>批量订单以确认单锁价为准</li><li>发票类型按下单时选择开具</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>所有客户统一按销售价成交，售价 = 实时金价 × 克重 + 工费，批量采购可联系客户经理核对报价。</p><ul><li>销售价按统一价格规则核算</li><li>批量订单以确认单锁价为准</li><li>发票类型按下单时选择开具</li></ul>',
   },
   'bar-sheet': {
     intro: '<h3>足金金条 AU9999 · 薄片款</h3><p>薄片工艺压制的投资金条，厚度更薄、克重直观，足金 999.9 一次成型，表面镜面处理，便于收纳与携带。</p><ul><li>材质：足金 999.9</li><li>工艺：薄片压铸</li><li>规格：10 克 / 20 克</li></ul>',
@@ -228,7 +228,7 @@ const productDetailContent = {
   'bar-trapezoid': {
     intro: '<h3>足金金条 AU9999 · 梯形款</h3><p>梯形截面设计，握持稳定、堆叠不易倾倒，足金 999.9 精铸，适合企业批量储备与库房管理。</p><ul><li>材质：足金 999.9</li><li>工艺：梯形精铸</li><li>规格：20 克 / 50 克 / 100 克 / 200 克</li></ul>',
     scenes: '<h3>适用场景</h3><ul><li>企业贵金属储备与资产配置</li><li>批量礼赠、员工福利</li><li>库房集中存放，梯形结构便于堆叠</li></ul>',
-    priceDesc: '<h3>价格说明</h3><p>企业客户按企业价成交，售价 = 实时金价 × 克重 + 工费，大克重单克工费更低。</p><ul><li>企业价与个人价分别核算</li><li>批量订单按确认单锁价</li><li>支持增值税专用发票</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>所有客户统一按销售价成交，售价 = 实时金价 × 克重 + 工费，大克重单克工费更低。</p><ul><li>销售价按统一价格规则核算</li><li>批量订单按确认单锁价</li><li>支持增值税专用发票</li></ul>',
   },
   coin: {
     intro: '<h3>足金投资金币</h3><p>2 克足金 999.9 投资金币，正面品牌标识、背面年份纹样，圆形币面便于识别真伪，配套封装与证书。</p><ul><li>材质：足金 999.9</li><li>工艺：精制压印</li><li>规格：2 克</li></ul>',
@@ -248,27 +248,27 @@ const productDetailContent = {
   'material-standard': {
     intro: '<h3>足金金料 AU9999 · 标准料</h3><p>100 克标准锭料，足金 999.9 纯度，形态规整便于计量，适合企业生产投料与贵金属原料储备。</p><ul><li>材质：足金 999.9</li><li>形态：标准锭料</li><li>规格：100 克</li></ul>',
     scenes: '<h3>适用场景</h3><ul><li>首饰、金条加工企业生产投料</li><li>企业贵金属原料储备</li><li>对公结算，客户自提</li></ul>',
-    priceDesc: '<h3>价格说明</h3><p>售价按基础金价溢价 5% 计价，企业客户按企业价成交，支持对公转账、客户自提。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以支付时锁价为准</li><li>支持增值税专用发票</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价按实时金价溢价 5% 计价，所有客户统一按销售价成交，支持对公转账、客户自提。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以支付时锁价为准</li><li>支持增值税专用发票</li></ul>',
   },
   'material-cast': {
     intro: '<h3>足金金料 AU9999 · 浇铸料</h3><p>浇铸成型的原料金料，足金 999.9 纯度，单块 100 克，适合再熔炼与深加工使用。</p><ul><li>材质：足金 999.9</li><li>形态：浇铸料</li><li>规格：100 克</li></ul>',
     scenes: '<h3>适用场景</h3><ul><li>金饰、金条再熔炼加工</li><li>加工企业日常原料周转</li><li>对公结算，客户自提</li></ul>',
-    priceDesc: '<h3>价格说明</h3><p>售价按基础金价溢价 5% 计价，企业客户按企业价成交，支持对公转账、客户自提。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以支付时锁价为准</li><li>支持增值税专用发票</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价按实时金价溢价 5% 计价，所有客户统一按销售价成交，支持对公转账、客户自提。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以支付时锁价为准</li><li>支持增值税专用发票</li></ul>',
   },
   'material-rolled': {
     intro: '<h3>足金金料 AU9999 · 压延料</h3><p>经压延工序成型的片状金料，足金 999.9 纯度，单批 100 克，可直接用于冲压、压铸等成型工艺。</p><ul><li>材质：足金 999.9</li><li>形态：压延片料</li><li>规格：100 克</li></ul>',
     scenes: '<h3>适用场景</h3><ul><li>金片、金章冲压加工</li><li>精密压铸件生产投料</li><li>对公结算，客户自提</li></ul>',
-    priceDesc: '<h3>价格说明</h3><p>售价按基础金价溢价 5% 计价，企业客户按企业价成交，支持对公转账、客户自提。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以支付时锁价为准</li><li>支持增值税专用发票</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价按实时金价溢价 5% 计价，所有客户统一按销售价成交，支持对公转账、客户自提。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以支付时锁价为准</li><li>支持增值税专用发票</li></ul>',
   },
   'material-refined': {
     intro: '<h3>足金金料 AU9999 · 精炼料</h3><p>精炼提纯后的高纯金料，足金 999.9 纯度，杂质控制稳定，适合对成色一致性要求较高的生产场景。</p><ul><li>材质：足金 999.9</li><li>形态：精炼锭料</li><li>规格：100 克</li></ul>',
     scenes: '<h3>适用场景</h3><ul><li>高成色要求的精品加工</li><li>检测机构取样与研发打样</li><li>对公结算，客户自提</li></ul>',
-    priceDesc: '<h3>价格说明</h3><p>售价按基础金价溢价 5% 计价，个人与企业用户各自按对应价格成交，支持对公转账、客户自提。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以支付时锁价为准</li><li>支持电子发票与增值税专用发票</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价按实时金价溢价 5% 计价，所有客户统一按销售价成交，支持对公转账、客户自提。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以支付时锁价为准</li><li>支持电子发票与增值税专用发票</li></ul>',
   },
   'material-custom': {
     intro: '<h3>足金金料 AU9999 · 定制料</h3><p>按企业客户工艺要求定制的原料金料，足金 999.9 纯度，单批 100 克，需提前确认排产与交期。</p><ul><li>材质：足金 999.9</li><li>形态：定制锭料</li><li>规格：100 克</li></ul>',
     scenes: '<h3>适用场景</h3><ul><li>企业专属工艺配方投料</li><li>小批量新品试产</li><li>对公结算，客户自提</li></ul>',
-    priceDesc: '<h3>价格说明</h3><p>售价按基础金价溢价 5% 计价，企业客户按企业价成交，需联系客户经理确认排产。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以确认单锁价为准</li><li>支持增值税专用发票</li></ul>',
+    priceDesc: '<h3>价格说明</h3><p>售价按实时金价溢价 5% 计价，所有客户统一按销售价成交，需联系客户经理确认排产。</p><ul><li>金价随上金所行情实时同步</li><li>成交价以确认单锁价为准</li><li>支持增值税专用发票</li></ul>',
   },
 }
 
@@ -470,19 +470,22 @@ const productCategories = [
 mock.seed('productCategories', productCategories)
 
 /* ---------- 商品中心：成本管理 ----------
- * 成本 = 入库成本（在库批次加权，含购金成本 + 工费 + 其他费用）+ 销售成本科目；
+ * 成本 = 入库成本（在库批次加权，入库成本 = 采购金价 × 克重）+ 销售成本科目；
  * costParams 存通用科目，分类差异科目只存差异项，未填写的科目按 0 计算；
+ * 税只有一项：vatRate 即税费比例（对售价税前合计价外计提，不区分税种）；
  * 成本方案按「商品分类 × 克重规格」维护，科目口径由销售成本科目决定。
  */
 const costParams = [{
   id: 'CST-PARAM',
   insuranceRate: 0.0025, insuranceCap: 500,
-  vatRate: 0.13, inputVatRate: 0.13, surtaxRate: 0.12, consumptionRate: 0, stampRate: 0.0003,
+  vatRate: 0.02,
   paymentRate: 0.003, settlementRate: 0.0008,
-  ecomRate: 0.008, itRate: 0.002,
+  ecomFee: 5, itFee: 1.2,
   freight: 15, packaging: 1.5, certificate: 1, pricingSoftware: 1,
   // 自定义科目数值与科目定义（costParamFields）同键存放
   auditFee: 8,
+  // 默认仅「税费比例 / 电商服务费 / IT 服务费」勾选生效，其余科目保留数值但按 0 计入
+  disabledFields: ['insuranceRate', 'insuranceCap', 'freight', 'packaging', 'certificate', 'pricingSoftware', 'paymentRate', 'settlementRate', 'auditFee'],
   updatedAt: hoursAgo(9), createdAt: daysAgo(85), operator: '李静',
 }]
 mock.seed('costParams', costParams)
@@ -508,13 +511,13 @@ const costCategoryOverrides = [
     id: 'CST-OVR-MATERIAL', category: 'material',
     freight: 2, packaging: 0, certificate: 0, pricingSoftware: 0,
     insuranceRate: 0, paymentRate: 0, settlementRate: 0.0008,
-    ecomRate: 0.0005, itRate: 0.001,
+    ecomFee: 0.3, itFee: 0.6,
     remark: '金料对公转账、客户自提：无包装、无证书、无保价与第三方支付',
     updatedAt: hoursAgo(9), operator: '李静',
   },
   {
     id: 'CST-OVR-ZODIAC', category: 'zodiac',
-    ecomRate: 0.01, itRate: 0.002,
+    ecomFee: 6, itFee: 1.2,
     remark: '生肖金条为工艺金，电商渠道推广费率略高于投资金条',
     updatedAt: hoursAgo(9), operator: '李静',
   },
@@ -528,12 +531,12 @@ const priceBooks = [{
   id: 'PB-CNY-01', name: '人民币标准价格本', currency: 'CNY', region: '中国大陆',
   riseRatio: 0.08, fallRatio: 0.02,
   effectiveFrom: daysAgo(30), status: '启用',
-  remark: '基础金价高于购金成本时按 8% 计入溢价，低于时按 2% 补回',
+  remark: '实时金价高于购金成本时按 8% 计入溢价，低于时按 2% 补回',
   updatedAt: hoursAgo(2), createdAt: daysAgo(95), operator: '林晓',
 }]
 mock.seed('priceBooks', priceBooks)
 
-/* ---------- 金价快照：每日一条，展示价按最近一次快照实时算出，订单按下单时点快照回溯 ---------- */
+/* ---------- 金价快照：每日一条，订单按下单时点快照回溯（展示价已改为按实时金价算出） ---------- */
 const goldSnapshots = [
   { id: 'GS-20261217', date: daysAgo(0).slice(0, 10), price: 608, openPrice: 603.56, source: '上金所 Au99.99', capturedAt: hoursAgo(1), operator: '系统', remark: '当日最近一次金价快照' },
   { id: 'GS-20261216', date: daysAgo(1).slice(0, 10), price: 605.2, openPrice: 603.56, source: '上金所 Au99.99', capturedAt: daysAgo(1), operator: '系统', remark: '收盘快照' },
@@ -579,7 +582,7 @@ mock.seed('suppliers', suppliers)
 
 /* ---------- 商品中心：仓库档案（单仓多库区 / 库位） ---------- */
 
-/* ---------- 商品中心：仓库档案（多仓模型，当前仅启用一个仓） ----------
+/* ---------- 商品中心：仓库档案（多仓模型，默认仓为未指定仓库时的落库仓） ----------
  * 仓库是独立档案：单据与批次按仓库名称归属，未标注仓库的批次归入默认仓；
  * 新增仓库后即可分别入库、盘点与统计，无需改动页面与计算逻辑。
  */
@@ -589,8 +592,48 @@ const warehouses = [
     address: '广东省深圳市罗湖区水贝珠宝园区 A 座 3 层',
     manager: '王磊', phone: '13800138005',
     isDefault: true, status: '启用',
-    remark: '唯一在用仓库，成品金条、金料与金币集中存放，出入库均在本仓执行',
+    remark: '默认仓，成品金条、金料与金币集中存放，未指定仓库的入库与盘点默认落在本仓',
     createdAt: daysAgo(300), updatedAt: daysAgo(12), operator: '王磊',
+  },
+  {
+    id: 2, code: 'WH-SZ-02', name: '安盛华深圳金料仓',
+    address: '广东省深圳市罗湖区水贝珠宝园区 B 座 1 层',
+    manager: '李慧', phone: '13800138006',
+    isDefault: false, status: '启用',
+    remark: '原料金料专用仓，用于金料验收、过磅与再加工周转',
+    createdAt: daysAgo(180), updatedAt: daysAgo(9), operator: '王磊',
+  },
+  {
+    id: 3, code: 'WH-GZ-01', name: '安盛华广州仓',
+    address: '广东省广州市番禺区沙湾珠宝产业园 C 栋 2 层',
+    manager: '陈志强', phone: '13800138007',
+    isDefault: false, status: '启用',
+    remark: '华南区域成品周转仓，承接广州及周边门店调拨',
+    createdAt: daysAgo(96), updatedAt: daysAgo(7), operator: '王磊',
+  },
+  {
+    id: 4, code: 'WH-SH-01', name: '安盛华上海仓',
+    address: '上海市黄浦区南京东路 88 号 5 层',
+    manager: '周敏', phone: '13800138008',
+    isDefault: false, status: '启用',
+    remark: '华东区域成品周转仓，承接上海及周边门店调拨',
+    createdAt: daysAgo(72), updatedAt: daysAgo(5), operator: '王磊',
+  },
+  {
+    id: 5, code: 'WH-BJ-01', name: '安盛华北京仓',
+    address: '北京市朝阳区建国路 66 号 B 座 2 层',
+    manager: '赵鹏', phone: '13800138009',
+    isDefault: false, status: '停用',
+    remark: '场地改造中，暂停收发货；已有历史单据与批次保留',
+    createdAt: daysAgo(60), updatedAt: daysAgo(3), operator: '王磊',
+  },
+  {
+    id: 6, code: 'WH-SZ-03', name: '安盛华深圳展厅仓',
+    address: '广东省深圳市罗湖区水贝珠宝园区 A 座 1 层',
+    manager: '林晓', phone: '13800138010',
+    isDefault: false, status: '启用',
+    remark: '展厅样品与展示库存存放仓，仅接收成品入库',
+    createdAt: daysAgo(35), updatedAt: daysAgo(2), operator: '王磊',
   },
 ]
 mock.seed('warehouses', warehouses)
@@ -621,7 +664,6 @@ function nextBatchCode() {
 }
 
 /* 期初建账批次：按商品库存拆分 1~3 个批次，展示不同进价与 FIFO 场景 */
-const CRAFT_FEE_BY_CATEGORY = { 'bar-invest': 8, zodiac: 12, coin: 15, material: 0 }
 const qcItemsByProduct = {}
 products.forEach((product, index) => {
   const stock = Number(productStockSeed[product.id] || 0)
@@ -646,14 +688,13 @@ products.forEach((product, index) => {
     const unitCost = roundMoney(unitBase + partIndex * 12)
     const initCost = roundMoney(totalGrams * unitCost)
     const inDate = daysAgo(20 - (index % 10) - partIndex * 2)
-    const craftFee = CRAFT_FEE_BY_CATEGORY[product.category] || 0
     inventoryBatches.push({
       id, batchNo: id, productId: product.id, productName: product.name, productCode: product.id,
       category: product.category, grams, supplier: '深圳黄金供应链有限公司', sourceType: '期初入库',
       sourceDocNo: 'QC20261101001', warehouse: INVENTORY_WAREHOUSE, inDate,
       initPieces: pieces, initGrams: totalGrams, remainingPieces: pieces, remainingGrams: totalGrams,
       lockedPieces: 0, lockedGrams: 0, unitCost, initCost,
-      costDetail: { goldPrice: roundMoney(unitCost - craftFee), craftFee, otherCost: 0 },
+      costDetail: { goldPrice: unitCost, craftFee: 0, otherCost: 0 },
     })
     const beforePieces = inventoryRunningStock[product.id] || 0
     const afterPieces = beforePieces + pieces
@@ -759,16 +800,16 @@ if (inventoryLocks.length) {
     const soldPieces = 3
     inventoryBatches.push({
       id: soldBatchId, batchNo: soldBatchId, productId: product.id, productName: product.name, productCode: product.id,
-      category: product.category, grams, supplier: '深圳黄金供应链有限公司', sourceType: '采购入库',
+      category: product.category, grams, supplier: '深圳黄金供应链有限公司', sourceType: '成品入库',
       sourceDocNo: 'RK20261020001', warehouse: INVENTORY_WAREHOUSE, inDate: daysAgo(38),
       initPieces: soldPieces, initGrams: roundMoney(soldPieces * grams), remainingPieces: 0, remainingGrams: 0,
       lockedPieces: 0, lockedGrams: 0, unitCost: 576, initCost: roundMoney(soldPieces * grams * 576),
     })
     addInventoryMovement({
-      docNo: 'RK20261020001', docType: '入库单', movementType: '采购入库', productId: product.id, productName: product.name, productCode: product.id,
+      docNo: 'RK20261020001', docType: '入库单', movementType: '成品入库', productId: product.id, productName: product.name, productCode: product.id,
       grams, batchId: soldBatchId, batchNo: soldBatchId, changePieces: soldPieces, changeGrams: roundMoney(soldPieces * grams),
       beforePieces: 0, beforeGrams: 0, afterPieces: soldPieces, afterGrams: roundMoney(soldPieces * grams),
-      unitCost: 576, amount: roundMoney(soldPieces * grams * 576), operator: '陈静', reason: '采购入库审核通过',
+      unitCost: 576, amount: roundMoney(soldPieces * grams * 576), operator: '陈静', reason: '成品入库审核通过',
       warehouse: INVENTORY_WAREHOUSE, createdAt: daysAgo(38),
     })
     addInventoryMovement({
@@ -781,7 +822,7 @@ if (inventoryLocks.length) {
   }
 }
 
-/* 已通过入库单：采购入库生成新批次 */
+/* 已通过入库单：成品入库生成新批次 */
 {
   const product = products.find((item) => item.id === skuOf('bar-sheet-10g'))
   if (product) {
@@ -790,35 +831,121 @@ if (inventoryLocks.length) {
     const grams = Number(product.grams)
     const totalGrams = roundMoney(pieces * grams)
     const goldPrice = 590
-    const craftFee = 10
-    const otherCost = 80
-    const totalCost = roundMoney(goldPrice * totalGrams + craftFee * totalGrams + otherCost)
-    const unitCost = roundMoney(totalCost / totalGrams)
+    const totalCost = roundMoney(goldPrice * totalGrams)
+    const unitCost = goldPrice
     const batchId = nextBatchCode()
     const createdAt = hoursAgo(11)
     const auditedAt = hoursAgo(10)
     inventoryBatches.push({
       id: batchId, batchNo: batchId, productId: product.id, productName: product.name, productCode: product.id,
-      category: product.category, grams, supplier: '深圳黄金供应链有限公司', sourceType: '采购入库', sourceDocNo: docNo,
+      category: product.category, grams, supplier: '深圳黄金供应链有限公司', sourceType: '成品入库', sourceDocNo: docNo,
       warehouse: INVENTORY_WAREHOUSE, inDate: auditedAt, initPieces: pieces, initGrams: totalGrams,
       remainingPieces: pieces, remainingGrams: totalGrams, lockedPieces: 0, lockedGrams: 0, unitCost, initCost: totalCost,
-      costDetail: { goldPrice, craftFee, otherCost },
+      costDetail: { goldPrice, craftFee: 0, otherCost: 0 },
     })
     const before = currentStockPieces(product.id)
     const after = before + pieces
     inventoryRunningStock[product.id] = after
     addInventoryMovement({
-      docNo, docType: '入库单', movementType: '采购入库', productId: product.id, productName: product.name, productCode: product.id,
+      docNo, docType: '入库单', movementType: '成品入库', productId: product.id, productName: product.name, productCode: product.id,
       grams, batchId, batchNo: batchId, changePieces: pieces, changeGrams: totalGrams,
       beforePieces: before, beforeGrams: roundMoney(before * grams), afterPieces: after, afterGrams: roundMoney(after * grams),
-      unitCost, amount: totalCost, operator: '陈静', reason: '采购入库审核通过', warehouse: INVENTORY_WAREHOUSE, createdAt: auditedAt,
+      unitCost, amount: totalCost, operator: '陈静', reason: '成品入库审核通过', warehouse: INVENTORY_WAREHOUSE, createdAt: auditedAt,
     })
     inventoryDocs.push({
-      id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '采购入库', supplier: '深圳黄金供应链有限公司',
+      id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '成品入库', supplier: '深圳黄金供应链有限公司',
       relatedOrderNo: '', remark: '12月安全库存补货', reason: '', warehouse: INVENTORY_WAREHOUSE,
       attachments: [], purchaseDate: String(createdAt).slice(0, 10), purchaseOrderNo: 'PO20261212003', stocktakeType: '',
-      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, goldPrice, craftFee, otherCost, totalGrams, totalCost, unitCost, batchNo: batchId }],
+      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, goldPrice, totalGrams, totalCost, unitCost, batchNo: batchId }],
       status: '已通过', createdByRole: 'warehouse', createdByName: '王磊', createdAt, auditedAt, auditedByName: '陈静', auditOpinion: '数量与采购单一致，同意入库',
+    })
+  }
+}
+
+/* 已通过金料入库单：采购原料金料，审核通过后生成金料批次 */
+{
+  const product = products.find((item) => item.id === skuOf('material-standard'))
+  if (product) {
+    const docNo = 'RK20261214002'
+    const pieces = 3
+    const grams = Number(product.grams)
+    const totalGrams = roundMoney(pieces * grams)
+    const goldPrice = 586
+    const totalCost = roundMoney(goldPrice * totalGrams)
+    const unitCost = goldPrice
+    const batchId = nextBatchCode()
+    const createdAt = hoursAgo(32)
+    const auditedAt = hoursAgo(30)
+    inventoryBatches.push({
+      id: batchId, batchNo: batchId, productId: product.id, productName: product.name, productCode: product.id,
+      category: product.category, grams, supplier: '上海金裕贵金属精炼有限公司', sourceType: '金料入库', sourceDocNo: docNo,
+      warehouse: INVENTORY_WAREHOUSE, inDate: auditedAt, initPieces: pieces, initGrams: totalGrams,
+      remainingPieces: pieces, remainingGrams: totalGrams, lockedPieces: 0, lockedGrams: 0, unitCost, initCost: totalCost,
+      costDetail: { goldPrice, craftFee: 0, otherCost: 0 },
+    })
+    const before = currentStockPieces(product.id)
+    const after = before + pieces
+    inventoryRunningStock[product.id] = after
+    addInventoryMovement({
+      docNo, docType: '入库单', movementType: '金料入库', productId: product.id, productName: product.name, productCode: product.id,
+      grams, batchId, batchNo: batchId, changePieces: pieces, changeGrams: totalGrams,
+      beforePieces: before, beforeGrams: roundMoney(before * grams), afterPieces: after, afterGrams: roundMoney(after * grams),
+      unitCost, amount: totalCost, operator: '陈静', reason: '金料入库审核通过', warehouse: INVENTORY_WAREHOUSE, createdAt: auditedAt,
+    })
+    inventoryDocs.push({
+      id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '金料入库', supplier: '上海金裕贵金属精炼有限公司',
+      relatedOrderNo: '', remark: '原料金料补充，用于金片压延加工', reason: '', warehouse: INVENTORY_WAREHOUSE,
+      attachments: [], purchaseDate: String(createdAt).slice(0, 10), purchaseOrderNo: 'PO20261210001', stocktakeType: '',
+      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, goldPrice, totalGrams, totalCost, unitCost, batchNo: batchId }],
+      status: '已通过', createdByRole: 'warehouse', createdByName: '王磊', createdAt, auditedAt, auditedByName: '陈静', auditOpinion: '金料成色与过磅单一致，同意入库',
+    })
+  }
+}
+
+/* 待财务审核的金料入库单：审核通过前不生成批次 */
+{
+  const product = products.find((item) => item.id === skuOf('material-cast'))
+  if (product) {
+    const docNo = 'RK20261217006'
+    const batchNo = nextBatchCode()
+    const pieces = 2
+    const grams = Number(product.grams)
+    const totalGrams = roundMoney(pieces * grams)
+    const totalCost = roundMoney(588 * totalGrams)
+    const unitCost = roundMoney(totalCost / totalGrams)
+    const doc = {
+      id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '金料入库', supplier: '上海金裕贵金属精炼有限公司',
+      relatedOrderNo: '', remark: '浇铸料补货，待财务核对过磅单', reason: '', warehouse: INVENTORY_WAREHOUSE,
+      attachments: [], purchaseDate: daysAgo(0).slice(0, 10), purchaseOrderNo: 'PO20261216002', stocktakeType: '',
+      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, goldPrice: 588, totalGrams, totalCost, unitCost, batchNo }],
+      status: '待财务审核', createdByRole: 'warehouse', createdByName: '王磊', createdAt: hoursAgo(3), auditedAt: '', auditedByName: '', auditOpinion: '', approvalId: 'AP20261217006',
+    }
+    inventoryDocs.push(doc)
+    inventorySeedApprovals.push({
+      id: 'AP20261217006', type: 'inventory-inbound', typeName: '入库单审批', action: 'inbound', bizType: 'inventory', bizId: docNo, bizName: `入库单 ${docNo}`, version: 1,
+      submitterRole: 'warehouse', submitterName: '王磊', submitterDept: '仓储物流部', status: '待审批', currentNode: 0,
+      chain: [{ key: 'finance', name: '财务审核', role: 'finance', roleLabel: '财务', status: '待处理', handlerRole: '', handlerName: '', handledAt: '', opinion: '' }],
+      lastOpinion: '', submittedAt: hoursAgo(3), snapshot: { after: { doc } }, updatedAt: hoursAgo(3),
+    })
+  }
+}
+
+/* 已作废的金料入库单：作废后不产生批次与库存变动 */
+{
+  const product = products.find((item) => item.id === skuOf('material-rolled'))
+  if (product) {
+    const docNo = 'RK20261211003'
+    const grams = Number(product.grams)
+    const pieces = 1
+    const totalGrams = roundMoney(pieces * grams)
+    const totalCost = roundMoney(590 * totalGrams)
+    inventoryDocs.push({
+      id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '金料入库', supplier: '深圳市宝祥贵金属贸易有限公司',
+      relatedOrderNo: '', remark: '压延料到货后成色复检不合格，已退回供应商', reason: '', warehouse: INVENTORY_WAREHOUSE,
+      attachments: [], purchaseDate: daysAgo(6).slice(0, 10), purchaseOrderNo: 'PO20261208004', stocktakeType: '',
+      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, goldPrice: 590, totalGrams, totalCost, unitCost: roundMoney(totalCost / totalGrams), batchNo: 'B20261211003' }],
+      status: '已作废', createdByRole: 'warehouse', createdByName: '王磊', createdAt: daysAgo(7), auditedAt: '', auditedByName: '', auditOpinion: '',
+      voidedAt: daysAgo(6), voidedByName: '陈静',
     })
   }
 }
@@ -1015,12 +1142,12 @@ if (inventoryLocks.length) {
     const pieces = 2
     const grams = Number(sheet.grams)
     const totalGrams = roundMoney(pieces * grams)
-    const totalCost = roundMoney(590 * totalGrams + 10 * totalGrams)
+    const totalCost = roundMoney(590 * totalGrams)
     const unitCost = roundMoney(totalCost / totalGrams)
     const doc = {
-      id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '采购入库', supplier: '深圳黄金供应链有限公司',
+      id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '成品入库', supplier: '深圳黄金供应链有限公司',
       relatedOrderNo: '', remark: '贺岁金片补货', reason: '', warehouse: INVENTORY_WAREHOUSE,
-      items: [{ productId: sheet.id, productName: sheet.name, productCode: sheet.id, category: sheet.category, grams, pieces, goldPrice: 590, craftFee: 10, otherCost: 0, totalGrams, totalCost, unitCost, batchNo }],
+      items: [{ productId: sheet.id, productName: sheet.name, productCode: sheet.id, category: sheet.category, grams, pieces, goldPrice: 590, totalGrams, totalCost, unitCost, batchNo }],
       status: '待财务审核', createdByRole: 'warehouse', createdByName: '王磊', createdAt: hoursAgo(2), auditedAt: '', auditedByName: '', auditOpinion: '', approvalId: 'AP20261217003',
     }
     inventoryDocs.push(doc)
@@ -1103,7 +1230,7 @@ if (inventoryLocks.length) {
     const totalGrams = roundMoney(pieces * grams)
     const totalCost = roundMoney(590 * totalGrams + 5 * totalGrams)
     inventoryDocs.push({
-      id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '采购入库', supplier: '深圳市宝祥贵金属贸易有限公司',
+      id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '成品入库', supplier: '深圳市宝祥贵金属贸易有限公司',
       relatedOrderNo: '', remark: 'CF 款临时补货', reason: '', warehouse: INVENTORY_WAREHOUSE,
       items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, goldPrice: 590, craftFee: 5, otherCost: 0, totalGrams, totalCost, unitCost: roundMoney(totalCost / totalGrams), batchNo: 'B20261215001' }],
       status: '已驳回', createdByRole: 'warehouse', createdByName: '王磊', createdAt: daysAgo(2), auditedAt: daysAgo(1), auditedByName: '陈静', auditOpinion: '过磅数量与申报数量不符，请重新核对后提交',
@@ -1166,7 +1293,7 @@ mock.seed('priceRecords', priceRecords)
 /* ---------- 商品中心：金价 / 销售溢价 ---------- */
 
 const goldRates = [
-  { id: 'sale', rateType: 'sale', name: '销售基础金价', price: 608, change: 4.44, changePercent: 0.67, source: '上海黄金交易所 Au99.99', status: '正常', marketStatus: 'live', fetchIntervalMin: 30, spikeThreshold: 2, updatedAt: hoursAgo(0.5) },
+  { id: 'sale', rateType: 'sale', name: '销售实时金价', price: 608, change: 4.44, changePercent: 0.67, source: '上海黄金交易所 Au99.99', status: '正常', marketStatus: 'live', fetchIntervalMin: 30, spikeThreshold: 2, updatedAt: hoursAgo(0.5) },
 ]
 mock.seed('goldRates', goldRates)
 
@@ -1188,15 +1315,13 @@ const goldRatePoints = Object.entries(rateSeriesSeed).flatMap(([period, points])
 )
 mock.seed('goldRatePoints', goldRatePoints)
 
-/* ---------- 商品中心：基础金价策略（休盘 / 接口异常 / 临时锁价） ---------- */
+/* ---------- 商品中心：交易时段配置（按天配置可交易时段，未勾选日期按休盘处理） ---------- */
 
 // 交易时段默认与 A 股一致：09:30–11:30、13:00–15:00，时段之外按休盘处理
 const baseRateConfig = [
   {
     id: 'global',
-    scope: '全局',
-    scopeNote: '个人用户、企业用户与全部渠道商品统一生效',
-    // 按天配置开盘时段：数组为空表示当天休盘；结束时间早于开始时间表示跨天（夜盘）
+    // 按天配置交易时段：数组为空表示当天休盘；结束时间早于开始时间表示跨天（夜盘）
     schedule: {
       mon: [{ start: '09:30', end: '11:30' }, { start: '13:00', end: '15:00' }],
       tue: [{ start: '09:30', end: '11:30' }, { start: '13:00', end: '15:00' }],
@@ -1206,167 +1331,93 @@ const baseRateConfig = [
       sat: [],
       sun: [],
     },
-    maxAdjust: 100,
-    fallbackMaxHours: 2,
-    deviationAlert: 10,
     lastPrice: 759.8,
     lastPriceAt: hoursAgo(0.5),
-    currentPrice: 759.8,
-    currentSource: 'market',
-    lockedPrice: 0,
-    lockStartAt: '',
-    lockUntil: '',
     updatedAt: hoursAgo(0.5),
     operator: '系统',
   },
 ]
 mock.seed('baseRateConfig', baseRateConfig)
 
-const baseRateStrategies = [
-  {
-    id: 'BRS-01', name: '交易时段 · 所有价格区间', triggerType: 'trading', trigger: '交易时段',
-    isDefault: 1, enabled: 0, rangeMin: null, rangeMax: null,
-    valueMode: 'realtime', ratio: 0, offset: 0, fixedPrice: 0,
-    remark: '所有价格区间：行情正常时直接取上金所 Au99.99 实时价',
-    updatedAt: hoursAgo(3), operator: '林晓',
-  },
-  {
-    id: 'BRS-04', name: '交易时段 · ＞600 ≤800', triggerType: 'trading', trigger: '交易时段',
-    isDefault: 0, enabled: 1, rangeMin: 600, rangeMax: 800,
-    valueMode: 'realtime', ratio: 0, offset: 0, fixedPrice: 0,
-    remark: '常规价格带：直接跟随上金所实时价，不加价差',
-    updatedAt: hoursAgo(3), operator: '林晓',
-  },
-  {
-    id: 'BRS-05', name: '交易时段 · ＞800 ≤1000', triggerType: 'trading', trigger: '交易时段',
-    isDefault: 0, enabled: 1, rangeMin: 800, rangeMax: 1000,
-    valueMode: 'realtimeRatio', ratio: 0.5, offset: 0, fixedPrice: 0,
-    remark: '高位价格带：实时价上浮 0.5%，控制高位成交风险',
-    updatedAt: hoursAgo(5), operator: '林晓',
-  },
-  {
-    id: 'BRS-06', name: '交易时段 · ＞1000', triggerType: 'trading', trigger: '交易时段',
-    isDefault: 0, enabled: 1, rangeMin: 1000, rangeMax: null,
-    valueMode: 'realtimeOffset', ratio: 0, offset: -1, fixedPrice: 0,
-    remark: '极端高位：实时价下调 1 元/克，抑制短期集中下单',
-    updatedAt: hoursAgo(5), operator: '林晓',
-  },
-  {
-    id: 'BRS-02', name: '休盘时段 · 所有价格区间', triggerType: 'closed', trigger: '休盘时段',
-    isDefault: 1, enabled: 0, rangeMin: null, rangeMax: null,
-    valueMode: 'recentOffset', ratio: 0, offset: 0, fixedPrice: 0,
-    remark: '所有价格区间：休盘期间以最近有效价作为基础金价',
-    updatedAt: hoursAgo(8), operator: '林晓',
-  },
-  {
-    id: 'BRS-07', name: '休盘时段 · ＞0 ≤600', triggerType: 'closed', trigger: '休盘时段',
-    isDefault: 0, enabled: 1, rangeMin: 0, rangeMax: 600,
-    valueMode: 'recentOffset', ratio: 0, offset: -2, fixedPrice: 0,
-    remark: '低位价格带：最近有效价下调 2 元/克，贴近市场',
-    updatedAt: hoursAgo(8), operator: '林晓',
-  },
-  {
-    id: 'BRS-08', name: '休盘时段 · ＞600 ≤800', triggerType: 'closed', trigger: '休盘时段',
-    isDefault: 0, enabled: 1, rangeMin: 600, rangeMax: 800,
-    valueMode: 'recentOffset', ratio: 0, offset: 2, fixedPrice: 0,
-    remark: '常规价格带：最近有效价上调 2 元/克，覆盖休盘风险',
-    updatedAt: hoursAgo(8), operator: '林晓',
-  },
-  {
-    id: 'BRS-09', name: '休盘时段 · ＞800', triggerType: 'closed', trigger: '休盘时段',
-    isDefault: 0, enabled: 1, rangeMin: 800, rangeMax: null,
-    valueMode: 'fixed', ratio: 0, offset: 0, fixedPrice: 1180,
-    remark: '高位价格带：固定按 1180 元/克销售，避免高位波动',
-    updatedAt: hoursAgo(10), operator: '陈可',
-  },
-  {
-    id: 'BRS-03', name: '接口异常 · 所有价格区间', triggerType: 'error', trigger: '接口异常',
-    isDefault: 1, enabled: 1, rangeMin: null, rangeMax: null,
-    valueMode: 'recentOffset', ratio: 0, offset: -2, fixedPrice: 0,
-    remark: '所有价格区间：接口异常时用最近有效价下调 2 元/克兜底，恢复后自动切回实时价',
-    updatedAt: hoursAgo(6), operator: '林晓',
-  },
-  {
-    id: 'BRS-10', name: '接口异常 · ＞0 ≤600', triggerType: 'error', trigger: '接口异常',
-    isDefault: 0, enabled: 0, rangeMin: 0, rangeMax: 600,
-    valueMode: 'recentOffset', ratio: 0, offset: -5, fixedPrice: 0,
-    remark: '低位异常场景备用规则（当前未启用）：下调 5 元/克',
-    updatedAt: hoursAgo(12), operator: '陈可',
-  },
-]
-mock.seed('baseRateStrategies', baseRateStrategies)
-
-const baseRateEvents = [
-  { id: 'BRE20261211005', changeType: '自动跟随', triggerType: '交易时段', oldPrice: 759.62, newPrice: 759.8, valueText: '上金所实时价', reason: '交易时段自动拉取上金所 Au99.99', operator: '系统', createdAt: hoursAgo(0.5) },
-  { id: 'BRE20261210103', changeType: '兜底生效', triggerType: '休盘时段', oldPrice: 758.9, newPrice: 758.9, valueText: '最近有效价 +0.00 元/克', reason: '15:00 收盘进入休盘，按兜底策略取值', operator: '系统', createdAt: daysAgo(1) },
-  { id: 'BRE20261210102', changeType: '恢复跟随', triggerType: '交易时段', oldPrice: 758.9, newPrice: 759.2, valueText: '上金所实时价', reason: '09:30 开盘，切回上金所实时价', operator: '系统', createdAt: daysAgo(1) },
-  { id: 'BRE20261209104', changeType: '临时锁价', triggerType: '人工锁定', oldPrice: 758.2, newPrice: 757.2, valueText: '临时锁价', reason: '行情接口异常，临时锁价保障销售', operator: '林晓', createdAt: daysAgo(2) },
-  { id: 'BRE20261208101', changeType: '参数调整', triggerType: '休盘时段', oldPrice: 0, newPrice: 0, valueText: '系数 +2.00 → +0.00 元/克', reason: '休盘兜底系数按财务测算调整', operator: '林晓', createdAt: daysAgo(3) },
-]
-mock.seed('baseRateEvents', baseRateEvents)
-
-/* ---------- 价格行：分类 × 克重规格 × 客户类型 ----------
- * 每一行是一个「售价口径」：客户类型 + 计价方式（金价联动公式 / 固定价）。
- * 金价联动：当前价 =（基础金价 ×（1 + 加价率）+ 金价溢价 + 工费）÷（1 − 电商服务费率）
+/* ---------- 价格行：分类 × 克重规格 ----------
+ * 每一行是一个统一「售价口径」：计价方式（金价联动公式 / 固定价）。
+ * 金价联动：售价/件 =（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费 + 税费
+ *           税费 =（（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费）× 税费比例
  * 固定价：当前价 = 固定单价（特殊款、定制款使用）
- * 定价只存公式参数，展示价按最近一次金价快照实时算出。
+ * 电商服务费 / IT 服务费 / 税费默认取销售成本科目，允许按 SKU 单独覆盖。
+ * 定价只存公式参数，展示价按上金所实时金价实时算出。
  */
 const barTiers = [[1, 60], [2, 32], [5, 24], [10, 16], [20, 12], [30, 12], [50, 11], [100, 11], [200, 11], [500, 10.5], [1000, 8]]
 const zodiacTiers = [1, 20, 30, 50, 100, 200]
-const CUSTOMER_TYPE_LABELS = { individual: '个人', enterprise: '企业' }
 
-function priceRowsOf({ prefix, category, grams, name, craftFee, enterpriseCraftFee, markRate = 0, fixedPriceUnit = null, minPriceUnit = null, pricingMethod = 'formula', remark, status = '启用', version = 'V1.0', index = 0 }) {
-  return ['individual', 'enterprise'].map((customerType) => {
-    const isEnterprise = customerType === 'enterprise'
-    return {
-      id: `${prefix}-${grams}G-${customerType}`,
-      code: `${prefix}-${grams}G-${customerType}`,
-      name: `${name} · ${CUSTOMER_TYPE_LABELS[customerType]}`,
-      category,
-      grams,
-      customerType,
-      pricingMethod,
-      markRate,
-      craftFee: isEnterprise ? Math.max(0, enterpriseCraftFee ?? craftFee - 1) : craftFee,
-      fixedPriceUnit: pricingMethod === 'fixed' ? fixedPriceUnit : null,
-      minPriceUnit,
-      status,
-      version,
-      effectiveAt: hoursAgo(1 + index * 0.2),
-      updatedAt: hoursAgo(1 + index * 0.2),
-      operator: '林晓',
-      remark,
-      createdAt: daysAgo(100 - index),
-    }
-  })
+/** 生成一个 SKU 级别的价格记录：分类 + 克重确定一条，统一维护销售价参数 */
+function buildPriceRule({ prefix, category, grams, name, craftFee,
+  ecomFee = null, itFee = null, taxRate = null,
+  useCostEcom = true, useCostIt = true, useCostTax = true,
+  fixedPriceUnit = null, minPriceUnit = null,
+  pricingMethod = 'formula', remark, status = '启用', version = 'V1.0',
+  index = 0 }) {
+  const effTime = hoursAgo(1 + index * 0.2)
+  const createTime = daysAgo(100 - index)
+  return {
+    id: `${prefix}-${grams}G`,
+    code: `${prefix}-${grams}G`,
+    name: `${name} ${grams}克`,
+    category,
+    grams,
+    pricingMethod,
+    craftFee,
+    ecomFee,
+    itFee,
+    taxRate,
+    useCostEcom,
+    useCostIt,
+    useCostTax,
+    fixedPriceUnit: pricingMethod === 'fixed' ? fixedPriceUnit : null,
+    minPriceUnit,
+    status,
+    version,
+    effectiveAt: effTime,
+    remark,
+    createdAt: createTime,
+    updatedAt: effTime,
+    operator: '林晓',
+  }
 }
 
 const salePremiumRules = [
-  ...barTiers.flatMap(([grams, craftFee], index) => priceRowsOf({
+  ...barTiers.map(([grams, craftFee], index) => buildPriceRule({
     prefix: RULE_PREFIX.bar, category: 'bar-invest', grams, craftFee, index,
-    name: `投资金条 ${grams}克`, remark: `投资金条 ${grams} 克档：工费 ¥${craftFee}/克，企业客户减 1 元/克`,
+    name: '投资金条', remark: `投资金条 ${grams} 克档：工费 ¥${craftFee}/克`,
   })),
-  ...zodiacTiers.flatMap((grams, index) => priceRowsOf({
-    prefix: RULE_PREFIX.zodiac, category: 'zodiac', grams, craftFee: 60, enterpriseCraftFee: 58, index,
-    name: `生肖金条 ${grams}克`, remark: `生肖金条 ${grams} 克档：工艺金工费 ¥60/克`,
+  ...zodiacTiers.map((grams, index) => buildPriceRule({
+    prefix: RULE_PREFIX.zodiac, category: 'zodiac', grams, craftFee: 60, index,
+    name: '生肖金条', remark: `生肖金条 ${grams} 克档：工艺金工费 ¥60/克`,
   })),
-  ...priceRowsOf({
-    prefix: RULE_PREFIX.coin, category: 'coin', grams: 2, craftFee: 15, enterpriseCraftFee: 13,
-    name: '金币 2克', pricingMethod: 'fixed', fixedPriceUnit: 660, minPriceUnit: 630,
+  buildPriceRule({
+    prefix: RULE_PREFIX.coin, category: 'coin', grams: 2, craftFee: 15,
+    name: '金币', pricingMethod: 'fixed', fixedPriceUnit: 660, minPriceUnit: 630,
     remark: '金币 2 克为固定价特殊款，不随金价联动；最低限价 ¥630/克',
   }),
-  ...priceRowsOf({
-    prefix: RULE_PREFIX.material, category: 'material', grams: 100, craftFee: 0.6, enterpriseCraftFee: 0.3,
-    name: '金料 100克', remark: '金料对公结算：工费仅为精炼费 ¥0.6/克', version: 'V1.2',
+  buildPriceRule({
+    prefix: RULE_PREFIX.material, category: 'material', grams: 100, craftFee: 0.6,
+    name: '金料', remark: '金料对公结算：工费仅为精炼费 ¥0.6/克', version: 'V1.2',
   }),
-  ...priceRowsOf({
-    prefix: RULE_PREFIX.material, category: 'material', grams: 1000, craftFee: 0.3, enterpriseCraftFee: 0.2,
-    name: '金料 1000克', remark: '大额金料：工费 ¥0.3/克，待财务复核后启用', status: '停用', version: 'V1.1',
+  buildPriceRule({
+    prefix: RULE_PREFIX.material, category: 'material', grams: 1000, craftFee: 0.3,
+    name: '金料', remark: '大额金料：工费 ¥0.3/克，待财务复核后启用', status: '停用', version: 'V1.1',
   }),
 ]
 mock.seed('salePremiumRules', salePremiumRules)
 
-const salePremiumRuleVersions = salePremiumRules.map((item) => ({ ...item, id: `${item.id}-${item.version}`, ruleId: item.id, changeReason: '当前生效版本归档', createdAt: item.effectiveAt }))
+/** 每个价格规则归档一条当前生效版本，定价参数保持在顶层 */
+const salePremiumRuleVersions = salePremiumRules.map((item) => ({
+  ...item,
+  id: `${item.id}-${item.version}`,
+  ruleId: item.id,
+  changeReason: '当前生效版本归档',
+  createdAt: item.effectiveAt,
+}))
 mock.seed('salePremiumRuleVersions', salePremiumRuleVersions)
 
 /* ---------- 交易中心：销售 / 售后 ---------- */
@@ -1386,7 +1437,7 @@ const saleCustomers = [
   ['赵敏', '18800003156', '南京市玄武区中山路 18 号'],
   ['周杰', '18600000473', '苏州市工业园区苏州大道 9 号'],
 ]
-// 每单成交时刻的金价快照：上金所实时价随行就市，销售基础金价 = 上金所价 + 22（与销售基础金价口径一致）
+// 每单成交时刻的金价快照：上金所实时价随行就市，销售实时金价 = 上金所价 + 22（与销售实时金价口径一致）
 const marketPriceSeed = [586.0, 585.5, 584.8, 585.2, 586.3, 584.5, 583.9, 585.8, 586.5, 584.2, 585.0, 583.5, 584.9, 586.1]
 const salesOrders = salesStatusSeed.map((status, index) => {
   const product = products[(index * 3 + 1) % products.length]
@@ -2396,7 +2447,7 @@ const siteMessages = [
     type: '金价提醒',
     category: 'todo',
     title: '金价涨破 790 元/克，请复核商品售价',
-    content: '当前基础金价已到达 790.20 元/克，触发规则「金价涨破 790 元提醒运营复核售价」。请及时复核商品销售定价，避免售价与行情偏离。',
+    content: '当前实时金价已到达 790.20 元/克，触发规则「金价涨破 790 元提醒运营复核售价」。请及时复核商品销售定价，避免售价与行情偏离。',
     source: '提醒规则 · 金价涨破 790 元提醒运营复核售价',
     targetRoles: ['运营', '财务'],
     relatedPage: 'price-rule-list',
@@ -2410,7 +2461,7 @@ const siteMessages = [
     type: '金价提醒',
     category: 'todo',
     title: '金价跌破 740 元/克，请关注客户咨询',
-    content: '当前基础金价已回落至 739.60 元/克，触发规则「金价跌破 740 元提醒客服与运营」。请留意客户咨询与下单情况，必要时同步调整售价。',
+    content: '当前实时金价已回落至 739.60 元/克，触发规则「金价跌破 740 元提醒客服与运营」。请留意客户咨询与下单情况，必要时同步调整售价。',
     source: '提醒规则 · 金价跌破 740 元提醒客服与运营',
     targetRoles: ['运营', '客服'],
     relatedPage: 'market-quote',
@@ -2424,7 +2475,7 @@ const siteMessages = [
     type: '金价提醒',
     category: 'todo',
     title: '单日涨幅超过 1%，请留意售价与风控策略',
-    content: '基础金价较昨日收盘上涨 1.08%，触发规则「单日涨跌幅超 1% 通知运营与全部客户」，已同步推送给订阅客户。',
+    content: '实时金价较昨日收盘上涨 1.08%，触发规则「单日涨跌幅超 1% 通知运营与全部客户」，已同步推送给订阅客户。',
     source: '提醒规则 · 单日涨跌幅超 1% 通知运营与全部客户',
     targetRoles: ['运营'],
     relatedPage: 'price-alert-rule',

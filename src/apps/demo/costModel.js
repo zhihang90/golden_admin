@@ -2,24 +2,29 @@
  * 黄金成本测算模型（成本方案 + 销售成本科目）。
  *
  * 成本口径（业务确认）：
- *   成本/克 = 入库成本（在库批次加权，入库成本 = 购金成本 + 工费 + 其他费用）
+ *   成本/克 = 入库成本（在库批次加权，入库成本 = 采购金价 × 克重）
  *           + 销售成本科目的全部成本项
  *   未填写的科目一律按 0 计算，不做默认值兜底。
  *
  * 销售成本科目按计算方式分三类：
  * 1. 按入库成本计提：顺丰保费（可封顶）、按入库成本百分比的自定义科目；
  * 2. 按单固定：运费、包装、证书、锁价软件、按单固定的自定义科目；
- * 3. 按售价计提：电商服务费、IT 服务费、增值税及附加、消费税、印花税、第三方支付费、账户结算费。
+ * 3. 按售价计提：增值税及附加、消费税、印花税、第三方支付费、账户结算费；
+ * 4. 按单固定：电商服务费、IT 服务费。
+ *
+ * 税费口径（业务确认）：税只有一项「税费」，按单一税率对税前合计价外计提，
+ * 不区分销项 / 进项 / 附加 / 消费 / 印花等细分税种。
  *
  * 第 3 类与售价互为条件，保本价需闭式反解：
- *   实缴增值税 = 售价 × 销项税率 − 入库成本 × 可抵扣进项税率
- *   售价 × (1 − 销项×(1+附加) − 消费税 − 印花 − 支付 − 结算 − 电商 − IT − 自定义按售价费率)
- *     = 入库成本 × (1 − 进项×(1+附加)) + 保费 + 按单固定费用 + 按入库成本的自定义费用
+ *   实缴税费 =（税前合计）× 税费比例
+ *   售价 × (1 − 税费比例 − 支付 − 结算 − 自定义按售价费率)
+ *     = 入库成本 + 保费 + 按单固定费用（含电商、IT 服务费）+ 按入库成本的自定义费用
  *
- * 售价侧另有一套口径（价格本）：
- *   售价/克 =（基础金价 + 金价溢价 + 工费）÷（1 − 电商服务费率）
- *   金价溢价 = 基础金价 ≥ 入库成本时：（基础金价 − 入库成本）× 上涨比例
- *            = 基础金价 < 入库成本时：（入库成本 − 基础金价）× 下跌比例
+ * 售价侧口径：
+ *   售价/件 =（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费 + 税费
+ *   税费 =（（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费）× 税费比例
+ *   金价溢价 = 实时金价 ≥ 入库成本时：（实时金价 − 入库成本）× 上涨比例
+ *            = 实时金价 < 入库成本时：（入库成本 − 实时金价）× 下跌比例
  */
 import { mock } from './mock.js'
 
@@ -28,14 +33,10 @@ export const DEFAULT_COST_PARAMS = {
   insuranceRate: 0,
   insuranceCap: 0,
   vatRate: 0,
-  inputVatRate: 0,
-  surtaxRate: 0,
-  consumptionRate: 0,
-  stampRate: 0,
   paymentRate: 0,
   settlementRate: 0,
-  ecomRate: 0,
-  itRate: 0,
+  ecomFee: 0,
+  itFee: 0,
   freight: 0,
   packaging: 0,
   certificate: 0,
@@ -63,14 +64,10 @@ export const COST_PARAM_GROUPS = [
   {
     key: 'tax',
     title: '税费',
-    caption: '销售额与实缴增值税决定，已计入保本价反解',
+    caption: '税只有一项：按税费比例对售价（税前合计）价外计提，不区分税种',
     builtin: true,
     fields: [
-      { key: 'vatRate', label: '销售增值税率', percent: true, unit: '%', step: 0.1 },
-      { key: 'inputVatRate', label: '可抵扣进项税率', percent: true, unit: '%', step: 0.1 },
-      { key: 'surtaxRate', label: '城建税及附加率', percent: true, unit: '%', step: 0.1 },
-      { key: 'consumptionRate', label: '消费税率', percent: true, unit: '%', step: 0.1 },
-      { key: 'stampRate', label: '印花税率', percent: true, unit: '%', step: 0.001 },
+      { key: 'vatRate', label: '税费比例', percent: true, unit: '%', step: 0.1 },
     ],
   },
   {
@@ -98,11 +95,11 @@ export const COST_PARAM_GROUPS = [
   {
     key: 'platform',
     title: '平台服务',
-    caption: '电商平台与 IT 系统按售价计取的服务费，售价中的电商服务费同样按此费率收取',
+    caption: '电商平台与 IT 系统按单计取的服务费，价格管理中售价的电商服务费、IT 服务费默认取此处',
     builtin: true,
     fields: [
-      { key: 'ecomRate', label: '电商服务费率', percent: true, unit: '%', step: 0.001 },
-      { key: 'itRate', label: 'IT 服务费率', percent: true, unit: '%', step: 0.001 },
+      { key: 'ecomFee', label: '电商服务费', unit: '元/单', step: 0.5 },
+      { key: 'itFee', label: 'IT 服务费', unit: '元/单', step: 0.5 },
     ],
   },
 ]
@@ -123,8 +120,8 @@ export const OVERRIDE_FIELDS = [
   { key: 'pricingSoftware', label: '锁价软件费', unit: '元', step: 0.5 },
   { key: 'paymentRate', label: '支付费率', percent: true, unit: '%', step: 0.001 },
   { key: 'settlementRate', label: '结算费率', percent: true, unit: '%', step: 0.001 },
-  { key: 'ecomRate', label: '电商服务费率', percent: true, unit: '%', step: 0.001 },
-  { key: 'itRate', label: 'IT 服务费率', percent: true, unit: '%', step: 0.001 },
+  { key: 'ecomFee', label: '电商服务费', unit: '元/单', step: 0.5 },
+  { key: 'itFee', label: 'IT 服务费', unit: '元/单', step: 0.5 },
 ]
 
 /** 常用克重规格：与金条规格一致，新增成本方案时默认全部勾选 */
@@ -154,9 +151,14 @@ function pickParams(source = {}) {
   return result
 }
 
-/** 科目生效值：分类差异科目优先于通用科目，未填写视为 0 */
+/** 科目生效值：分类差异科目优先于通用科目，未填写视为 0；未勾选「生效」的通用科目按 0 计 */
 export function resolveCostParams(baseParams, overrides, category) {
-  return { ...DEFAULT_COST_PARAMS, ...pickParams(baseParams), ...pickParams(overrides?.[category]) }
+  const base = pickParams(baseParams)
+  const disabled = Array.isArray(baseParams?.disabledFields) ? baseParams.disabledFields : []
+  disabled.forEach((key) => {
+    if (key in base) base[key] = 0
+  })
+  return { ...DEFAULT_COST_PARAMS, ...base, ...pickParams(overrides?.[category]) }
 }
 
 /** 自定义科目按计算方式折算金额；未填写数值的科目直接跳过 */
@@ -200,17 +202,17 @@ function costItemsAt({ grams, inboundUnit, saleUnit, params, customFields }) {
   const pricingSoftware = round2(params.pricingSoftware)
   const custom = summarizeCustomCost(customFields, params, { stock, sale })
 
-  const vat = round2(Math.max(0, sale * params.vatRate - stock * params.inputVatRate))
-  const surtax = round2(vat * params.surtaxRate)
-  const consumption = round2(sale * params.consumptionRate)
-  const stamp = round2(sale * params.stampRate)
+  // 税费只有一项：按单一税率对税前合计价外计提，不区分税种；税前合计 = 售价 ÷ (1 + 税率)
+  // 税率字段：显式传入 taxRate（SKU 单独维护）优先，否则回落科目字段 vatRate
+  const taxRate = Number(params.taxRate ?? (params.vatRate || 0))
+  const tax = round2(sale * taxRate / (1 + taxRate))
   const payment = round2(sale * params.paymentRate)
   const settlement = round2(sale * params.settlementRate)
-  const ecom = round2(sale * params.ecomRate)
-  const it = round2(sale * params.itRate)
+  const ecom = round2(params.ecomFee)
+  const it = round2(params.itFee)
 
   const logistics = round2(insurance + freight + packaging + certificate + pricingSoftware)
-  const taxes = round2(vat + surtax + consumption + stamp)
+  const taxes = tax
   const settlementFees = round2(payment + settlement)
   const platformFees = round2(ecom + it)
   const totalCost = round2(stock + insurance + freight + packaging + certificate + pricingSoftware
@@ -225,10 +227,8 @@ function costItemsAt({ grams, inboundUnit, saleUnit, params, customFields }) {
     certificate,
     pricingSoftware,
     logistics,
-    vat,
-    surtax,
-    consumption,
-    stamp,
+    tax,
+    taxRate: Number(params.taxRate || 0),
     taxes,
     payment,
     settlement,
@@ -245,12 +245,13 @@ function costItemsAt({ grams, inboundUnit, saleUnit, params, customFields }) {
   }
 }
 
-/** 按售价计提的费率合计，用于保本价反解 */
+/** 按售价计提的费率合计（保本价反解用）：税费按税前合计口径折算，避免税上计税 */
 function priceRateOf(params, customFields) {
   const custom = summarizeCustomCost(customFields, params, {})
+  const taxRate = Number(params.taxRate ?? (params.vatRate || 0))
+  const taxShare = taxRate / (1 + taxRate)
   return {
-    rate: params.vatRate * (1 + params.surtaxRate) + params.consumptionRate + params.stampRate
-      + params.paymentRate + params.settlementRate + params.ecomRate + params.itRate + custom.priceRate,
+    rate: taxShare + params.paymentRate + params.settlementRate + custom.priceRate,
     custom,
   }
 }
@@ -264,12 +265,12 @@ function breakevenUnitOf({ grams, inboundUnit, params, customFields }) {
     ? Math.min(stock * params.insuranceRate, params.insuranceCap)
     : stock * params.insuranceRate
   const fixed = params.freight + params.packaging + params.certificate + params.pricingSoftware
+    + Number(params.ecomFee || 0) + Number(params.itFee || 0)
   const custom = summarizeCustomCost(customFields, params, { stock, sale: 0 })
   const { rate } = priceRateOf(params, customFields)
   const denom = 1 - rate
   if (denom <= 0) return 0
-  const credit = stock * params.inputVatRate * (1 + params.surtaxRate)
-  const amount = (stock + insurance + fixed + custom.goldRateCost + custom.fixedCost - credit) / denom
+  const amount = (stock + insurance + fixed + custom.goldRateCost + custom.fixedCost) / denom
   return round2(amount / grams)
 }
 
@@ -308,12 +309,9 @@ export function costBreakdown(scheme, params, inboundUnit, options = {}) {
     { label: '证书费', basis: '按单固定', value: cost.certificate },
     { label: '锁价软件费', basis: '按单固定', value: cost.pricingSoftware },
     ...(cost.customList || []).map((item) => ({ label: item.label, basis: item.basis, value: item.amount })),
-    { label: '电商服务费', basis: '售价 × 电商服务费率', value: cost.ecom },
-    { label: 'IT 服务费', basis: '售价 × IT 服务费率', value: cost.it },
-    { label: '实缴增值税', basis: '售价 × 销项税率 − 入库成本 × 进项税率', value: cost.vat },
-    { label: '城建税及附加', basis: '实缴增值税 × 附加率', value: cost.surtax },
-    { label: '消费税', basis: '售价 × 消费税率', value: cost.consumption },
-    { label: '印花税', basis: '售价 × 印花税率', value: cost.stamp },
+    { label: '电商服务费', basis: '按单固定', value: cost.ecom },
+    { label: 'IT 服务费', basis: '按单固定', value: cost.it },
+    { label: '税费', basis: '售价（税前合计）× 税费比例', value: cost.taxes },
     { label: '第三方支付费', basis: '售价 × 支付费率', value: cost.payment },
     { label: '账户结算费', basis: '售价 × 结算费率', value: cost.settlement },
   ]
@@ -329,12 +327,6 @@ export function goldPremiumUnit(baseGold, inboundUnit, priceBook = DEFAULT_PRICE
   return round2(base >= inbound ? (base - inbound) * riseRatio : (inbound - base) * fallRatio)
 }
 
-/** 客户类型：价格行按客户类型维护，新增类型只需加一行配置即可扩展 */
-export const CUSTOMER_TYPES = [
-  { value: 'individual', label: '个人' },
-  { value: 'enterprise', label: '企业' },
-]
-
 /** 计价方式：金价联动公式（主流）或固定价（特殊款） */
 export const PRICING_METHODS = [
   { value: 'formula', label: '金价联动公式' },
@@ -342,22 +334,17 @@ export const PRICING_METHODS = [
 ]
 
 /**
- * 售价/克 =（基础金价 ×（1 + 加价率）+ 金价溢价 + 工费）÷（1 − 电商服务费率）。
- * 电商服务费按销售成本科目的平台服务费率计提，因此反解进售价。
+ * 售价/件 =（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费 + 税费。
+ * 电商服务费、IT 服务费按元/件计取，税费 =（税前合计）× 税费比例。
  */
-export function saleUnitOf({ baseGold, inboundUnit, craftFee = 0, ecomRate = 0, markRate = 0, premiumUnit, priceBook }) {
+export function saleUnitOf({ baseGold, inboundUnit, craftFee = 0, ecomFee = 0, itFee = 0, taxRate = 0, grams = 1, premiumUnit, priceBook }) {
   const base = Number(baseGold || 0)
-  const rate = Math.min(Math.max(Number(ecomRate || 0), 0), 0.5)
   const premium = premiumUnit === undefined
     ? goldPremiumUnit(base, inboundUnit, priceBook)
     : Number(premiumUnit || 0)
-  const marked = base * (1 + Number(markRate || 0))
-  return round2((marked + premium + Number(craftFee || 0)) / (1 - rate))
-}
-
-/** 展示价的基础金价：优先最近一次金价快照，没有快照时回退实时金价 */
-export function baseGoldOf(context, fallbackPrice = 0) {
-  return Number(context?.snapshotPrice || 0) || Number(fallbackPrice || 0)
+  const goldUnit = base + premium + Number(craftFee || 0)
+  const preTax = goldUnit * Number(grams || 0) + Number(ecomFee || 0) + Number(itFee || 0)
+  return round2(preTax * (1 + Number(taxRate || 0)))
 }
 
 /** 取某分类的入库成本：优先该分类在库批次加权，其次全仓加权 */
@@ -369,15 +356,14 @@ export function inboundCostOf(context, category) {
   return null
 }
 
-/** 取某分类 + 克重 + 客户类型的价格行 */
-export function priceRowOf(context, category, grams, customerType = 'individual') {
+/** 取某分类 + 克重的价格行，定价参数直接维护在规则顶层 */
+export function priceRowOf(context, category, grams) {
   return (context?.rules || []).find((row) => row.category === category
-    && Number(row.grams) === Number(grams)
-    && row.customerType === customerType) || null
+    && Number(row.grams) === Number(grams)) || null
 }
 
 /** 单个价格行的售价与成本口径：金价联动公式或固定价 */
-function sideQuote(context, category, grams, baseGold, row) {
+function saleQuote(context, category, grams, baseGold, row) {
   const params = resolveCostParams(context.base, context.overrides, category)
   const inbound = inboundCostOf(context, category)
   const base = Number(baseGold || 0)
@@ -385,40 +371,54 @@ function sideQuote(context, category, grams, baseGold, row) {
   const priceBook = context.priceBook || DEFAULT_PRICE_BOOK
   const premiumUnit = goldPremiumUnit(base, inboundUnit, priceBook)
   const isFixed = row?.pricingMethod === 'fixed'
-  const saleUnit = isFixed
-    ? round2(Number(row?.fixedPriceUnit || 0))
-    : saleUnitOf({
-      baseGold: base,
-      inboundUnit,
-      craftFee: row?.craftFee,
-      ecomRate: params.ecomRate,
-      markRate: row?.markRate,
-      premiumUnit,
-    })
-  const items = costItemsAt({ grams, inboundUnit, saleUnit, params, customFields: context.customFields })
-  const profit = round2(items.sale - items.totalCost)
+  // 电商服务费 / IT 服务费 / 税费：默认取销售成本科目，取消勾选后按该 SKU 单独维护
+  const useCostEcom = row?.useCostEcom !== false
+  const useCostIt = row?.useCostIt !== false
+  const useCostTax = row?.useCostTax !== false
+  const ecomFee = useCostEcom ? Number(params.ecomFee || 0) : Number(row?.ecomFee || 0)
+  const itFee = useCostIt ? Number(params.itFee || 0) : Number(row?.itFee || 0)
+  const taxRate = useCostTax ? Number(params.vatRate || 0) : Number(row?.taxRate || 0)
+  const craftFee = Number(row?.craftFee || 0)
+  const total = Number(grams || 0)
+  const goldUnit = round2(base + premiumUnit + craftFee)
+  const goldTotal = round2(goldUnit * total)
+  const preTaxTotal = isFixed ? 0 : round2(goldTotal + ecomFee + itFee)
+  const taxTotal = isFixed ? 0 : round2(preTaxTotal * taxRate)
+  const saleTotal = isFixed ? round2(Number(row?.fixedPriceUnit || 0) * total) : round2(preTaxTotal + taxTotal)
+  const saleUnit = isFixed ? round2(Number(row?.fixedPriceUnit || 0)) : round2(total ? saleTotal / total : 0)
+  const items = costItemsAt({ grams, inboundUnit, saleUnit, params: { ...params, taxRate }, customFields: context.customFields })
+  const profit = round2(saleTotal - items.totalCost)
   const minPriceUnit = Number(row?.minPriceUnit || 0)
   return {
     row,
     pricingMethod: isFixed ? 'fixed' : 'formula',
-    craftFee: Number(row?.craftFee || 0),
-    markRate: Number(row?.markRate || 0),
+    craftFee,
+    ecomFee: round2(ecomFee),
+    itFee: round2(itFee),
+    taxRate,
+    goldUnit,
+    goldTotal,
+    preTaxTotal,
+    taxTotal,
+    useCostEcom,
+    useCostIt,
+    useCostTax,
     fixedPriceUnit: isFixed ? Number(row?.fixedPriceUnit || 0) : null,
     minPriceUnit: minPriceUnit || null,
     belowMin: minPriceUnit > 0 && saleUnit < minPriceUnit,
-    saleUnit,
-    saleTotal: items.sale,
     ...items,
+    saleUnit,
+    saleTotal,
     costUnit: items.unitCost,
     costTotal: items.totalCost,
     profit,
-    profitUnit: round2(grams ? profit / grams : 0),
-    margin: items.sale > 0 ? round4(profit / items.sale) : null,
+    profitUnit: round2(total ? profit / total : 0),
+    margin: saleTotal > 0 ? round4(profit / saleTotal) : null,
   }
 }
 
 /**
- * 分类 + 克重规格的实时测算：按客户类型的价格行分别算出售价、成本与毛利。
+ * 分类 + 克重规格的实时测算：统一算出销售价、成本与毛利。
  * 成本按实际售价展开（服务费与税随售价计提），不是保本价口径。
  */
 export function quotePrice(context, target, grams, baseGold) {
@@ -432,8 +432,7 @@ export function quotePrice(context, target, grams, baseGold) {
   const priceBook = context.priceBook || DEFAULT_PRICE_BOOK
   const premiumUnit = goldPremiumUnit(base, inboundUnit, priceBook)
   const breakevenUnit = breakevenUnitOf({ grams: list, inboundUnit, params, customFields: context.customFields })
-  const individualRow = priceRowOf(context, category, list, 'individual')
-  const enterpriseRow = priceRowOf(context, category, list, 'enterprise')
+  const row = priceRowOf(context, category, list)
 
   return {
     grams: list,
@@ -449,12 +448,11 @@ export function quotePrice(context, target, grams, baseGold) {
     breakevenTotal: round2(breakevenUnit * list),
     priceBook,
     params,
-    individual: sideQuote(context, category, list, base, individualRow),
-    enterprise: sideQuote(context, category, list, base, enterpriseRow || individualRow),
+    sale: saleQuote(context, category, list, base, row),
   }
 }
 
-/** 按分类汇总在库批次的加权成本（元/克），入库成本 = 购金成本 + 工费 + 其他费用 */
+/** 按分类汇总在库批次的加权成本（元/克），入库成本 = 采购金价 × 克重 */
 export async function loadInboundCostByCategory() {
   const result = await mock.query('inventoryBatches', { page: 1, pageSize: 10000 })
   const map = {}
@@ -533,7 +531,11 @@ export async function loadCostContext() {
       const snapshot = [...snapshotResult.list]
         .sort((a, b) => new Date(b.capturedAt || b.date) - new Date(a.capturedAt || a.date))[0] || null
       cache = {
-        base: { ...DEFAULT_COST_PARAMS, ...pickParams(paramResult.list[0]) },
+        base: {
+          ...DEFAULT_COST_PARAMS,
+          ...pickParams(paramResult.list[0]),
+          disabledFields: paramResult.list[0]?.disabledFields || [],
+        },
         baseRow: paramResult.list[0] || {},
         overrides,
         groups,

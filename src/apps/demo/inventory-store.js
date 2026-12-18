@@ -3,10 +3,21 @@ import { useAuth } from '../../framework/permission/auth.js'
 
 /**
  * 商品进销存数据层：批次库存 / 出入库单 / 盘点单 / 库存流水。
- * 第一版单仓库：安盛华深圳仓；计价默认 FIFO 先进先出，支持指定批次出库（个别计价）。
+ * 仓库按仓库档案归属，未指定仓库的批次与期初入库归入默认仓；
+ * 计价默认 FIFO 先进先出，支持指定批次出库（个别计价）。
  */
 
+/** 默认仓：未指定仓库时的落库仓 */
 export const WAREHOUSE_NAME = '安盛华深圳仓'
+
+/** 入库可选仓库：仅启用状态仓库，默认仓置顶 */
+export async function loadWarehouseOptions() {
+  const result = await mock.query('warehouses', { page: 1, pageSize: 1000 })
+  return result.list
+    .filter((item) => item.status === '启用')
+    .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || String(a.code).localeCompare(String(b.code)))
+    .map((item) => ({ label: item.name, value: item.name }))
+}
 
 export const DOC_TYPE_META = {
   inbound: { label: '入库单', typeName: '入库单审批', prefix: 'RK' },
@@ -14,8 +25,15 @@ export const DOC_TYPE_META = {
   stocktake: { label: '盘点单', typeName: '盘点单审批', prefix: 'PD' },
 }
 
-/** 入库类型全集：黄金业务不允许退货，无退货入库；期初入库为历史库存建账 */
-export const INBOUND_TYPES = ['采购入库', '期初入库']
+/** 入库类型全集：黄金业务不允许退货，无退货入库；成品入库 / 金料入库按采购对象区分，期初入库为历史库存建账 */
+export const INBOUND_TYPES = ['成品入库', '金料入库', '期初入库']
+
+/** 采购类入库：需要供应商与采购日期 / 采购单号；期初入库为历史建账，不填这些字段 */
+export const PURCHASE_INBOUND_TYPES = ['成品入库', '金料入库']
+
+export function isPurchaseInbound(subType) {
+  return PURCHASE_INBOUND_TYPES.includes(subType)
+}
 
 /** 出库类型全集：销售出库由订单自动触发，人工出库 / 损耗出库由仓库手动发起 */
 export const OUTBOUND_TYPES = ['销售出库', '人工出库', '损耗出库']
@@ -201,7 +219,7 @@ async function createMovement(data) {
 export async function createInventoryDoc({
   docType, subType, supplier = '', relatedOrderNo = '', remark = '', reason = '',
   items = [], attachments = [], purchaseDate = '', purchaseOrderNo = '', stocktakeType = '',
-  allowSystem = false,
+  warehouse = WAREHOUSE_NAME, allowSystem = false,
 }) {
   if (docType === 'outbound') {
     if (SYSTEM_OUTBOUND_TYPES.includes(subType) && !allowSystem) {
@@ -239,7 +257,7 @@ export async function createInventoryDoc({
     purchaseDate,
     purchaseOrderNo,
     stocktakeType,
-    warehouse: WAREHOUSE_NAME,
+    warehouse,
     items: normalizedItems,
     status: '待财务审核',
     createdByRole: authState.role,

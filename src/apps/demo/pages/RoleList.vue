@@ -120,6 +120,7 @@
             <thead>
               <tr>
                 <th class="col-check"><input type="checkbox" :checked="allSelected" :indeterminate.prop="someSelected" @change="toggleAllEmployees($event.target.checked)" /></th>
+                <th>序号</th>
                 <th>员工姓名</th>
                 <th>登录帐号</th>
                 <th>绑定微信号</th>
@@ -129,8 +130,9 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in employeeRows" :key="row.id">
+              <tr v-for="(row, index) in employeeRows" :key="row.id">
                 <td class="col-check"><input type="checkbox" :checked="selectedEmployees.includes(row.id)" @change="toggleEmployee(row.id, $event.target.checked)" /></td>
+                <td class="col-index">{{ index + 1 }}</td>
                 <td>
                   <span class="employee-name">{{ row.name }}</span>
                   <button class="eye-btn" type="button" title="查看员工信息" @click="viewEmployee(row)"><Eye :size="14" /></button>
@@ -159,7 +161,7 @@
                 </td>
               </tr>
               <tr v-if="!employeeRows.length">
-                <td colspan="7" class="employee-empty">暂无员工账号</td>
+                <td colspan="8" class="employee-empty">暂无员工账号</td>
               </tr>
             </tbody>
           </table>
@@ -641,6 +643,7 @@ onActivated(() => {
 .employee-table th { padding: 10px 12px; background: var(--bg-muted); color: var(--text-secondary); font-weight: 500; text-align: left; white-space: nowrap; }
 .employee-table td { padding: 12px; border-top: 1px solid var(--border-light); color: var(--text-secondary); vertical-align: top; }
 .employee-table .col-check { width: 44px; }
+.employee-table .col-index { width: 56px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .employee-name { color: var(--text-main); }
 .eye-btn { margin-left: 4px; padding: 0; border: 0; background: transparent; color: var(--text-muted); vertical-align: middle; cursor: pointer; }
 .employee-actions { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 10px; }

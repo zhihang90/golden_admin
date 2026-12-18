@@ -14,7 +14,6 @@
       <button class="btn btn-primary" type="button" @click="openCreate">新增台账</button>
       <button class="btn" type="button" @click="exportReport">导出 Excel</button>
     </template>
-    <template #cell-index="{ index }">{{ index + 1 }}</template>
     <template #cell-purchaseTime="{ value }">{{ fmtTime(value) }}</template>
     <template #cell-withdrawTime="{ value }">{{ fmtTime(value) }}</template>
     <template #cell-amount="{ value }">¥{{ money(value) }}</template>
@@ -36,6 +35,7 @@
           <table class="data-table detail-table">
             <thead>
               <tr>
+                <th>序号</th>
                 <th>产成品名称</th>
                 <th class="num-cell">实际耗用黄金数量（公斤）</th>
                 <th class="num-cell">剩余黄金数量（公斤）</th>
@@ -48,6 +48,7 @@
             </thead>
             <tbody>
               <tr v-for="(item, index) in row.details || []" :key="index">
+                <td class="text-muted">{{ index + 1 }}</td>
                 <td>{{ item.productName || '-' }}</td>
                 <td class="num-cell">{{ fmtKg(item.goldUsedKg) }}</td>
                 <td class="num-cell">{{ fmtKg(item.remainingGoldKg) }}</td>
@@ -58,7 +59,7 @@
                 <td>{{ item.remark || '-' }}</td>
               </tr>
               <tr v-if="!(row.details || []).length">
-                <td colspan="8" class="detail-empty">暂无产成品明细</td>
+                <td colspan="9" class="detail-empty">暂无产成品明细</td>
               </tr>
             </tbody>
           </table>
@@ -236,7 +237,6 @@ const fields = [
 ]
 
 const columns = [
-  { key: 'index', label: '序号', width: 64, align: 'center' },
   { key: 'purchaseTime', label: '购金时间', width: 150 },
   { key: 'withdrawTime', label: '提金出库时间', width: 150, tip: '提金人实际办理黄金出库的时间。' },
   { key: 'standardGoldNo', label: '标准黄金编号', width: 160, tip: '本次购金对应的标准黄金唯一编号，例如上金所仓单编号或出库单编号。' },

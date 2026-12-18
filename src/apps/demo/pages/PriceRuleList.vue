@@ -1,13 +1,22 @@
 <template>
-  <ListPage ref="listRef" title="价格本" description="按分类 × 克重 × 客户类型维护售价口径，定价只存公式参数，展示价按最近金价快照实时算出" :fields="fields" :columns="columns" :request="request" :row-selectable="(row) => !row.group" :show-pager="false" selectable>
+  <ListPage
+    ref="listRef"
+    title="价格管理"
+    description="按款式（SPU）+ 规格（SKU）维护所有客户统一销售价，定价只存公式参数，展示价按上金所实时金价实时算出"
+    :fields="fields"
+    :columns="columns"
+    :request="request"
+    :row-selectable="(row) => !row.group && row.hasRule"
+    :show-pager="false"
+    selectable
+  >
     <template #actions>
       <button class="btn btn-secondary" type="button" @click="trialVisible = true">售价试算</button>
-      <button class="btn btn-secondary" type="button" @click="openBook">价格本参数</button>
-      <button class="btn btn-primary" type="button" @click="openCreate">新增价格行</button>
+      <button class="btn btn-secondary" type="button" @click="openBook">溢价规则设置</button>
     </template>
     <template #toolbar>
       <span class="toolbar-tip">
-        展示价按最近一次金价快照 ¥{{ money(snapshotPrice) }}/克（{{ snapshotTime }}）实时算出 ｜ 实时金价 ¥{{ money(liveGold.price) }}/克 ｜ 金价溢价：高于入库成本 {{ percentText(book.riseRatio) }}、低于 {{ percentText(book.fallRatio) }}
+        展示价按上金所实时金价 ¥{{ money(liveGold.price) }}/克 实时算出 ｜ 金价溢价：高于入库成本 {{ percentText(book.riseRatio) }}、低于 {{ percentText(book.fallRatio) }}
       </span>
     </template>
     <template #batch="{ rows, clear }">
@@ -15,228 +24,216 @@
       <button class="btn btn-secondary" type="button" @click="batchEnable(rows, clear)">批量启用</button>
       <button class="btn btn-secondary" type="button" @click="requestBatchStatus(rows, '停用', clear)">批量停用</button>
     </template>
+
+    <!-- 款式规格：SPU 父行 + SKU 子行 -->
     <template #cell-info="{ row }">
       <div v-if="row.group" class="rule-group" :style="{ paddingLeft: (row.level - 1) * 18 + 'px' }">
         <span v-if="row.level > 1" class="tree-branch"></span>
-        <strong>{{ row.name }}</strong>
-        <span class="tag tag-gray">{{ row.ruleCount }} 条价格行</span>
+        <img v-if="row.image" class="product-thumb product-thumb-sm" :src="row.image" :alt="row.name" />
+        <div class="rule-text">
+          <div class="rule-title-line">
+            <strong :title="row.name">{{ row.name }}</strong>
+            <span class="tag tag-gray">{{ row.skuCount }} 个规格</span>
+          </div>
+          <span class="code-text">{{ row.spuId }}</span>
+        </div>
       </div>
       <div v-else class="rule-info" :style="{ paddingLeft: (row.level - 1) * 18 + 'px' }">
         <span class="tree-branch"></span>
         <div class="rule-text">
-          <strong>{{ row.grams }} 克 · {{ row.name }}</strong>
-          <span class="rule-code">{{ row.code }} · {{ row.version }}</span>
+          <div class="rule-title-line">
+            <strong>{{ row.grams }} 克</strong>
+            <span v-if="!row.hasRule" class="tag tag-warning">待配置价格</span>
+          </div>
+          <span class="code-text">{{ row.skuCode }}</span>
         </div>
       </div>
     </template>
-    <template #cell-customer="{ row }">
-      <span v-if="!row.group" class="tag" :class="row.customerType === 'enterprise' ? 'tag-warning' : 'tag-info'">{{ customerLabel(row.customerType) }}</span>
-    </template>
-    <template #cell-method="{ row }">
-      <span v-if="!row.group" class="tag" :class="row.pricingMethod === 'fixed' ? 'tag-gray' : 'tag-success'">{{ methodLabel(row.pricingMethod) }}</span>
-    </template>
-    <template #cell-markRate="{ row }">
-      <span v-if="!row.group" class="num">{{ row.pricingMethod === 'fixed' ? '—' : percentText(row.markRate) }}</span>
-    </template>
+
+    <!-- 工费 / 固定价，行内可编辑 -->
     <template #cell-craft="{ row }">
-      <div v-if="!row.group" class="price-lines">
-        <template v-if="row.pricingMethod === 'fixed'">
-          <strong class="num">¥{{ money(row.fixedPriceUnit) }}<small>/克</small></strong>
-          <span>固定价</span>
+      <div v-if="!row.group && row.hasRule">
+        <template v-if="row.rule?.pricingMethod === 'fixed'">
+          <strong class="num">¥{{ money(row.rule?.fixedPriceUnit) }}<small>/克</small></strong><span>固定价</span>
         </template>
-        <template v-else>
-          <InlineNumber :value="row.craftFee" :text="`¥${money(row.craftFee)}`" suffix="/克" @save="(value) => saveCraft(row, value)" />
-          <span>工费/克</span>
-        </template>
+        <InlineNumber v-else :value="row.rule?.craftFee" :text="`¥${money(row.rule?.craftFee)}`" suffix="/克" @save="(value) => saveCraft(row, value)" />
       </div>
+      <span v-else-if="!row.group" class="text-muted">—</span>
     </template>
-    <template #cell-minPrice="{ row }">
-      <span v-if="!row.group" class="num">{{ row.minPriceUnit ? `¥${money(row.minPriceUnit)}/克` : '不设限' }}</span>
-    </template>
+
+    <!-- 销售价 -->
     <template #cell-current="{ row }">
-      <div v-if="!row.group" class="price-lines">
-        <strong class="num">¥{{ money(row.quote.side.saleUnit, { maxDigits: 0 }) }}<small>/克</small></strong>
-        <span>合计 ¥{{ money(row.quote.side.saleTotal) }}</span>
+      <div v-if="!row.group && row.hasQuote" class="price-lines">
+        <strong class="num">¥{{ money(row.quote?.sale?.saleUnit, { maxDigits: 0 }) }}<small>/克</small></strong>
+        <small>合计 ¥{{ money(row.quote?.sale?.saleTotal) }}</small>
       </div>
+      <span v-else-if="!row.group" class="text-muted">—</span>
     </template>
+
+    <!-- 成本 / 保本价 -->
     <template #cell-cost="{ row }">
-      <div v-if="!row.group" class="price-lines">
-        <strong class="num">¥{{ money(row.quote.side.costUnit) }}<small>/克</small></strong>
-        <span>保本 ¥{{ money(row.quote.breakevenUnit) }}/克</span>
+      <div v-if="!row.group && row.hasQuote" class="price-lines">
+        <strong class="num">¥{{ money(row.quote?.sale?.costUnit) }}<small>/克</small></strong>
+        <small>保本 ¥{{ money(row.quote?.breakevenUnit) }}/克</small>
       </div>
+      <span v-else-if="!row.group" class="text-muted">—</span>
     </template>
+
+    <!-- 毛利率 -->
     <template #cell-margin="{ row }">
-      <span v-if="!row.group" class="num" :class="marginClass(row.quote.side.margin)">{{ marginText(row.quote.side.margin) }}</span>
+      <span v-if="!row.group && row.hasQuote" class="num" :class="marginClass(row.quote?.sale?.margin)">{{ marginText(row.quote?.sale?.margin) }}</span>
+      <span v-else-if="!row.group" class="text-muted">—</span>
     </template>
-    <template #cell-check="{ row }">
-      <span v-if="!row.group" class="tag" :class="priceCheck(row).tone">{{ priceCheck(row).text }}</span>
-    </template>
+
+    <!-- 价格状态 -->
     <template #cell-status="{ row }">
-      <button v-if="!row.group" class="status-switch" :class="{ 'is-on': row.status === '启用' }" type="button" @click="requestStatus(row)">
-        <span class="status-knob"></span>
-        <span class="status-text">{{ row.status }}</span>
+      <button v-if="!row.group && row.hasRule" class="status-switch" :class="{ 'is-on': row.rule?.status === '启用' }" type="button" @click="requestStatus(row)">
+        <span class="status-knob"></span><span class="status-text">{{ row.rule?.status }}</span>
       </button>
+      <span v-else-if="!row.group" class="text-muted">—</span>
     </template>
-    <template #cell-time="{ row }">
-      <div v-if="!row.group" class="time-stack">
-        <span>{{ formatDateTime(row.updatedAt) }}</span>
-        <span>生效 {{ formatDateTime(row.effectiveAt) }}</span>
-      </div>
-    </template>
+
+    <!-- 操作：SKU 子行 -->
     <template #cell-actions="{ row }">
-      <div v-if="!row.group" class="cell-actions">
-        <button class="btn btn-text" type="button" @click="openEdit(row)">编辑</button>
+      <div v-if="row.group" class="cell-actions">
+        <span class="text-muted">—</span>
+      </div>
+      <div v-else-if="row.hasRule" class="cell-actions">
+        <button class="btn btn-text" type="button" @click="openEdit(row)">编辑价格</button>
         <button class="btn btn-text" type="button" @click="openHistory(row)">版本</button>
-        <button class="btn btn-text" type="button" @click="requestStatus(row)">{{ row.status === '启用' ? '停用' : '启用' }}</button>
+      </div>
+      <div v-else class="cell-actions">
+        <span class="text-muted">待配置</span>
       </div>
     </template>
   </ListPage>
 
-  <ProModal v-model:visible="formVisible" :title="formMode === 'create' ? '新增价格行' : '编辑价格行'" width="900px" :confirm-loading="saving" height="min(calc(100vh - 48px), 780px)" @confirm="save">
-    <div class="form-stack">
-      <div class="form-section-title">基本信息</div>
-      <div class="form-grid">
-        <div class="form-item">
-          <label class="form-label"><span class="required">*</span>商品分类</label>
-          <ProSelect v-model="form.category" class="form-control" :disabled="formMode === 'edit'" @update:modelValue="onCategoryChange">
-            <option v-for="item in categories" :key="item.code" :value="item.code" :data-depth="item.depth">{{ item.name }}</option>
-          </ProSelect>
-        </div>
-        <div class="form-item">
-          <label class="form-label"><span class="required">*</span>克重规格</label>
-          <div class="field-row">
-            <ProSelect v-model="form.grams" class="form-control" :disabled="formMode === 'edit'">
-              <option v-for="grams in gramsOptions" :key="grams" :value="grams">{{ grams }} 克</option>
-            </ProSelect>
-            <InfoTip text="同一分类 + 克重 + 客户类型只允许一条价格行" />
-          </div>
-        </div>
-        <div class="form-item">
-          <label class="form-label"><span class="required">*</span>客户类型</label>
-          <ProSelect v-model="form.customerType" class="form-control" :disabled="formMode === 'edit'">
-            <option v-for="item in CUSTOMER_TYPES" :key="item.value" :value="item.value">{{ item.label }}</option>
-          </ProSelect>
-        </div>
-        <div class="form-item">
-          <label class="form-label">价格行名称</label>
-          <input v-model="form.name" class="form-control" placeholder="例如：投资金条 10克 · 个人" />
-        </div>
+  <!-- 编辑统一销售价格 -->
+  <ProModal v-model:visible="formVisible" title="编辑 SKU 价格" width="1180px" :confirm-loading="saving" height="min(calc(100vh - 48px), 780px)" @confirm="save">
+    <div class="form-stack" v-if="form">
+      <div class="sku-brief">
+        <span class="text-muted">款式：</span><strong>{{ form.spuName }}</strong>
+        <span class="text-muted">规格：</span><strong>{{ form.skuCode }} / {{ form.grams }} 克</strong>
+        <span class="text-muted">分类：</span><strong>{{ form.categoryName }}</strong>
+        <span class="text-muted">价格编号：</span><code>{{ form.ruleId }}</code>
       </div>
 
-      <div class="form-section-title">计价方式</div>
-      <div class="basis-grid">
-        <label v-for="item in PRICING_METHODS" :key="item.value" class="basis-chip" :class="{ active: form.pricingMethod === item.value }">
-          <input v-model="form.pricingMethod" type="radio" :value="item.value" />
-          <div>
-            <strong>{{ item.label }}</strong>
-            <small>{{ item.value === 'formula' ? '当前价 =（基础金价 ×（1 + 加价率）+ 金价溢价 + 工费）÷（1 − 电商服务费率）' : '当前价 = 固定单价，不随金价波动，适用于特殊款、定制款' }}</small>
-          </div>
-        </label>
-      </div>
-      <div v-if="form.pricingMethod === 'formula'" class="form-grid">
-        <div class="form-item">
-          <label class="form-label">加价率</label>
-          <div class="field-row">
-            <UnitInput v-model="form.markRate" unit="%" :min="0" :step="0.1" />
-            <InfoTip text="在基础金价上额外加价的比例，0 表示只按工费与服务费定价；金价溢价由价格本涨跌比例自动算出" />
-          </div>
+      <div class="sale-form-block">
+        <div class="form-section-title">
+          销售价格
+          <span class="section-hint">版本 {{ form.version }}</span>
         </div>
-        <div class="form-item">
-          <label class="form-label">工费</label>
-          <UnitInput v-model="form.craftFee" unit="元/克" :min="0" :step="0.1" />
-        </div>
-      </div>
-      <div v-else class="form-grid">
-        <div class="form-item">
-          <label class="form-label">固定单价</label>
-          <UnitInput v-model="form.fixedPriceUnit" unit="元/克" :min="0" :step="1" />
-          <p class="form-tip">固定价不参与金价联动，金价波动风险由定价方承担</p>
-        </div>
-      </div>
-      <div class="form-grid">
-        <div class="form-item">
-          <label class="form-label">最低限价</label>
-          <div class="field-row">
-            <UnitInput v-model="form.minPriceUnit" unit="元/克" :min="0" :step="1" />
-            <InfoTip text="售价低于该值时在列表提示「低于最低限价」，用于审批拦截；留空表示不设限" />
-          </div>
-        </div>
-        <div class="form-item">
-          <label class="form-label">状态</label>
-          <RadioGroup v-model="form.status" :options="['启用', '停用']" />
-        </div>
-      </div>
+        <template v-if="form.pricingMethod === 'formula'">
+          <div class="formula-table">
+            <span class="ft-label">实时金价<InfoTip text="上金所最新行情价，售价随行情实时波动" /></span>
+            <span class="ft-label">金价溢价<InfoTip text="按实时金价与入库成本的差额 × 溢价比例自动算出，涨跌两档比例在「溢价规则设置」里配置" /></span>
+            <span class="ft-label">工费<InfoTip text="该规格的加工费，按克计取，可在此直接修改" /></span>
+            <span class="ft-label">克重<InfoTip text="该规格的单件克重，来自商品档案，此处不可修改" /></span>
+            <span class="ft-label">电商服务费<InfoTip text="每卖出一件收取的平台服务费；勾选「按科目」取销售成本科目的配置值，取消勾选可按本规格单独填写" /></span>
+            <span class="ft-label">IT 服务费<InfoTip text="每卖出一件收取的系统服务费；勾选「按科目」取销售成本科目的配置值，取消勾选可按本规格单独填写" /></span>
+            <span class="ft-label">税费<InfoTip text="按税前合计 × 税率计提；勾选「按科目」取销售成本科目的税率，取消勾选可按本规格单独填写" /></span>
+            <span class="ft-label ft-label-result">售价<InfoTip text="按公式实时算出的单件售价，保存后立即生效并同步商品售价" /></span>
 
-      <div class="form-section-title">实时测算 <span class="section-hint">基础金价取最近快照 ¥{{ money(snapshotPrice) }}/克；成本按入库成本与销售成本科目测算</span></div>
-      <div class="preview-strip">
-        <div><span>金价溢价</span><strong>+¥{{ money(previewQuote ? previewQuote.premiumUnit : 0) }}</strong><small>元/克</small></div>
-        <div><span>当前价</span><strong>{{ previewSide ? `¥${money(previewSide.saleUnit, { maxDigits: 0 })}` : '—' }}</strong><small>{{ previewSide ? `合计 ¥${money(previewSide.saleTotal)}` : '需选择克重规格' }}</small></div>
-        <div><span>成本 / 克</span><strong>{{ previewSide ? `¥${money(previewSide.costUnit)}` : '—' }}</strong><small>入库 ¥{{ money(previewQuote ? previewQuote.inboundUnit : 0) }}/克</small></div>
-        <div><span>毛利率</span><strong :class="marginClass(previewSide ? previewSide.margin : null)">{{ marginText(previewSide ? previewSide.margin : null) }}</strong><small>保本 ¥{{ money(previewQuote ? previewQuote.breakevenUnit : 0) }}/克</small></div>
+            <div class="ft-cell"><span class="ft-value">¥{{ money(previewQuote?.baseGold || 0) }}<small>/克</small></span></div>
+            <div class="ft-cell"><span class="ft-value">¥{{ money(previewQuote?.premiumUnit || 0) }}<small>/克</small></span></div>
+            <div class="ft-cell"><UnitInput v-model="form.craftFee" unit="元/克" :min="0" :step="0.1" /></div>
+            <div class="ft-cell"><span class="ft-value">{{ form.grams }}<small>克</small></span></div>
+            <div class="ft-cell"><UnitInput v-model="form.ecomFee" unit="元/件" :min="0" :step="0.5" :disabled="form.useCostEcom" /></div>
+            <div class="ft-cell"><UnitInput v-model="form.itFee" unit="元/件" :min="0" :step="0.5" :disabled="form.useCostIt" /></div>
+            <div class="ft-cell"><UnitInput v-model="form.taxRate" unit="%" :min="0" :step="0.1" :disabled="form.useCostTax" /></div>
+            <div class="ft-cell ft-cell-result"><span class="ft-value">¥{{ money(previewQuote?.sale?.saleTotal || 0) }}<small>合计</small></span></div>
+
+            <span class="ft-blank"></span>
+            <span class="ft-blank"></span>
+            <span class="ft-blank"></span>
+            <span class="ft-blank"></span>
+            <label class="ft-toggle"><input v-model="form.useCostEcom" type="checkbox" @change="applyCostSource('ecomFee')" />按科目</label>
+            <label class="ft-toggle"><input v-model="form.useCostIt" type="checkbox" @change="applyCostSource('itFee')" />按科目</label>
+            <label class="ft-toggle"><input v-model="form.useCostTax" type="checkbox" @change="applyCostSource('taxRate')" />按科目</label>
+            <span class="ft-blank"></span>
+          </div>
+          <div class="formula-note">
+            <p><strong>公式说明</strong>售价 =（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费 + 税费</p>
+            <p>税费 =（（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费）× 税率</p>
+            <p>电商服务费、IT 服务费按元/件计取；勾选「按科目」时取销售成本科目的配置值，取消勾选可按本规格单独填写。</p>
+          </div>
+        </template>
+        <div v-else class="form-grid">
+          <div class="form-item">
+            <label class="form-label">固定单价</label>
+            <UnitInput v-model="form.fixedPriceUnit" unit="元/克" :min="0" :step="1" />
+          </div>
+        </div>
+        <div class="preview-strip">
+          <div><span>销售价<InfoTip text="当前参数下的单件售价，随上方输入实时重算" /></span><strong>{{ previewQuote?.sale?.saleUnit ? `¥${money(previewQuote.sale.saleUnit, { maxDigits: 0 })}` : '—' }}</strong><small>{{ previewQuote?.sale ? `合计 ¥${money(previewQuote.sale.saleTotal)}` : '未配置' }}</small></div>
+          <div><span>成本 / 克<InfoTip text="入库成本 + 销售成本科目的单克全成本；保本价 = 刚好覆盖全部成本的售价" /></span><strong>{{ previewQuote?.sale ? `¥${money(previewQuote.sale.costUnit)}` : '—' }}</strong><small>保本 ¥{{ money(previewQuote?.breakevenUnit || 0) }}/克</small></div>
+          <div><span>毛利率<InfoTip text="（售价 − 全成本）÷ 售价；低于 8% 黄色预警，亏损显示红色" /></span><strong :class="marginClass(previewQuote?.sale?.margin)">{{ marginText(previewQuote?.sale?.margin) }}</strong><small>{{ previewQuote?.sale?.belowMin ? '低于最低限价' : '' }}</small></div>
+          <div><span>税费<InfoTip text="本单预计税费金额 = 税前合计 × 税率" /></span><strong>{{ previewQuote?.sale ? `¥${money(previewQuote.sale.taxTotal)}` : '—' }}</strong><small>{{ previewQuote?.sale ? `${percentText(previewQuote.sale.taxRate)} · 按税前合计计提` : '' }}</small></div>
+        </div>
       </div>
 
       <div class="form-item">
         <label class="form-label">备注</label>
         <input v-model="form.remark" class="form-control" placeholder="说明工费与加价依据，例如：工费按 8 月工厂报价调整" />
       </div>
-      <div v-if="formMode === 'edit'" class="callout">保存后生成新版本，并立即按最近金价快照重算关联该分类与克重的商品售价。</div>
     </div>
+    <template #footer>
+      <button class="btn" type="button" :disabled="saving" @click="formVisible = false">取消</button>
+      <button class="btn btn-primary" type="button" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存修改' }}</button>
+    </template>
   </ProModal>
 
   <ProModal v-model:visible="trialVisible" title="售价试算" width="1080px" :show-footer="false" height="min(calc(100vh - 48px), 760px)">
     <PriceCalculator />
   </ProModal>
 
-  <ProModal v-model:visible="bookVisible" title="价格本参数" width="640px" :confirm-loading="bookSaving" @confirm="saveBook">    <div class="form-stack">
-      <div class="book-summary">
-        <div><span>价格本</span><strong>{{ book.name }}</strong></div>
-        <div><span>币种 / 区域</span><strong>{{ book.currency }} · {{ book.region }}</strong></div>
-        <div><span>最近快照</span><strong>{{ snapshotTime }}</strong></div>
-      </div>
-      <div class="form-grid">
-        <div class="form-item">
-          <label class="form-label">金价上涨溢价比例</label>
-          <div class="field-row">
-            <UnitInput v-model="bookDraft.riseRatio" unit="%" :min="0" :step="0.5" />
-            <InfoTip text="基础金价高于入库成本时，按（基础金价 − 入库成本）× 该比例计入溢价，建议 5% ~ 10%" />
-          </div>
-          <p class="form-tip">建议区间 5% ~ 10%</p>
+  <ProModal v-model:visible="bookVisible" title="溢价规则设置" width="720px" :confirm-loading="bookSaving" @confirm="saveBook">
+    <div class="form-stack book-form">
+      <p class="book-intro">商品售价中的金价溢价 =（实时金价与入库成本的差额）× 设定的溢价比例，按以下两种情况自动套用：</p>
+      <div class="book-rule">
+        <div class="book-rule-row">
+          <span class="book-rule-tag book-rule-rise">实时金价 ＞ 入库成本</span>
+          <span class="book-rule-formula">溢价 =（实时金价 − 入库成本）×</span>
+          <UnitInput v-model="bookDraft.riseRatio" unit="%" :min="0" :step="0.5" class="book-rule-input" />
+          <span class="book-rule-tip">建议区间 5% ~ 10%</span>
         </div>
-        <div class="form-item">
-          <label class="form-label">金价下跌补回比例</label>
-          <div class="field-row">
-            <UnitInput v-model="bookDraft.fallRatio" unit="%" :min="0" :step="0.5" />
-            <InfoTip text="基础金价低于入库成本时，按（入库成本 − 基础金价）× 该比例补回溢价，建议 1% ~ 3%" />
-          </div>
-          <p class="form-tip">建议区间 1% ~ 3%</p>
+        <div class="book-rule-row">
+          <span class="book-rule-tag book-rule-fall">实时金价 ≤ 入库成本</span>
+          <span class="book-rule-formula">溢价 =（入库成本 − 实时金价）×</span>
+          <UnitInput v-model="bookDraft.fallRatio" unit="%" :min="0" :step="0.5" class="book-rule-input" />
+          <span class="book-rule-tip">建议区间 1% ~ 3%</span>
         </div>
       </div>
-      <div class="open-note">调整比例后，全部价格行的当前价与毛利立即重算，无需逐行修改。</div>
+      <div class="open-note">调整比例后，全部规格的销售价与毛利立即重算，无需逐行修改。</div>
     </div>
   </ProModal>
 
-  <ProModal v-model:visible="historyVisible" title="价格行版本记录" width="820px" :show-footer="false" height="min(calc(100vh - 48px), 760px)">
+  <!-- 统一销售价格版本记录 -->
+  <ProModal v-model:visible="historyVisible" title="价格版本记录" width="960px" :show-footer="false" height="min(calc(100vh - 48px), 760px)">
     <div v-if="historyTarget" class="history-stack">
-      <div class="history-head"><strong>{{ historyTarget.name }}</strong><span>{{ historyTarget.code }} · 历史版本只读</span></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>版本</th><th>客户类型</th><th>计价方式</th><th>加价率</th><th>工费 / 固定价</th><th>版本状态</th><th>操作人</th><th>生效 / 归档时间</th></tr></thead><tbody><tr v-for="item in historyRows" :key="item.id"><td><span class="tag tag-info">{{ item.version }}</span></td><td>{{ customerLabel(item.customerType) }}</td><td>{{ methodLabel(item.pricingMethod) }}</td><td>{{ item.pricingMethod === 'fixed' ? '—' : percentText(item.markRate) }}</td><td>{{ item.pricingMethod === 'fixed' ? `¥${money(item.fixedPriceUnit)}/克` : `¥${money(item.craftFee)}/克` }}</td><td><StatusTag :status="item.version === historyTarget.version ? '当前版本' : '历史版本'" :type="item.version === historyTarget.version ? 'success' : 'gray'" /></td><td>{{ item.operator }}</td><td>{{ formatDateTime(item.createdAt || item.effectiveAt) }}</td></tr></tbody></table></div>
+      <div class="history-head">
+        <strong>{{ historyTarget.spuName }} · {{ historyTarget.grams }}克</strong>
+        <span>{{ historyTarget.skuCode }} · 历史版本只读</span>
+      </div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>序号</th><th>版本</th><th>计价方式</th><th>工费 / 固定价</th><th>电商服务费</th><th>IT 服务费</th><th>税费</th><th>版本状态</th><th>操作人</th><th>生效时间</th></tr></thead>
+      <tbody><tr v-for="(item, index) in historyRows" :key="item.id"><td class="text-muted">{{ index + 1 }}</td><td><span class="tag tag-info">{{ item.version }}</span></td><td>{{ methodLabel(item.pricingMethod) }}</td><td>{{ item.pricingMethod === 'fixed' ? `¥${money(item.fixedPriceUnit)}/克` : `¥${money(item.craftFee)}/克` }}</td><td>{{ item.pricingMethod === 'fixed' ? '—' : (item.useCostEcom === false ? `¥${money(item.ecomFee)}/件` : '按科目') }}</td><td>{{ item.pricingMethod === 'fixed' ? '—' : (item.useCostIt === false ? `¥${money(item.itFee)}/件` : '按科目') }}</td><td>{{ item.pricingMethod === 'fixed' ? '—' : (item.useCostTax === false ? percentText(item.taxRate) : '按科目') }}</td><td><StatusTag :status="item.version === historyTarget.rule?.version ? '当前版本' : '历史版本'" :type="item.version === historyTarget.rule?.version ? 'success' : 'gray'" /></td><td>{{ item.operator }}</td><td>{{ formatDateTime(item.effectiveAt) }}</td></tr></tbody></table></div>
     </div>
   </ProModal>
 
-  <ProModal v-model:visible="statusVisible" title="停用价格行" width="520px" :confirm-loading="statusSaving" confirm-text="确认停用" @confirm="confirmStatus">
-    <div v-if="statusRows.length" class="form-stack">
+  <!-- 状态确认弹层 -->
+  <ProModal v-model:visible="statusVisible" :title="statusTone === 'disable' ? '停用销售价格' : '启用销售价格'" width="520px" :confirm-loading="statusSaving" confirm-text="确认" @confirm="confirmStatus">
+    <div v-if="statusTarget" class="form-stack">
       <div class="action-brief">
-        <div><span>价格行数量</span><strong>{{ statusRows.length }} 条</strong></div>
-        <div><span>关联商品</span><strong>{{ statusSkuCount }} 个</strong></div>
-      </div>
-      <div class="rule-list">
-        <span v-for="row in statusRows" :key="row.id">{{ row.name }}</span>
+        <div><span>规格</span><strong>{{ statusTarget.spuName }} · {{ statusTarget.grams }}克（{{ statusTarget.skuCode }}）</strong></div>
       </div>
       <div class="notice-box">
-        <span>停用后不再作为商品取价口径，已关联商品保留最近有效售价；重新启用时会按最近快照重算售价。</span>
+        <span v-if="statusTone === 'disable'">停用后不再作为所有客户的售价口径，重新启用时会按实时金价重算。</span>
+        <span v-else>启用后立即按上金所实时金价重算关联该规格的统一销售价。</span>
       </div>
     </div>
   </ProModal>
 
+  <!-- 批量调价弹层 -->
   <ProModal v-model:visible="batchVisible" title="批量调价" width="860px" :confirm-loading="batchSaving" confirm-text="确认调价" @confirm="submitBatch" height="min(calc(100vh - 48px), 760px)">
     <div class="form-stack">
       <div class="form-item">
@@ -264,13 +261,14 @@
         <label class="form-label"><span class="required">*</span>变更说明</label>
         <input v-model="batchForm.remark" class="form-control" placeholder="例如：活动前统一调整工费" />
       </div>
-      <div class="batch-summary">影响 {{ batchTargets.length }} 条价格行、{{ batchPreview.length }} 项参数</div>
+      <div class="batch-summary">影响 {{ batchTargets.length }} 个规格、{{ batchPreview.length }} 项参数</div>
       <div class="table-wrap batch-table">
         <table class="data-table">
-          <thead><tr><th>价格行</th><th>调整项</th><th>原值</th><th>新值</th><th>校验</th></tr></thead>
+          <thead><tr><th>序号</th><th>规格</th><th>调整项</th><th>原值</th><th>新值</th><th>校验</th></tr></thead>
           <tbody>
-            <tr v-for="item in batchPreview" :key="item.key">
-              <td>{{ item.rule }}</td>
+            <tr v-for="(item, index) in batchPreview" :key="item.key">
+              <td class="text-muted">{{ index + 1 }}</td>
+              <td>{{ item.spec }}</td>
               <td>{{ item.label }}</td>
               <td>{{ item.oldText }}</td>
               <td>{{ item.newText }}</td>
@@ -285,74 +283,65 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import ProSelect from '../../../framework/components/ProSelect.vue'
-import RadioGroup from '../../../framework/components/RadioGroup.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import InlineNumber from '../../../framework/components/InlineNumber.vue'
-import InfoTip from '../../../framework/components/InfoTip.vue'
 import UnitInput from '../../../framework/components/UnitInput.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
+import InfoTip from '../../../framework/components/InfoTip.vue'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock } from '../mock.js'
 import { liveGold, startLiveGold } from '../liveGold.js'
 import {
-  COST_TIERS, CUSTOMER_TYPES, PRICING_METHODS,
-  baseGoldOf, invalidateCostCache, loadCostContext, quotePrice,
+  PRICING_METHODS,
+  inboundCostOf, invalidateCostCache, loadCostContext, quotePrice, resolveCostParams,
 } from '../costModel.js'
 import { categorySelectOptions, orderCategoryTree } from '../categoryTree.js'
 import PriceCalculator from './PriceCalculator.vue'
 
+/* ---------- 基础状态 ---------- */
 const trialVisible = ref(false)
+const listRef = ref(null)
+const allRules = ref([])       // salePremiumRules 全部记录
+const spus = ref([])
+const products = ref([])       // SKU 列表
+const categories = ref([])
+const costContext = ref(null)
+const book = reactive({ name: '人民币标准价格本', currency: 'CNY', region: '中国大陆', riseRatio: 0.08, fallRatio: 0.02 })
 
+/* 展示价统一按上金所实时金价计算 */
+const livePrice = computed(() => Number(liveGold.price || 0))
+
+/* ---------- 筛选项 & 列表列 ---------- */
 const MARGIN_FILTERS = [
   { label: '存在亏损', value: 'loss' },
   { label: '毛利率低于 8%', value: 'low' },
   { label: '毛利正常', value: 'ok' },
 ]
-const listRef = ref(null)
-const categories = ref([])
-const costContext = ref(null)
-const book = reactive({ name: '人民币标准价格本', currency: 'CNY', region: '中国大陆', riseRatio: 0.08, fallRatio: 0.02 })
-
-const snapshotPrice = computed(() => baseGoldOf(costContext.value, liveGold.price))
-const snapshotTime = computed(() => {
-  const snapshot = costContext.value?.snapshot
-  if (!snapshot) return '暂无快照'
-  return formatDateTime(snapshot.capturedAt || snapshot.date)
-})
-
 const fields = computed(() => [
-  { key: 'kwName', label: '价格行名称', placeholder: '请输入名称或编码' },
+  { key: 'kwName', label: '款式 / SKU 编码', placeholder: '请输入款式名或 SKU 编码' },
   { key: 'category', label: '商品分类', type: 'select', options: categories.value.map((item) => ({ label: item.name, value: item.code, depth: item.depth })) },
-  { key: 'customerType', label: '客户类型', type: 'select', options: CUSTOMER_TYPES.map((item) => ({ label: item.label, value: item.value })) },
-  { key: 'status', label: '价格行状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
+  { key: 'status', label: '配置状态', type: 'select', options: [{ label: '已配置', value: 'configured' }, { label: '未配置', value: 'missing' }] },
   { key: 'margin', label: '毛利情况', type: 'select', options: MARGIN_FILTERS },
 ])
 const columns = [
-  { key: 'info', label: '商品分类 / 克重规格', minWidth: 230 },
-  { key: 'customer', label: '客户类型', width: 92 },
-  { key: 'method', label: '计价方式', width: 112 },
-  { key: 'markRate', label: '加价率', width: 90, align: 'right' },
-  { key: 'craft', label: '工费 / 固定价', width: 120 },
-  { key: 'minPrice', label: '最低限价', width: 110, align: 'right' },
-  { key: 'current', label: '当前价', width: 140, align: 'right' },
-  { key: 'cost', label: '成本 / 保本价', width: 140, align: 'right' },
-  { key: 'margin', label: '毛利率', width: 100, align: 'right' },
-  { key: 'check', label: '限价校验', width: 110 },
-  { key: 'status', label: '状态', width: 84 },
-  { key: 'time', label: '更新时间 / 生效时间', width: 158 },
-  { key: 'actions', label: '操作', width: 168, align: 'right' },
+  { key: 'info', label: '款式规格', minWidth: 230, tip: '按款式分组展示：款式行显示款式图片、名称、规格数与 SPU 编号，规格行显示克重与 SKU 编号' },
+  { key: 'craft', label: '工费', width: 180 },
+  { key: 'current', label: '销售价', width: 160, align: 'right' },
+  { key: 'cost', label: '成本', width: 180, align: 'right' },
+  { key: 'margin', label: '毛利率', width: 140, align: 'right' },
+  { key: 'status', label: '价格状态', width: 120 },
+  { key: 'actions', label: '操作', width: 140, align: 'right' },
 ]
 
+/* ---------- 工具函数 ---------- */
 function percentText(value) {
+  if (value === null || value === undefined || value === '') return '—'
   return `${Number((Number(value || 0) * 100).toFixed(2))}%`
-}
-function customerLabel(value) {
-  return CUSTOMER_TYPES.find((item) => item.value === value)?.label || '个人'
 }
 function methodLabel(value) {
   return PRICING_METHODS.find((item) => item.value === value)?.label || '金价联动公式'
@@ -366,77 +355,147 @@ function marginClass(value) {
   if (Number(value) < 0) return 'is-loss'
   return Number(value) < 0.08 ? 'is-thin' : 'is-healthy'
 }
-/** 限价校验：低于最低限价优先提示，其次看是否跌破保本价 */
-function priceCheck(row) {
-  const side = row.quote.side
-  if (side.belowMin) return { text: '低于最低限价', tone: 'tag-danger' }
-  if (side.margin !== null && side.margin < 0) return { text: '低于保本价', tone: 'tag-warning' }
-  return { text: '正常', tone: 'tag-success' }
+
+/** 按分类+克重匹配价格记录（per-SKU 的合并记录） */
+function findRule(category, grams) {
+  return allRules.value.find((rule) => rule.category === category && Number(rule.grams) === Number(grams))
 }
 
-/** 分类作父行、价格行作子行，子行按克重 + 客户类型排序 */
-function buildTreeRows(rows, categoryList) {
+/** 统一销售价报价测算 */
+function quoteOf(row) {
+  if (!costContext.value) return null
+  return quotePrice(costContext.value, { category: row.category }, Number(row.grams), livePrice.value)
+}
+
+/** 弹层实时报价：将编辑中的统一价格参数写入临时规则，避免沿用旧报价 */
+function previewRuleQuote(category, grams, params) {
+  if (!costContext.value || !category || !(Number(grams) > 0)) return null
+  const now = new Date().toISOString()
+  const tempRule = {
+    id: 'preview',
+    code: 'preview',
+    category,
+    grams: Number(grams),
+    pricingMethod: params.pricingMethod,
+    craftFee: Number(params.craftFee || 0),
+    ecomFee: Number(params.ecomFee || 0),
+    itFee: Number(params.itFee || 0),
+    taxRate: Number(params.taxRate || 0) / 100,
+    useCostEcom: !!params.useCostEcom,
+    useCostIt: !!params.useCostIt,
+    useCostTax: !!params.useCostTax,
+    fixedPriceUnit: params.pricingMethod === 'fixed' ? Number(params.fixedPriceUnit || 0) : null,
+    minPriceUnit: params.minPriceUnit === '' ? null : Number(params.minPriceUnit || 0),
+    status: params.status || '启用',
+    version: params.version || 'preview',
+    effectiveAt: now,
+    remark: '',
+    createdAt: now,
+    updatedAt: now,
+    operator: 'preview',
+  }
+  const tempContext = { ...costContext.value, rules: [tempRule] }
+  return quotePrice(tempContext, { category }, Number(grams), livePrice.value)
+}
+
+/* ---------- SPU/SKU 树形构建 ---------- */
+function buildSpuTree(skuList, spuList) {
   const grouped = new Map()
-  rows.forEach((row) => {
-    const key = String(row.category || '')
+  skuList.forEach((sku) => {
+    const key = String(sku.spuId || '')
     if (!grouped.has(key)) grouped.set(key, [])
-    grouped.get(key).push(row)
+    grouped.get(key).push(sku)
   })
   const result = []
-  const pushGroup = (key, name, level, items) => {
-    if (!items.length) return
-    result.push({ id: `category:${key}`, group: true, name, level, ruleCount: items.length })
-    items
-      .sort((a, b) => Number(a.grams) - Number(b.grams) || String(a.customerType).localeCompare(String(b.customerType)))
-      .forEach((item) => result.push({ ...item, level: level + 1 }))
-  }
-  categoryList.forEach((category) => {
-    const key = String(category.code)
+  const pushGroup = (key, spu) => {
     const items = grouped.get(key) || []
+    const sorted = [...items].sort((a, b) => Number(a.grams) - Number(b.grams))
+    const lead = sorted[0] || null
+    result.push({
+      id: `spu:${key}`,
+      group: true,
+      level: 1,
+      name: spu?.name || lead?.name || '未归集',
+      spuId: spu?.code || key || '未归集',
+      image: spu?.image || lead?.image || '',
+      skuCount: items.length,
+      category: spu?.category || lead?.category || '',
+      subCategory: spu?.subCategory || lead?.subCategory || '',
+    })
+    sorted.forEach((sku) => {
+      const rule = findRule(sku.category, sku.grams)
+      const hasRule = !!rule
+      const hasQuote = hasRule && !!costContext.value
+      const quote = hasQuote ? quoteOf({ category: sku.category, grams: sku.grams }) : null
+      result.push({
+        ...sku,
+        level: 2,
+        group: false,
+        rule,
+        hasRule,
+        hasQuote,
+        quote,
+        spuName: spu?.name || lead?.name || '',
+        categoryName: categoryLabelOf(sku.category),
+      })
+    })
     grouped.delete(key)
-    pushGroup(key, category.name, category.level, items)
-  })
-  grouped.forEach((items, key) => pushGroup(key, '未分类', 1, items))
+  }
+  spuList.forEach((spu) => pushGroup(String(spu.id), spu))
+  grouped.forEach((items, key) => pushGroup(key, null))
   return result
 }
 
-/** 单条价格行的测算：当前价、成本、毛利、保本价 */
-function withQuote(row) {
-  const quote = quotePrice(costContext.value, { category: row.category }, Number(row.grams), snapshotPrice.value)
-  const side = row.customerType === 'enterprise' ? quote?.enterprise : quote?.individual
-  return { ...row, quote: { ...quote, side } }
+function categoryLabelOf(code) {
+  const find = (list, c) => list.find((x) => x.code === c || x.code === c)
+  if (find(categories.value, code)) return find(categories.value, code).name
+  return code || '—'
 }
 
+/* ---------- request ---------- */
 async function request(params) {
-  const { kwName = '', category = '', customerType = '', status = '', margin = '' } = params
-  const [result, products, categoryResult, context] = await Promise.all([
-    mock.query('salePremiumRules', { page: 1, pageSize: 10000, category, status, customerType }),
+  const { kwName = '', category = '', status = '', margin = '' } = params
+  const [skuResult, spuResult, categoryResult, context] = await Promise.all([
     mock.query('products', { page: 1, pageSize: 10000 }),
+    mock.query('spus', { page: 1, pageSize: 10000 }),
     mock.query('productCategories', { page: 1, pageSize: 10000 }),
     loadCostContext(),
   ])
+  allRules.value = context.rules || []
   costContext.value = context
   Object.assign(book, context.priceBookRow || {}, context.priceBook || {})
-  const lower = (value) => String(value ?? '').toLowerCase()
-  const rows = result.list
-    .filter((item) => !kwName || lower(item.name).includes(lower(kwName)) || lower(item.code).includes(lower(kwName)))
-    .map((item) => withQuote({
-      ...item,
-      linkedCount: products.list.filter((product) => sameTarget(product, item)).length,
-    }))
-    .filter((item) => marginMatches(item, margin))
-  const treeRows = buildTreeRows(rows, orderCategoryTree(categoryResult.list).map((item) => ({ ...item, level: item.depth + 1 })))
+
+  categories.value = orderCategoryTree(categoryResult.list).map((item) => ({ ...item, level: item.depth + 1 }))
+  spus.value = spuResult.list
+  products.value = skuResult.list
+
+  const lower = (v) => String(v ?? '').toLowerCase()
+  let skuList = products.value.filter((sku) => {
+    const lowerKw = lower(kwName)
+    if (lowerKw) {
+      const spu = spuResult.list.find((s) => s.id === sku.spuId)
+      const matchKw = lower(spu?.name || sku.name).includes(lowerKw) || lower(sku.skuCode).includes(lowerKw)
+      if (!matchKw) return false
+    }
+    if (category) {
+      if (sku.category !== category && sku.subCategory !== category) return false
+    }
+    const rule = findRule(sku.category, sku.grams)
+    if (status === 'configured' && !rule) return false
+    if (status === 'missing' && rule) return false
+    // 毛利筛选：按统一销售价毛利率判断
+    if (margin) {
+      const quote = quotePrice(costContext.value, { category: sku.category }, Number(sku.grams), livePrice.value)
+      if (!marginMatches(quote?.sale?.margin, margin)) return false
+    }
+    return true
+  })
+
+  const treeRows = buildSpuTree(skuList, spuResult.list)
   return { list: treeRows, total: treeRows.length }
 }
 
-/** 商品与价格行按分类 + 克重关联（同一分类同一克重共用一套价格行） */
-function sameTarget(product, row) {
-  return product.category === row.category && Number(product.grams) === Number(row.grams)
-}
-
-function marginMatches(row, filter) {
-  if (!filter) return true
-  const value = row.quote?.side?.margin
+function marginMatches(value, filter) {
   if (value === null || value === undefined) return false
   if (filter === 'loss') return value < 0
   if (filter === 'low') return value >= 0 && value < 0.08
@@ -479,243 +538,194 @@ async function saveBook() {
     book.fallRatio = Number(bookDraft.fallRatio) / 100
     bookVisible.value = false
     await listRef.value?.refresh()
-    showToast('价格本参数已保存，全部价格行已按新比例重算')
+    showToast('溢价规则已保存，全部规格已按新比例重算')
   } finally {
     bookSaving.value = false
   }
 }
 
-/* ---------- 价格行弹层 ---------- */
-const formVisible = ref(false)
-const formMode = ref('create')
-const saving = ref(false)
-const allGrams = ref([...COST_TIERS])
-const form = reactive({
-  id: '', code: '', name: '', category: '', grams: '', customerType: 'individual',
-  pricingMethod: 'formula', markRate: 0, craftFee: 0, fixedPriceUnit: 0, minPriceUnit: '',
-  status: '启用', remark: '',
-})
-
-/** 新增时只列出尚未配置的克重，避免重复建同一条价格行 */
-const gramsOptions = computed(() => allGrams.value.filter((grams) => {
-  if (formMode.value === 'edit') return true
-  return !(costContext.value?.rules || []).some((row) => row.category === form.category
-    && Number(row.grams) === Number(grams)
-    && row.customerType === form.customerType)
-}))
-
-/** 预览把当前表单值当成一条临时价格行参与测算，保证与列表同一套逻辑 */
-const previewQuote = computed(() => {
-  const grams = Number(form.grams || 0)
-  if (!(grams > 0) || !costContext.value) return null
-  const row = {
-    id: 'preview-row',
-    category: form.category,
-    grams,
-    customerType: form.customerType,
-    pricingMethod: form.pricingMethod,
-    craftFee: Number(form.craftFee || 0),
-    markRate: Number(form.markRate || 0) / 100,
-    fixedPriceUnit: Number(form.fixedPriceUnit || 0),
-    minPriceUnit: form.minPriceUnit === '' ? null : Number(form.minPriceUnit),
-  }
-  const context = {
-    ...costContext.value,
-    rules: [
-      ...(costContext.value.rules || []).filter((item) => !(item.category === row.category
-        && Number(item.grams) === grams && item.customerType === row.customerType)),
-      row,
-    ],
-  }
-  return quotePrice(context, { category: form.category }, grams, snapshotPrice.value)
-})
-const previewSide = computed(() => {
-  const quote = previewQuote.value
-  if (!quote) return null
-  return form.customerType === 'enterprise' ? quote.enterprise : quote.individual
-})
-
-function resetForm(row = null) {
-  Object.assign(form, {
-    id: row?.id || '',
-    code: row?.code || '',
-    name: row?.name || '',
-    category: row?.category || categories.value[0]?.code || '',
-    grams: row ? Number(row.grams) : '',
-    customerType: row?.customerType || 'individual',
-    pricingMethod: row?.pricingMethod || 'formula',
-    markRate: Number(((row?.markRate ?? 0) * 100).toFixed(2)),
-    craftFee: Number(row?.craftFee ?? 0),
-    fixedPriceUnit: Number(row?.fixedPriceUnit ?? 0),
-    minPriceUnit: row?.minPriceUnit ?? '',
-    status: row?.status || '启用',
-    remark: row?.remark || '',
-  })
-}
-
-async function loadGrams() {
-  const result = await mock.query('dictionaries', { page: 1, pageSize: 100 })
-  const dict = result.list.find((item) => item.code === 'dict.weight' && item.status === '启用')
-  const list = (dict?.items || []).filter((item) => item.status === '启用').map((item) => Number(item.value)).filter((value) => value > 0)
-  if (list.length) allGrams.value = [...new Set(list)].sort((a, b) => a - b)
-}
-
-function openCreate() {
-  formMode.value = 'create'
-  resetForm()
-  formVisible.value = true
-}
-function openEdit(row) {
-  formMode.value = 'edit'
-  resetForm(row)
-  formVisible.value = true
-}
-function onCategoryChange() {
-  form.grams = ''
-}
+/* ---------- 版本号 ---------- */
 function nextVersion(version) {
   const match = String(version || 'V1.0').match(/V(\d+)\.(\d+)/)
   return match ? `V${match[1]}.${Number(match[2]) + 1}` : 'V1.1'
 }
 
-/** 价格行变更后同步商品售价，并留下调价记录 */
-async function recalculateLinked(row, now) {
-  const [products, context] = await Promise.all([
-    mock.query('products', { page: 1, pageSize: 10000 }),
-    loadCostContext(),
-  ])
-  const targets = products.list.filter((product) => sameTarget(product, row))
-  const quote = quotePrice(context, { category: row.category }, Number(row.grams), baseGoldOf(context, liveGold.price))
-  const nextPrice = quote ? quote.individual.saleTotal : null
+/** 统一价格参数变更后，同步商品售价并留下调价记录 */
+async function recalculateLinked(skuRow, updatedRule, now) {
+  // 找到所有相同 category + grams 的 SKU（即共用同一价格记录的 SKU）
+  const targets = products.value.filter((p) => p.category === skuRow.category && Number(p.grams) === Number(skuRow.grams))
+  if (!costContext.value) return 0
+  const tempContext = {
+    ...costContext.value,
+    rules: [...(costContext.value.rules || []).filter((rule) => rule.id !== updatedRule.id), updatedRule],
+  }
+  const quote = quotePrice(tempContext, { category: skuRow.category }, Number(skuRow.grams), livePrice.value)
+  const nextPrice = quote?.sale?.saleTotal ?? null
   if (nextPrice === null) return 0
+  let done = 0
   for (const product of targets) {
     if (Number(product.price) === Number(nextPrice)) continue
     await mock.update('products', product.id, { price: nextPrice, updatedAt: now })
     await mock.create('priceRecords', {
       id: `PRC${Date.now()}${product.grams}`, productId: product.id, productName: product.name, grams: product.grams,
       pricingMethod: '价格本', oldPrice: product.price, newPrice: nextPrice,
-      reason: `价格行 ${row.version} 生效`, operator: '系统管理员', createdAt: now,
+      reason: `${updatedRule.version} 生效`, operator: '系统管理员', createdAt: now,
     })
+    done++
   }
-  return targets.length
+  return done
+}
+
+/** 归档统一销售价格旧版本 */
+async function archiveRuleVersion(rule, now) {
+  await mock.create('salePremiumRuleVersions', {
+    ruleId: rule.id,
+    id: `${rule.id}-${rule.version}-${Date.now()}`,
+    pricingMethod: rule.pricingMethod,
+    craftFee: rule.craftFee,
+    ecomFee: rule.ecomFee,
+    itFee: rule.itFee,
+    taxRate: rule.taxRate,
+    useCostEcom: rule.useCostEcom,
+    useCostIt: rule.useCostIt,
+    useCostTax: rule.useCostTax,
+    fixedPriceUnit: rule.fixedPriceUnit,
+    minPriceUnit: rule.minPriceUnit,
+    status: rule.status,
+    version: rule.version,
+    effectiveAt: rule.effectiveAt,
+    operator: rule.operator || '系统管理员',
+    changeReason: '销售价格修改后归档',
+    createdAt: now,
+  })
+}
+
+/* ---------- 行内编辑工费 ---------- */
+async function saveCraft(row, value) {
+  if (!(Number(value) >= 0)) { showToast('工费不能小于 0'); return }
+  if (!row.rule) return
+  const oldRule = row.rule
+  if (oldRule.pricingMethod === 'fixed') return
+  const now = new Date().toISOString()
+  const next = nextVersion(oldRule.version)
+  await archiveRuleVersion(oldRule, now)
+  const updatedRule = { ...oldRule, craftFee: Number(value), version: next, effectiveAt: now, updatedAt: now }
+  await mock.update('salePremiumRules', oldRule.id, updatedRule)
+  invalidateCostCache()
+  // 刷新本地缓存
+  const idx = allRules.value.findIndex((r) => r.id === oldRule.id)
+  if (idx >= 0) allRules.value[idx] = updatedRule
+  let count = 0
+  if (oldRule.status === '启用') {
+    count = await recalculateLinked(row, updatedRule, now)
+  }
+  await listRef.value?.refresh()
+  showToast(`已保存 ${next}` + (count ? `，重算 ${count} 个商品售价` : ''))
+}
+
+/* ---------- 编辑弹层 ---------- */
+const formVisible = ref(false)
+const saving = ref(false)
+const form = ref(null)
+
+/** 弹层实时测算预览 */
+const previewQuote = computed(() => {
+  const f = form.value
+  if (!f) return null
+  return previewRuleQuote(f.category, f.grams, f)
+})
+
+/** 当前分类在销售成本科目中的实际取值：勾选「按销售成本科目」时回填并置灰 */
+const formCostParams = computed(() => {
+  const f = form.value
+  if (!f || !costContext.value) return { ecomFee: 0, itFee: 0, taxRate: 0 }
+  const params = resolveCostParams(costContext.value.base, costContext.value.overrides, f.category)
+  return {
+    ecomFee: Number(params.ecomFee || 0),
+    itFee: Number(params.itFee || 0),
+    taxRate: Number(((params.vatRate || 0) * 100).toFixed(2)),
+  }
+})
+
+function applyCostSource(key) {
+  const f = form.value
+  if (!f) return
+  const flags = { ecomFee: 'useCostEcom', itFee: 'useCostIt', taxRate: 'useCostTax' }
+  if (f[flags[key]]) f[key] = formCostParams.value[key]
+}
+
+async function openEdit(row) {
+  if (!row.rule) { showToast('该规格尚未配置价格，请先在溢价规则设置中检查'); return }
+  const inbound = inboundCostOf(costContext.value, row.category)
+  const params = resolveCostParams(costContext.value?.base, costContext.value?.overrides, row.category)
+  const costEcomFee = Number(params.ecomFee || 0)
+  const costItFee = Number(params.itFee || 0)
+  const costTaxRate = Number(((params.vatRate || 0) * 100).toFixed(2))
+  form.value = {
+    ruleId: row.rule.id,
+    spuId: row.spuId,
+    spuName: row.spuName || row.name,
+    skuCode: row.skuCode,
+    category: row.category,
+    grams: row.grams,
+    categoryName: row.categoryName,
+    inboundUnit: inbound?.unitCost ?? livePrice.value,
+    remark: row.rule.remark || '',
+    categoryCostParams: {},
+    pricingMethod: row.rule.pricingMethod,
+    craftFee: Number(row.rule.craftFee ?? 0),
+    ecomFee: row.rule.useCostEcom === false ? Number(row.rule.ecomFee ?? 0) : costEcomFee,
+    itFee: row.rule.useCostIt === false ? Number(row.rule.itFee ?? 0) : costItFee,
+    taxRate: row.rule.useCostTax === false ? Number(((row.rule.taxRate ?? 0) * 100).toFixed(2)) : costTaxRate,
+    useCostEcom: row.rule.useCostEcom !== false,
+    useCostIt: row.rule.useCostIt !== false,
+    useCostTax: row.rule.useCostTax !== false,
+    fixedPriceUnit: Number(row.rule.fixedPriceUnit ?? 0),
+    minPriceUnit: row.rule.minPriceUnit ?? '',
+    version: row.rule.version,
+  }
+  formVisible.value = true
 }
 
 async function save() {
-  if (!form.category) { showToast('请选择商品分类'); return }
-  if (!(Number(form.grams) > 0)) { showToast('请选择克重规格'); return }
-  if (form.pricingMethod === 'formula' && !(form.craftFee >= 0)) { showToast('工费不能小于 0'); return }
-  if (form.pricingMethod === 'fixed' && !(form.fixedPriceUnit > 0)) { showToast('固定单价必须大于 0'); return }
+  const f = form.value
+  if (!f) return
+  if (f.pricingMethod === 'formula' && !(f.craftFee >= 0)) { showToast('工费不能小于 0'); return }
+  if (f.pricingMethod === 'formula' && (!(f.ecomFee >= 0) || !(f.itFee >= 0) || !(f.taxRate >= 0))) { showToast('服务费与税费不能小于 0'); return }
+  if (f.pricingMethod === 'fixed' && !(Number(f.fixedPriceUnit) > 0)) { showToast('固定单价必须大于 0'); return }
+
   saving.value = true
   try {
     const now = new Date().toISOString()
-    const old = formMode.value === 'edit' ? await mock.get('salePremiumRules', form.id) : null
-    const codes = await mock.query('salePremiumRules', { page: 1, pageSize: 10000 })
-    const duplicated = formMode.value === 'create' && codes.list.some((item) => item.category === form.category
-      && Number(item.grams) === Number(form.grams) && item.customerType === form.customerType)
-    if (duplicated) { showToast('该分类、克重与客户类型已有价格行，请直接编辑'); return }
-    const prefix = { bar: 'SPR-BAR', 'bar-invest': 'SPR-BAR', zodiac: 'SPR-ZODIAC', 'zodiac-festival': 'SPR-ZODIAC', coin: 'SPR-COIN', material: 'SPR-RAW' }[form.category] || 'SPR'
-    const id = old ? old.id : `${prefix}-${form.grams}G-${form.customerType}`
+    const oldRule = await mock.get('salePremiumRules', f.ruleId)
+    await archiveRuleVersion(oldRule, now)
     const payload = {
-      id,
-      name: form.name.trim() || `${categories.value.find((item) => item.code === form.category)?.name || form.category} ${form.grams}克 · ${customerLabel(form.customerType)}`,
-      code: id,
-      category: form.category,
-      grams: Number(form.grams),
-      customerType: form.customerType,
-      pricingMethod: form.pricingMethod,
-      markRate: Number(form.markRate || 0) / 100,
-      craftFee: Number(form.craftFee || 0),
-      fixedPriceUnit: form.pricingMethod === 'fixed' ? Number(form.fixedPriceUnit) : null,
-      minPriceUnit: form.minPriceUnit === '' ? null : Number(form.minPriceUnit),
-      status: form.status,
-      version: old ? nextVersion(old.version) : 'V1.0',
+      ...oldRule,
+      pricingMethod: f.pricingMethod,
+      craftFee: Number(f.craftFee || 0),
+      ecomFee: Number(f.ecomFee || 0),
+      itFee: Number(f.itFee || 0),
+      taxRate: Number(f.taxRate || 0) / 100,
+      useCostEcom: !!f.useCostEcom,
+      useCostIt: !!f.useCostIt,
+      useCostTax: !!f.useCostTax,
+      fixedPriceUnit: f.pricingMethod === 'fixed' ? Number(f.fixedPriceUnit) : null,
+      version: nextVersion(oldRule.version),
       effectiveAt: now,
+      remark: f.remark.trim(),
       updatedAt: now,
-      operator: '系统管理员',
-      remark: form.remark.trim(),
     }
-    if (old) {
-      await mock.create('salePremiumRuleVersions', { ...old, id: `${old.id}-${old.version}-${Date.now()}`, ruleId: old.id, changeReason: '价格行修改后归档', createdAt: now })
-      await mock.update('salePremiumRules', id, payload)
-    } else {
-      await mock.create('salePremiumRules', { ...payload, createdAt: now })
-    }
-    if (payload.status === '启用') {
-      const count = await recalculateLinked(payload, now)
-      showToast(`价格行 ${payload.version} 已生效，已重算 ${count} 个商品售价`)
-    } else {
-      showToast('价格行已保存为停用状态')
-    }
+    await mock.update('salePremiumRules', f.ruleId, payload)
     invalidateCostCache()
+    let count = 0
+    if (payload.status === '启用') {
+      count = await recalculateLinked({ category: f.category, grams: f.grams }, payload, now)
+    }
     formVisible.value = false
     await listRef.value?.refresh()
+    showToast(`价格已保存，${payload.version}` + (count ? `，已重算 ${count} 个商品售价` : ''))
   } finally {
     saving.value = false
-  }
-}
-
-/* ---------- 行内调整工费 ---------- */
-async function applyRulePatch(row, patch, reason) {
-  const now = new Date().toISOString()
-  const next = nextVersion(row.version)
-  await mock.create('salePremiumRuleVersions', {
-    ...row, id: `${row.id}-${row.version}-${Date.now()}`, ruleId: row.id, changeReason: reason, createdAt: now,
-  })
-  const payload = { ...patch, version: next, effectiveAt: now, updatedAt: now, operator: '系统管理员' }
-  await mock.update('salePremiumRules', row.id, payload)
-  invalidateCostCache()
-  let count = 0
-  if (row.status === '启用') count = await recalculateLinked({ ...row, ...payload }, now)
-  await listRef.value?.refresh()
-  showToast(`已保存 ${next}` + (count ? `，重算 ${count} 个商品售价` : '，价格行停用未重算'))
-}
-
-async function saveCraft(row, value) {
-  if (!(Number(value) >= 0)) { showToast('工费不能小于 0'); return }
-  await applyRulePatch(row, { craftFee: Number(value) }, '列表行内调整工费')
-}
-
-/* ---------- 状态开关 ---------- */
-const statusVisible = ref(false)
-const statusSaving = ref(false)
-const statusRows = ref([])
-const statusClear = ref(null)
-const statusSkuCount = computed(() => statusRows.value.reduce((sum, row) => sum + Number(row.linkedCount || 0), 0))
-
-function requestStatus(row) {
-  if (row.status !== '启用') { applyStatus([row], '启用'); return }
-  statusRows.value = [row]
-  statusClear.value = null
-  statusVisible.value = true
-}
-function requestBatchStatus(rows, next, clear) {
-  if (next === '启用') { applyStatus(rows, '启用', clear); return }
-  statusRows.value = [...rows]
-  statusClear.value = clear
-  statusVisible.value = true
-}
-function batchEnable(rows, clear) { applyStatus(rows, '启用', clear) }
-function confirmStatus() { applyStatus(statusRows.value, '停用', statusClear.value) }
-
-async function applyStatus(rows, next, clear) {
-  if (!rows.length) return
-  statusSaving.value = true
-  const now = new Date().toISOString()
-  let skuCount = 0
-  try {
-    for (const row of rows) {
-      await mock.update('salePremiumRules', row.id, { status: next, effectiveAt: now, updatedAt: now })
-      if (next === '启用') skuCount += await recalculateLinked({ ...row, status: next }, now)
-    }
-    invalidateCostCache()
-    statusVisible.value = false
-    statusRows.value = []
-    statusClear.value = null
-    clear?.()
-    await listRef.value?.refresh()
-    showToast(`已${next} ${rows.length} 条价格行` + (next === '启用' ? `，重算 ${skuCount} 个商品售价` : ''))
-  } finally {
-    statusSaving.value = false
   }
 }
 
@@ -723,25 +733,77 @@ async function applyStatus(rows, next, clear) {
 const historyVisible = ref(false)
 const historyTarget = ref(null)
 const historyRows = ref([])
+
 async function openHistory(row) {
-  if (!row) return
+  if (!row.rule) return
   historyTarget.value = row
-  const result = await mock.query('salePremiumRuleVersions', { ruleId: row.id, page: 1, pageSize: 100, sorter: { field: 'createdAt', order: 'desc' } })
-  const rows = [row, ...result.list]
-  historyRows.value = rows.filter((item, index) => rows.findIndex((candidate) => candidate.version === item.version) === index)
+  const result = await mock.query('salePremiumRuleVersions', {
+    ruleId: row.rule.id,
+    page: 1,
+    pageSize: 100,
+    sorter: { field: 'createdAt', order: 'desc' },
+  })
+  historyRows.value = result.list
+    .filter((item, idx, arr) => arr.findIndex((candidate) => candidate.version === item.version) === idx)
   historyVisible.value = true
 }
 
+/* ---------- 价格状态开关 ---------- */
+const statusVisible = ref(false)
+const statusTarget = ref(null)
+const statusTone = ref('enable')
+const statusSaving = ref(false)
+
+function requestStatus(row) {
+  if (!row.rule) return
+  statusTarget.value = row
+  statusTone.value = row.rule.status === '启用' ? 'disable' : 'enable'
+  statusVisible.value = true
+}
+
+async function confirmStatus() {
+  if (!statusTarget.value || !statusTarget.value.rule) return
+  statusSaving.value = true
+  try {
+    const row = statusTarget.value
+    const nextStatus = statusTone.value === 'enable' ? '启用' : '停用'
+    const now = new Date().toISOString()
+    const oldRule = row.rule
+    await archiveRuleVersion(oldRule, now)
+    const updatedRule = {
+      ...oldRule,
+      status: nextStatus,
+      version: nextVersion(oldRule.version),
+      effectiveAt: now,
+      updatedAt: now,
+    }
+    await mock.update('salePremiumRules', oldRule.id, updatedRule)
+    invalidateCostCache()
+    let count = 0
+    if (nextStatus === '启用') {
+      count = await recalculateLinked(row, updatedRule, now)
+    }
+    statusVisible.value = false
+    await listRef.value?.refresh()
+    showToast(`销售价格已${nextStatus}` + (count ? `，重算 ${count} 个商品售价` : ''))
+  } finally {
+    statusSaving.value = false
+    statusTarget.value = null
+  }
+}
+
 /* ---------- 批量调价 ---------- */
-const BATCH_FIELDS = [
-  { key: 'craftFee', label: '工费' },
-  { key: 'markRate', label: '加价率' },
-  { key: 'fixedPriceUnit', label: '固定单价' },
-]
 const batchVisible = ref(false)
 const batchSaving = ref(false)
 const batchTargets = ref([])
 const batchClear = ref(null)
+const BATCH_FIELDS = [
+  { key: 'craftFee', label: '工费' },
+  { key: 'ecomFee', label: '电商服务费' },
+  { key: 'itFee', label: 'IT 服务费' },
+  { key: 'taxRate', label: '税费比例' },
+  { key: 'fixedPriceUnit', label: '固定单价' },
+]
 const batchForm = reactive({ fields: ['craftFee'], mode: 'rate', value: 0, remark: '' })
 const batchValueTip = computed(() => batchForm.mode === 'rate'
   ? '正数上浮、负数下调，以当前值为基数'
@@ -750,10 +812,12 @@ const batchValueTip = computed(() => batchForm.mode === 'rate'
     : '以输入值统一覆盖所选调整项')
 const batchValueUnit = computed(() => (batchForm.mode === 'rate' ? '%' : '元'))
 
-function fieldMeta(row, key) {
-  if (key === 'craftFee') return row.pricingMethod === 'fixed' ? null : { label: '工费', value: Number(row.craftFee || 0), unit: '元/克' }
-  if (key === 'markRate') return row.pricingMethod === 'fixed' ? null : { label: '加价率', value: Number(((row.markRate || 0) * 100).toFixed(2)), unit: '%' }
-  return row.pricingMethod === 'fixed' ? { label: '固定单价', value: Number(row.fixedPriceUnit || 0), unit: '元/克' } : null
+function fieldMeta(rule, key) {
+  if (key === 'craftFee') return rule.pricingMethod === 'fixed' ? null : { label: '工费', value: Number(rule.craftFee || 0), unit: '元/克' }
+  if (key === 'ecomFee') return rule.pricingMethod === 'fixed' ? null : { label: '电商服务费', value: Number(rule.ecomFee || 0), unit: '元/克' }
+  if (key === 'itFee') return rule.pricingMethod === 'fixed' ? null : { label: 'IT 服务费', value: Number(rule.itFee || 0), unit: '元/克' }
+  if (key === 'taxRate') return rule.pricingMethod === 'fixed' ? null : { label: '税费比例', value: Number(((rule.taxRate || 0) * 100).toFixed(2)), unit: '%' }
+  return rule.pricingMethod === 'fixed' ? { label: '固定单价', value: Number(rule.fixedPriceUnit || 0), unit: '元/克' } : null
 }
 function round2(value) { return Math.round((Number(value) + Number.EPSILON) * 100) / 100 }
 function nextBatchValue(old) {
@@ -761,22 +825,24 @@ function nextBatchValue(old) {
   if (batchForm.mode === 'rate') return round2(old * (1 + Number(batchForm.value) / 100))
   return round2(old + Number(batchForm.value))
 }
+
 const batchPreview = computed(() => {
   const items = []
   if (!batchForm.fields.length) return items
   for (const row of batchTargets.value) {
+    if (!row.rule) continue
     for (const key of batchForm.fields) {
-      const meta = fieldMeta(row, key)
+      const meta = fieldMeta(row.rule, key)
       if (!meta) continue
       const next = nextBatchValue(meta.value)
       let error = ''
       if (!Number.isFinite(next)) error = '数值无效'
       else if (next < 0) error = '不能小于 0'
-      else if (key === 'markRate' && next > 100) error = '比例超过 100%'
+      else if (key === 'taxRate' && next > 100) error = '比例超过 100%'
       else if (key === 'fixedPriceUnit' && next <= 0) error = '固定单价必须大于 0'
       items.push({
-        key: `${row.id}:${key}`,
-        rule: row.name,
+        key: `${row.rule.id}:${key}`,
+        spec: `${row.spuName || ''} · ${row.grams}克`,
         label: meta.label,
         oldText: `${meta.value} ${meta.unit}`,
         newText: error ? '—' : `${next} ${meta.unit}`,
@@ -790,7 +856,7 @@ const batchInvalidCount = computed(() => batchPreview.value.filter((item) => ite
 
 function openBatch(rows, clear) {
   if (!rows.length) return
-  batchTargets.value = [...rows]
+  batchTargets.value = rows.filter((r) => r.hasRule)
   batchClear.value = clear
   Object.assign(batchForm, { fields: ['craftFee'], mode: 'rate', value: 0, remark: '批量调价' })
   batchVisible.value = true
@@ -802,34 +868,42 @@ async function submitBatch() {
   if (batchInvalidCount.value) { showToast('存在不可调整的参数，请调整方式或调整项'); return }
   batchSaving.value = true
   const now = new Date().toISOString()
+  const parameterCount = batchPreview.value.length
   let done = 0
   try {
     for (const row of batchTargets.value) {
+      if (!row.rule) continue
+      const oldRule = row.rule
       const patch = {}
       for (const key of batchForm.fields) {
-        const meta = fieldMeta(row, key)
+        const meta = fieldMeta(oldRule, key)
         if (!meta) continue
         const next = nextBatchValue(meta.value)
         if (key === 'craftFee') patch.craftFee = next
-        else if (key === 'markRate') patch.markRate = next / 100
+        else if (key === 'ecomFee') { patch.ecomFee = next; patch.useCostEcom = false }
+        else if (key === 'itFee') { patch.itFee = next; patch.useCostIt = false }
+        else if (key === 'taxRate') { patch.taxRate = next / 100; patch.useCostTax = false }
         else patch.fixedPriceUnit = next
       }
-      const version = nextVersion(row.version)
-      await mock.create('salePremiumRuleVersions', {
-        ...row, id: `${row.id}-${row.version}-${Date.now()}`, ruleId: row.id, changeReason: batchForm.remark.trim(), createdAt: now,
-      })
-      const payload = { ...patch, version, effectiveAt: now, updatedAt: now, operator: '系统管理员' }
-      await mock.update('salePremiumRules', row.id, payload)
-      if (row.status === '启用') await recalculateLinked({ ...row, ...payload }, now)
-      done += 1
+      await archiveRuleVersion(oldRule, now)
+      const updatedRule = {
+        ...oldRule,
+        ...patch,
+        version: nextVersion(oldRule.version),
+        effectiveAt: now,
+        updatedAt: now,
+      }
+      await mock.update('salePremiumRules', oldRule.id, updatedRule)
+      invalidateCostCache()
+      if (oldRule.status === '启用') await recalculateLinked(row, updatedRule, now)
+      done++
     }
-    invalidateCostCache()
     batchVisible.value = false
     batchClear.value?.()
     batchClear.value = null
     batchTargets.value = []
     await listRef.value?.refresh()
-    showToast(`已完成 ${done} 条价格行的批量调价`)
+    showToast(`已完成 ${done} 个规格、${parameterCount} 项参数的批量调价`)
   } catch (error) {
     showToast(error.message || '批量调价失败，请重试')
   } finally {
@@ -837,21 +911,61 @@ async function submitBatch() {
   }
 }
 
+/* ---------- 批量启用 / 停用（沿用选择的 SKU 行） ---------- */
+function batchEnable(rows, clear) {
+  applyBatchStatus(rows, '启用', clear)
+}
+function requestBatchStatus(rows, next, clear) {
+  applyBatchStatus(rows, next, clear)
+}
+
+async function applyBatchStatus(rows, next, clear) {
+  const targets = rows.filter((r) => r.hasRule)
+  if (!targets.length) return
+  const now = new Date().toISOString()
+  let skuCount = 0
+  try {
+    for (const row of targets) {
+      if (!row.rule || row.rule.status === next) continue
+      const oldRule = row.rule
+      await archiveRuleVersion(oldRule, now)
+      const updatedRule = {
+        ...oldRule,
+        status: next,
+        version: nextVersion(oldRule.version),
+        effectiveAt: now,
+        updatedAt: now,
+      }
+      await mock.update('salePremiumRules', oldRule.id, updatedRule)
+      invalidateCostCache()
+      if (next === '启用') skuCount += await recalculateLinked(row, updatedRule, now)
+    }
+    await listRef.value?.refresh()
+    clear?.()
+    showToast(`已${next} ${targets.length} 个规格` + (skuCount ? `，重算 ${skuCount} 个商品售价` : ''))
+  } catch (e) {
+    showToast(e.message || '操作失败')
+  }
+}
+
 onMounted(() => {
   startLiveGold()
-  loadGrams()
   loadData()
 })
 </script>
 
 <style scoped>
-.rule-group { display: flex; align-items: center; gap: var(--space-sm); }
+.rule-group { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
 .rule-group strong { font-weight: 600; }
+.rule-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rule-title-line { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
+.rule-title-line strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree-branch { flex: none; width: 12px; height: 1px; margin-right: 6px; background: var(--border-color); }
-.rule-info { display: flex; align-items: center; }
-.rule-text { display: flex; flex-direction: column; gap: 2px; }
-.rule-info strong { font-weight: 500; }
-.rule-code { color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--fs-12); }
+.product-thumb { width: 48px; height: 48px; flex: 0 0 auto; object-fit: cover; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-muted); }
+.product-thumb-sm { width: 36px; height: 36px; border-radius: var(--radius-sm); }
+.rule-info { display: flex; align-items: center; gap: 6px; }
+.code-text { font-family: var(--font-mono); font-size: var(--fs-12); color: var(--text-secondary); }
+
 .price-lines { display: flex; flex-direction: column; gap: 2px; color: var(--text-secondary); font-size: var(--fs-12); }
 .price-lines strong { font-weight: 600; color: var(--text-main); font-size: var(--fs-14); }
 .price-lines strong small { margin-left: 2px; color: var(--text-muted); font-size: var(--fs-12); font-weight: 400; }
@@ -859,90 +973,99 @@ onMounted(() => {
 .price-lines em.is-loss { color: var(--color-danger); }
 .price-lines em.is-thin { color: var(--color-warning); }
 .price-lines em.is-healthy { color: var(--color-success); }
-.history-stack { display: flex; flex-direction: column; gap: var(--space-lg); }
-.history-head { display: flex; flex-direction: column; gap: var(--space-xs); }
-.history-head span { color: var(--text-muted); font-size: var(--fs-12); }
-.field-row { display: flex; align-items: center; gap: 6px; }
-.field-row > :first-child { flex: 1; min-width: 0; }
-.book-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); }
-.book-summary > div { display: flex; flex-direction: column; gap: 2px; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); background: var(--bg-muted); }
-.book-summary span { color: var(--text-secondary); font-size: var(--fs-12); }
-.book-summary strong { font-size: var(--fs-14); }
+
+.text-muted { color: var(--text-muted); font-size: var(--fs-12); }
+.is-loss { color: var(--color-danger); font-weight: 600; }
+.is-thin { color: var(--color-warning); font-weight: 600; }
+.is-healthy { color: var(--color-success); font-weight: 600; }
+
+.toolbar-tip { color: var(--text-muted); font-size: var(--fs-12); }
+
+.status-switch {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px 2px 2px;
+  border: none; border-radius: var(--radius-full); background: transparent; color: var(--text-muted); font-size: var(--fs-12); cursor: pointer;
+}
+.status-knob { position: relative; width: 28px; height: 16px; border-radius: var(--radius-full); background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border-color); transition: background 0.15s; }
+.status-knob::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 0.15s;
+}
+.status-switch.is-on .status-knob { background: var(--color-primary); }
+.status-switch.is-on .status-knob::after { transform: translateX(12px); }
+.status-switch.is-on .status-text { color: var(--color-primary); }
+
+.book-form { gap: 20px; }
+.book-intro { margin: 0; color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.7; }
+.book-rule { padding: 2px 24px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-card); }
+.book-rule-row { display: grid; grid-template-columns: 160px minmax(0, 1fr) 92px 116px; align-items: center; gap: 12px; padding: 18px 0; }
+.book-rule-row + .book-rule-row { border-top: 1px dashed var(--border-light); }
+.book-rule-tag { padding: 5px 12px; border-radius: var(--radius-full); font-size: var(--fs-12); font-weight: 500; text-align: center; white-space: nowrap; }
+.book-rule-rise { background: rgba(245, 108, 108, 0.1); color: var(--color-danger); }
+.book-rule-fall { background: rgba(64, 158, 255, 0.1); color: var(--color-info); }
+.book-rule-formula { color: var(--text-secondary); font-size: var(--fs-14); white-space: nowrap; }
+.book-rule-row .book-rule-input { width: 100%; }
+.book-rule-tip { color: var(--text-muted); font-size: var(--fs-12); white-space: nowrap; }
 .open-note { padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); background: var(--color-primary-soft); color: var(--text-secondary); font-size: var(--fs-13); }
 .notice-box { padding: var(--space-md) var(--space-lg); border-radius: var(--radius-md); background: var(--color-info-soft); color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.6; }
 .action-brief { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-md); background: var(--bg-muted); }
 .action-brief div { display: flex; flex-direction: column; gap: 2px; }
 .action-brief span { color: var(--text-muted); font-size: var(--fs-12); }
 .action-brief strong { font-size: var(--fs-13); }
-.status-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 6px 2px 2px;
-  border: none;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: var(--fs-12);
-  cursor: pointer;
-}
-.status-knob {
-  position: relative;
-  width: 28px;
-  height: 16px;
-  border-radius: var(--radius-full);
-  background: var(--bg-muted);
-  box-shadow: inset 0 0 0 1px var(--border-color);
-  transition: background 0.15s;
-}
-.status-knob::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  transition: transform 0.15s;
-}
-.status-switch.is-on .status-knob { background: var(--color-primary); }
-.status-switch.is-on .status-knob::after { transform: translateX(12px); }
-.status-switch.is-on .status-text { color: var(--color-primary); }
+
 .check-row { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-lg); }
 .check-item { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: var(--fs-13); cursor: pointer; }
 .check-item input { accent-color: var(--color-primary); }
-.rule-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 120px; overflow: auto; }
-.rule-list span { padding: 2px 8px; border-radius: var(--radius-full); background: var(--bg-muted); color: var(--text-secondary); font-size: var(--fs-12); }
+
 .batch-summary { color: var(--text-secondary); font-size: var(--fs-13); }
 .batch-table { max-height: 260px; overflow: auto; }
 .batch-table table { width: 100%; }
 .empty-tip { color: var(--text-muted); font-size: var(--fs-13); }
-.toolbar-tip { color: var(--text-muted); font-size: var(--fs-12); }
-.time-stack { display: flex; flex-direction: column; gap: 2px; color: var(--text-secondary); font-size: var(--fs-12); }
-.is-loss { color: var(--color-danger); font-weight: 600; }
-.is-thin { color: var(--color-warning); font-weight: 600; }
-.is-healthy { color: var(--color-success); font-weight: 600; }
-.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
-.section-hint { margin-left: var(--space-sm); color: var(--text-muted); font-size: var(--fs-12); font-weight: 400; }
-.basis-grid { display: flex; flex-direction: column; gap: var(--space-sm); }
-.basis-chip { display: flex; align-items: flex-start; gap: var(--space-sm); padding: 8px var(--space-md); border: 1px solid var(--border-color); border-radius: var(--radius-md); cursor: pointer; transition: border-color .15s, background .15s; }
-.basis-chip input { margin-top: 3px; accent-color: var(--color-primary); }
-.basis-chip strong { display: block; font-size: var(--fs-13); font-weight: 500; }
-.basis-chip small { color: var(--text-muted); font-size: var(--fs-12); }
-.basis-chip.active { border-color: var(--color-primary); background: var(--color-primary-soft); }
-.preview-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); }
-.preview-strip > div { display: flex; flex-direction: column; gap: 2px; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); background: var(--bg-muted); }
-.preview-strip span { color: var(--text-secondary); font-size: var(--fs-12); }
-.preview-strip strong { font-size: var(--fs-16); font-variant-numeric: tabular-nums; }
+
+/* 弹层内 SKU 摘要 */
+.sku-brief { display: flex; flex-wrap: wrap; gap: var(--space-lg); align-items: center; padding: var(--space-md) var(--space-lg); border-radius: var(--radius-md); background: var(--bg-muted); margin-bottom: var(--space-lg); }
+.sku-brief span { margin-right: 2px; }
+.sku-brief code { font-family: var(--font-mono); background: var(--color-primary-soft); padding: 1px 6px; border-radius: 4px; font-size: var(--fs-12); }
+
+/* 编辑 SKU 价格弹层 */
+/* 售价构成：表格式布局，表头 / 数值 / 勾选三行对齐 */
+.formula-table { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border: 1px solid var(--border-light); border-radius: var(--radius-md); overflow: hidden; }
+.formula-table > * { min-width: 0; border-right: 1px solid var(--border-light); }
+.formula-table > *:nth-child(8n) { border-right: none; }
+.ft-label { padding: 7px 12px; background: var(--bg-muted); color: var(--text-muted); font-size: var(--fs-12); white-space: nowrap; border-bottom: 1px solid var(--border-light); overflow: hidden; text-overflow: ellipsis; }
+.ft-cell { display: flex; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border-light); }
+.ft-cell :deep(.unit-input) { width: 100%; }
+.ft-value { font-size: var(--fs-13); font-weight: 600; color: var(--text-main); white-space: nowrap; }
+.ft-value small { margin-left: 2px; color: var(--text-muted); font-size: var(--fs-12); font-weight: 400; }
+.ft-blank { display: block; }
+.ft-toggle { display: flex; align-items: center; gap: 4px; padding: 6px 12px; color: var(--text-muted); font-size: var(--fs-12); white-space: nowrap; cursor: pointer; }
+.ft-toggle input { accent-color: var(--color-primary); }
+.ft-label-result, .ft-cell-result { background: var(--color-primary-soft); }
+.ft-cell-result .ft-value { color: var(--color-primary); }
+.formula-note { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; padding: 10px 14px; border-radius: var(--radius-md); background: var(--bg-muted); }
+.formula-note p { margin: 0; color: var(--text-secondary); font-size: var(--fs-12); line-height: 1.6; }
+.formula-note strong { margin-right: 8px; color: var(--text-main); font-weight: 600; }
+.sale-form-block { padding: 20px 22px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-card); }
+.form-section-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; font-size: var(--fs-14); font-weight: 600; color: var(--text-main); margin-bottom: 16px; }
+.section-hint { color: var(--text-muted); font-size: var(--fs-12); font-weight: 400; }
+.preview-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); padding: 14px 18px; border-radius: var(--radius-md); background: var(--bg-muted); margin-top: 16px; }
+.preview-strip > div { display: flex; flex-direction: column; gap: 2px; }
+.preview-strip span { color: var(--text-muted); font-size: var(--fs-12); }
+.preview-strip strong { font-size: var(--fs-14); font-weight: 600; }
 .preview-strip small { color: var(--text-muted); font-size: var(--fs-12); }
-.preview-strip .is-loss { color: var(--color-danger); }
-.preview-strip .is-thin { color: var(--color-warning); }
-.preview-strip .is-healthy { color: var(--color-success); }
+
+.history-stack { display: flex; flex-direction: column; gap: var(--space-lg); }
+.history-head { display: flex; flex-direction: column; gap: var(--space-xs); }
+.history-head span { color: var(--text-muted); font-size: var(--fs-12); }
+
+.field-row { display: flex; align-items: center; gap: 6px; }
+.field-row > :first-child { flex: 1; min-width: 0; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
+.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
+.form-label-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-bottom: 6px; }
+.cost-toggle { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: var(--fs-12); cursor: pointer; white-space: nowrap; }
+.cost-toggle input { accent-color: var(--color-primary); }
+
 @media (max-width: 900px) {
-  .form-grid { grid-template-columns: 1fr; }
-  .book-summary { grid-template-columns: 1fr; }
-  .preview-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-grid, .form-row { grid-template-columns: 1fr; }
 }
 </style>

@@ -47,6 +47,7 @@
           <table class="data-table">
             <thead>
               <tr>
+                <th class="col-index">序号</th>
                 <th class="col-id">审批单号</th>
                 <th>审批类型</th>
                 <th>业务对象</th>
@@ -58,7 +59,8 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in pagedRows" :key="row.id">
+              <tr v-for="(row, idx) in pagedRows" :key="row.id">
+                <td class="col-index">{{ (page - 1) * PAGE_SIZE + idx + 1 }}</td>
                 <td class="col-monospaced">{{ row.id }}</td>
                 <td>{{ row.typeName }}</td>
                 <td>
@@ -626,6 +628,7 @@ watch(() => auth.state.role, () => {
   background: var(--bg-card);
   box-shadow: var(--shadow-sm);
 }
+.col-index { width: 64px; color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: center; }
 .col-id { width: 160px; }
 .col-actions { width: 170px; text-align: right; }
 .col-actions .cell-actions { justify-content: flex-end; }

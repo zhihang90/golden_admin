@@ -63,7 +63,7 @@ const fields = [
   { key: 'kwProduct', label: '商品', placeholder: '商品名称 / 编号' },
   { key: 'kwDocNo', label: '单据号', placeholder: '请输入单据号 / 流水号' },
   { key: 'kwBatch', label: '批次号', placeholder: '请输入批次号' },
-  { key: 'movementType', label: '变动类型', type: 'select', options: ['采购入库', '期初入库', '销售出库', '人工出库', '损耗出库', '盘盈入库', '盘亏出库', '订单锁定', '订单释放'].map((value) => ({ label: value, value })) },
+  { key: 'movementType', label: '变动类型', type: 'select', options: ['成品入库', '金料入库', '期初入库', '销售出库', '人工出库', '损耗出库', '盘盈入库', '盘亏出库', '订单锁定', '订单释放'].map((value) => ({ label: value, value })) },
   { key: 'createdAt', label: '变动时间', type: 'dateRange' },
 ]
 const columns = [

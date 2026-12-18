@@ -13,7 +13,6 @@
     <template #actions>
       <button class="btn" type="button" @click="exportReport">导出 Excel</button>
     </template>
-    <template #cell-index="{ index }">{{ index + 1 }}</template>
     <template #cell-productCodes="{ value }">
       <span class="mono">{{ value }}</span>
     </template>
@@ -52,16 +51,15 @@ const fields = computed(() => [
 ])
 
 const columns = [
-  { key: 'index', label: '序号', width: 70, align: 'center' },
   { key: 'paidAt', label: '销售时间', width: 160, tip: '订单支付完成时间；仅统计已支付、已完成的订单，待支付与已取消订单不计入。', formatter: (value) => formatDateTime(value) },
   { key: 'productCodes', label: '商品编号', minWidth: 160, tip: '商品主编号；一单含多个商品时合并为一行展示，多个编号用顿号分隔。' },
   { key: 'quantity', label: '数量', width: 90, align: 'right', tip: '订单商品总件数。\n计算公式：Σ 各商品购买数量。' },
   { key: 'weight', label: '重量(克)', width: 110, align: 'right', tip: '订单黄金总克重。\n计算公式：Σ(单品克重 × 购买数量)。', formatter: (value) => Number(value || 0).toFixed(2) },
   { key: 'goodsAmount', label: '订单金额', width: 130, align: 'right', tip: '商品原价合计，不含优惠与抵扣。\n计算公式：Σ(单品售价 × 购买数量)。', formatter: (value) => `¥${money(value)}` },
   { key: 'totalAmount', label: '实际支付金额', width: 140, align: 'right', tip: '用户实付金额；当前版本无优惠、券与积分抵扣，实际支付金额等于订单金额。', formatter: (value) => `¥${money(value)}` },
-  { key: 'costPrice', label: '成本价', width: 130, align: 'right', tip: '订单商品全成本合计，含购金成本、工费、电商服务费、IT 服务费与税费，按成交时刻基础金价与成本模板测算。\n计算公式：Σ 各商品全成本。', formatter: (value) => `¥${money(value)}` },
+  { key: 'costPrice', label: '成本价', width: 130, align: 'right', tip: '订单商品全成本合计，含购金成本、工费、电商服务费、IT 服务费与税费，按成交时刻实时金价与成本模板测算。\n计算公式：Σ 各商品全成本。', formatter: (value) => `¥${money(value)}` },
   { key: 'marketPrice', label: '上金所实时价', width: 130, align: 'right', tip: '成交时刻上海黄金交易所 Au99.99 报价（元/克），为订单生成时的金价快照。', formatter: (value) => (value === null || value === undefined ? '-' : Number(value).toFixed(2)) },
-  { key: 'salePrice', label: '销售基础金价', width: 130, align: 'right', tip: '成交时刻销售基础金价（元/克），为订单生成时的金价快照。\n计算公式：上金所实时价 + 22。', formatter: (value) => (value === null || value === undefined ? '-' : Number(value).toFixed(2)) },
+  { key: 'salePrice', label: '销售实时金价', width: 130, align: 'right', tip: '成交时刻销售实时金价（元/克），为订单生成时的金价快照。\n计算公式：上金所实时价 + 22。', formatter: (value) => (value === null || value === undefined ? '-' : Number(value).toFixed(2)) },
 ]
 
 function dateOnly(value) {
@@ -73,13 +71,13 @@ function inDateRange(value, range) {
   return (!range[0] || date >= range[0]) && (!range[1] || date <= range[1])
 }
 
-/** 单个商品行的全成本（含工费/服务费/税），按成交时刻基础金价与成本模板测算 */
+/** 单个商品行的全成本（含工费/服务费/税），按成交时刻实时金价与成本模板测算 */
 function itemCost(item, productMap) {
   const product = productMap[item.productId]
   if (!product) return 0
   const baseGold = Number(item.salePrice || item.marketPrice || 0)
   const quote = quotePrice(costContext.value, { category: product.category }, Number(item.grams || product.grams), baseGold)
-  return quote ? Number(quote.individual.costTotal || 0) * Number(item.quantity || 1) : 0
+  return quote ? Number(quote.sale.costTotal || 0) * Number(item.quantity || 1) : 0
 }
 
 function buildRow(order, productMap) {

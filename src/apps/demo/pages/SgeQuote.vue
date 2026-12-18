@@ -22,6 +22,7 @@
         <table class="quote-table">
           <thead>
             <tr>
+              <th class="col-index">序号</th>
               <th class="align-left">合约</th>
               <th>最新价</th>
               <th>涨跌</th>
@@ -40,12 +41,13 @@
           </thead>
           <tbody>
             <tr
-              v-for="item in quoteRows"
+              v-for="(item, index) in quoteRows"
               :key="item.contract.code"
               class="quote-row"
               :class="{ 'is-active': form.contractCode === item.contract.code }"
               @click="selectContract(item.contract.code)"
             >
+              <td class="col-index">{{ index + 1 }}</td>
               <td class="align-left cell-contract">
                 <strong>{{ item.contract.code }}</strong>
                 <span>{{ item.contract.name }}</span>
@@ -980,6 +982,12 @@ async function cancelOrder(order) {
 }
 .quote-table tbody tr:last-child td {
   border-bottom: none;
+}
+.col-index {
+  width: 56px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 .quote-row {
   cursor: pointer;

@@ -60,7 +60,7 @@ export const demoNav = {
           label: '价格体系',
           items: [
             { page: 'cost-scheme-list', label: '成本管理', icon: 'calculator', permission: 'product:view' },
-            { page: 'price-rule-list', label: '价格本', icon: 'percent', permission: 'product:view' },
+            { page: 'price-rule-list', label: '价格管理', icon: 'percent', permission: 'product:view' },
             { page: 'price-change-log', label: '调价记录', icon: 'scroll-text', permission: 'product:view' },
           ],
         },

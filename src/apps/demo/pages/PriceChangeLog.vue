@@ -1,7 +1,7 @@
 <template>
   <ListPage
     title="调价记录"
-    description="记录价格本的版本变更，包含客户类型、计价方式与操作人"
+    description="记录价格管理的版本变更，包含计价方式与操作人"
     :fields="fields"
     :columns="columns"
     :request="request"
@@ -15,12 +15,11 @@
     </template>
     <template #cell-version="{ value }"><span class="tag tag-info">{{ value }}</span></template>
     <template #cell-category="{ value }"><span class="tag tag-gray">{{ categoryName(value) }}</span></template>
-    <template #cell-customerType="{ value }"><span class="tag" :class="value === 'enterprise' ? 'tag-warning' : 'tag-info'">{{ value === 'enterprise' ? '企业' : '个人' }}</span></template>
     <template #cell-pricing="{ row }">
       <div class="price-lines">
         <span>{{ row.pricingMethod === 'fixed' ? '固定价' : '金价联动公式' }}</span>
         <span v-if="row.pricingMethod === 'fixed'">固定 ¥{{ money(row.fixedPriceUnit) }}/克</span>
-        <span v-else>加价率 {{ percent(row.markRate) }} · 工费 ¥{{ money(row.craftFee) }}/克</span>
+        <span v-else>工费 ¥{{ money(row.craftFee) }}/克 · 电商 {{ row.useCostEcom === false ? `¥${money(row.ecomFee)}/件` : '按科目' }} · IT {{ row.useCostIt === false ? `¥${money(row.itFee)}/件` : '按科目' }} · 税费 {{ row.useCostTax === false ? `${percent(row.taxRate)}%` : '按科目' }}</span>
       </div>
     </template>
     <template #cell-minPrice="{ value }">{{ value ? `¥${money(value)}/克` : '不设限' }}</template>
@@ -47,7 +46,6 @@ const columns = [
   { key: 'info', label: '价格行', minWidth: 220 },
   { key: 'version', label: '版本', width: 80 },
   { key: 'category', label: '商品分类', width: 100 },
-  { key: 'customerType', label: '客户类型', width: 90 },
   { key: 'pricing', label: '计价方式 / 参数', minWidth: 190 },
   { key: 'minPrice', label: '最低限价', width: 110 },
   { key: 'changeReason', label: '变更说明', minWidth: 160 },

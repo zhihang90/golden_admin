@@ -109,6 +109,7 @@
             <table class="mini-table">
               <thead>
                 <tr>
+                  <th>序号</th>
                   <th>平台流水号</th>
                   <th>订单号</th>
                   <th>交易类型</th>
@@ -120,6 +121,7 @@
               </thead>
               <tbody>
                 <tr v-for="(item, index) in detail.flows" :key="`${item.platformFlowId}-${index}`">
+                  <td class="text-muted">{{ index + 1 }}</td>
                   <td class="mono">{{ item.platformFlowId || '—' }}</td>
                   <td class="mono">{{ item.orderId }}</td>
                   <td>{{ item.tradeType }}</td>

@@ -8,11 +8,11 @@
         </div>
         <div class="base-rate-bar">
           <div class="base-rate-main">
-            <span class="base-rate-label">基础金价</span>
-            <strong class="base-rate-price">¥{{ money(baseRatePrice) }}<em>/克</em></strong>
-            <span class="tag" :class="baseRateTagClass">{{ baseRateSourceLabel }}</span>
+            <span class="base-rate-label">实时金价</span>
+            <strong class="base-rate-price">¥{{ money(liveGoldPrice) }}<em>/克</em></strong>
+            <span class="tag" :class="tradingNow ? 'tag-success' : 'tag-warning'">{{ tradingNow ? '交易时段' : '休盘时段' }}</span>
           </div>
-          <button class="btn btn-text btn-sm" type="button" @click="goBaseRateStrategy">管理基础金价</button>
+          <button class="btn btn-text btn-sm" type="button" @click="openSessionConfig">交易时段配置</button>
         </div>
         <div class="quote-list">
           <div class="quote-list-head quote-row">
@@ -264,7 +264,7 @@
       </div>
     </ProModal>
 
-    <BaseRateStrategy v-model:visible="baseRateModalVisible" @saved="loadBaseRate" />
+    <BaseRateStrategy v-model:visible="sessionModalVisible" @saved="loadSessionConfig" />
   </div>
 </template>
 
@@ -563,28 +563,22 @@ onMounted(() => {
   ensureSeries('domestic', '分时')
   ensureSeries('global', '分时')
   timer = window.setInterval(tickQuotes, 2000)
-  loadBaseRate()
+  loadSessionConfig()
   loadNews()
 })
 onBeforeUnmount(() => {
   if (timer) window.clearInterval(timer)
 })
 
-/* ---------- 基础金价（交易时段跟随 / 休盘兜底 / 临时锁价） ---------- */
+/* ---------- 实时金价：取行情实时报价，交易时段仅用于展示状态 ---------- */
 
-const baseRateConfig = ref(null)
-const baseRateStrategies = ref([])
+const sessionConfig = ref(null)
 
-async function loadBaseRate() {
+async function loadSessionConfig() {
   try {
-    const [config, rules] = await Promise.all([
-      mock.get('baseRateConfig', 'global'),
-      mock.query('baseRateStrategies', { page: 1, pageSize: 100, sorter: { field: 'priority', order: 'asc' } }),
-    ])
-    baseRateConfig.value = config
-    baseRateStrategies.value = rules.list
+    sessionConfig.value = await mock.get('baseRateConfig', 'global')
   } catch (error) {
-    console.error('[MarketQuote] 基础金价加载失败', error)
+    console.error('[MarketQuote] 交易时段加载失败', error)
   }
 }
 
@@ -593,8 +587,9 @@ function minutesOf(text) {
   return (Number(hour) || 0) * 60 + (Number(minute) || 0)
 }
 
+/** 是否落在配置的交易时段内：跨天时段延续到次日凌晨 */
 const tradingNow = computed(() => {
-  const schedule = baseRateConfig.value?.schedule
+  const schedule = sessionConfig.value?.schedule
   if (!schedule) return false
   const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
   const now = clock.value
@@ -611,77 +606,14 @@ const tradingNow = computed(() => {
   return inToday || inPrevOvernight
 })
 
-// 交易时段取实时价（可按比例 / 金额浮动），休盘与接口异常共用「兜底」策略
-// 各场景按实时市价命中的价格区间取规则；仅在勾选（启用）的规则中匹配
-function ruleEnabled(rule) {
-  return Number(rule.enabled) !== 0
-}
-function ruleInRange(rule, price) {
-  if (rule.isDefault || !ruleEnabled(rule)) return false
-  const min = rule.rangeMin === '' || rule.rangeMin === null || rule.rangeMin === undefined ? Number.NEGATIVE_INFINITY : Number(rule.rangeMin)
-  const max = rule.rangeMax === '' || rule.rangeMax === null || rule.rangeMax === undefined ? Number.POSITIVE_INFINITY : Number(rule.rangeMax)
-  return price > min && price <= max
-}
-function matchStrategy(sceneType, price) {
-  const list = baseRateStrategies.value.filter((item) => item.triggerType === sceneType && ruleEnabled(item))
-  return list.find((item) => ruleInRange(item, price)) || list.find((item) => item.isDefault) || null
-}
-const tradingRule = computed(() => matchStrategy('trading', Number(domesticQuote.value.price)))
-const fallbackRule = computed(() => matchStrategy('closed', Number(domesticQuote.value.price)))
+/** 实时金价直接取国内 Au99.99 实时报价 */
+const liveGoldPrice = computed(() => round2(Number(domesticQuote.value.price)))
 
-const RATIO_MODES = ['realtimeRatio', 'recentRatio']
-const OFFSET_MODES = ['realtimeOffset', 'recentOffset', 'offset']
+// 交易时段配置内容较多，统一用弹层管理
+const sessionModalVisible = ref(false)
 
-function rulePrice(rule, live, last) {
-  if (!rule) return round2(live)
-  const mode = rule.valueMode || 'realtime'
-  const base = mode.startsWith('realtime') ? live : last
-  if (mode === 'fixed') return round2(Number(rule.fixedPrice) > 0 ? Number(rule.fixedPrice) : base)
-  if (RATIO_MODES.includes(mode)) return round2(base * (1 + Number(rule.ratio || 0) / 100))
-  if (OFFSET_MODES.includes(mode)) return round2(base + Number(rule.offset || 0))
-  return round2(base)
-}
-
-// 临时锁价只在有效时间内生效，到期自动回到场景规则
-const lockedNow = computed(() => {
-  const config = baseRateConfig.value
-  if (!config || config.currentSource !== 'locked' || !(Number(config.lockedPrice) > 0)) return false
-  const now = clock.value.getTime()
-  const start = config.lockStartAt ? new Date(config.lockStartAt).getTime() : 0
-  const end = config.lockUntil ? new Date(config.lockUntil).getTime() : Number.POSITIVE_INFINITY
-  return now >= start && now <= end
-})
-const baseRateSource = computed(() => {
-  if (lockedNow.value) return 'locked'
-  return tradingNow.value ? 'market' : 'fallback'
-})
-
-const baseRatePrice = computed(() => {
-  const config = baseRateConfig.value
-  const live = Number(domesticQuote.value.price)
-  if (!config) return live
-  if (baseRateSource.value === 'locked') return Number(config.lockedPrice)
-  const last = Number(config.lastPrice || live)
-  if (baseRateSource.value === 'market') return rulePrice(tradingRule.value, live, last)
-  return rulePrice(fallbackRule.value, live, last)
-})
-
-const baseRateSourceLabel = computed(() => {
-  if (baseRateSource.value === 'locked') return '人工锁价'
-  return baseRateSource.value === 'market' ? '交易时段' : '休盘时段'
-})
-
-const baseRateTagClass = computed(() => (
-  baseRateSource.value === 'market' && (tradingRule.value?.valueMode || 'realtime') === 'realtime'
-    ? 'tag-success'
-    : 'tag-warning'
-))
-
-// 基础金价策略内容较多，统一用弹层管理，行情页只做状态展示
-const baseRateModalVisible = ref(false)
-
-function goBaseRateStrategy() {
-  baseRateModalVisible.value = true
+function openSessionConfig() {
+  sessionModalVisible.value = true
 }
 
 /* ---------- 资讯与快讯 ---------- */
@@ -880,7 +812,7 @@ async function toggleNewsStatus(row) {
 .quote-title::before { content: ''; position: absolute; left: 0; top: 2px; bottom: 2px; width: 3px; border-radius: var(--radius-full); background: var(--color-info); }
 .quote-updated { color: var(--text-muted); font-size: var(--fs-12); font-variant-numeric: tabular-nums; }
 
-/* 基础金价状态条 */
+/* 实时金价状态条 */
 .base-rate-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-lg); padding: var(--space-md) var(--content-gutter); border-bottom: 1px solid var(--border-light); background: var(--bg-muted); }
 .base-rate-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-sm); min-width: 0; }
 .base-rate-label { color: var(--text-muted); font-size: var(--fs-12); }

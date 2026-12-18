@@ -132,7 +132,7 @@ export const ROLE_WORKSPACES = {
     ],
     quickLinks: [
       { label: '审批中心', page: 'approval-center' },
-      { label: '价格本', page: 'price-rule-list' },
+      { label: '价格管理', page: 'price-rule-list' },
       { label: '资金明细', page: 'fund-flow-list' },
       { label: '发票管理', page: 'invoice-list' }, { label: '待对账／差异处理', page: 'reconcile-pending' },
     ],
