@@ -8,7 +8,7 @@ import { demoNav } from './nav.js'
  * 之后导航以菜单的启用 / 停用状态为准，停用的目录连同子项整体不展示。
  */
 
-const STORAGE_KEY = 'anshenghua-gold-admin:menus:v62'
+const STORAGE_KEY = 'anshenghua-gold-admin:menus:v70'
 
 /** 本期停用的页面菜单：无 */
 const DISABLED_PAGES = []
@@ -18,10 +18,21 @@ const MENU_BUTTONS = {
   'product-list': [
     { name: '新增商品', permission: 'product:create' },
     { name: '编辑商品', permission: 'product:edit' },
-    { name: '调整库存', permission: 'product:edit' },
     { name: '新增分类', permission: 'product:create' },
     { name: '编辑分类', permission: 'product:edit' },
   ],
+  'supplier-list': [
+    { name: '新增供应商', permission: 'product:edit' },
+    { name: '编辑供应商', permission: 'product:edit' },
+    { name: '停用/启用供应商', permission: 'product:edit' },
+  ],
+  'inventory-overview': [],
+  'warehouse-archive': [
+    { name: '编辑仓库', permission: 'product:edit' },
+  ],
+  'product-inbound': [{ name: '新建入库单', permission: 'product:edit' }],
+  'product-outbound': [{ name: '新建出库单', permission: 'product:edit' }],
+  'product-stocktake': [{ name: '新建盘点单', permission: 'product:edit' }],
   'sale-order-list': [],
   'delivery-pending': [{ name: '确认发货', permission: 'logistics:ship' }],
   'abnormal-order-list': [{ name: '处理异常单', permission: 'trade:edit' }],
@@ -230,7 +241,9 @@ function buildNavFromMenus(records = [], baseNav = demoNav) {
 
       if (!groups.length) return
       tabs.push({ key: tab.code, label: tab.name })
-      menus[tab.code] = { title: tab.name, groups }
+      // landing 不在菜单记录里维护，仍取导航配置，保证默认落地页不因重建导航而丢失
+      const landing = baseNav.menus?.[tab.code]?.landing
+      menus[tab.code] = { title: tab.name, groups, ...(landing ? { landing } : {}) }
     })
 
   return { ...baseNav, tabs, menus }

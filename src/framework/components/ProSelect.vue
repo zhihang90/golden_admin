@@ -23,13 +23,17 @@
             :key="index"
             type="button"
             class="pro-select-option"
-            :class="{ 'is-selected': index === selectedIndex, 'is-active': index === activeIndex, 'is-disabled': option.disabled, 'is-child': option.depth > 0 }"
+            :class="{ 'is-selected': index === selectedIndex, 'is-active': index === activeIndex, 'is-disabled': option.disabled, 'is-child': option.depth > 0, 'is-rich': option.desc || option.img, 'is-group': option.group }"
             :style="option.depth > 0 ? { paddingLeft: `${10 + option.depth * 16}px` } : null"
             :disabled="option.disabled"
             @click="choose(option)"
           >
+            <img v-if="option.img" class="pro-select-option-thumb" :src="option.img" alt="" />
             <span class="pro-select-option-label">
-              <span v-if="option.depth > 0" class="pro-select-option-branch" aria-hidden="true">└</span>{{ option.label }}
+              <span class="pro-select-option-text">
+                <span v-if="option.depth > 0" class="pro-select-option-branch" aria-hidden="true">└</span>{{ option.label }}
+              </span>
+              <small v-if="option.desc" class="pro-select-option-desc">{{ option.desc }}</small>
             </span>
             <Check v-if="index === selectedIndex" :size="14" :stroke-width="2.4" />
           </button>
@@ -89,10 +93,15 @@ function readOptions() {
     disabled: option.disabled,
     // data-depth 用于多级分类等层级下拉，选项按层级缩进展示
     depth: Math.max(0, Number(option.dataset?.depth || 0)),
+    // data-img / data-desc 用于商品等富内容选项：面板展示缩略图与副行说明
+    img: option.dataset?.img || '',
+    desc: option.dataset?.desc || '',
+    // data-group 用于分组标题行（配合 disabled）：面板中渲染为不可选的小节标题
+    group: option.dataset?.group !== undefined,
   }))
   // 选项未变化时直接跳过，避免「读选项 → 更新响应式 → 重渲染 → 再次触发」的死循环
   const signature = list
-    .map((option) => `${typeof option.value}:${String(option.value)}\u0000${option.label}\u0000${option.disabled ? 1 : 0}\u0000${option.depth}`)
+    .map((option) => `${typeof option.value}:${String(option.value)}\u0000${option.label}\u0000${option.disabled ? 1 : 0}\u0000${option.depth}\u0000${option.img}\u0000${option.desc}\u0000${option.group ? 1 : 0}`)
     .join('\u0001')
   if (signature === optionSignature) return
   optionSignature = signature

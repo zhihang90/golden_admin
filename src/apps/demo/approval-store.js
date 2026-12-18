@@ -2,6 +2,7 @@ import { computed, reactive } from 'vue'
 import { mock } from './mock.js'
 import { useAuth } from '../../framework/permission/auth.js'
 import { loadSiteMessages } from './site-message-store.js'
+import { applyInventoryDocument, rejectInventoryDocument } from './inventory-store.js'
 
 /**
  * 轻量审批数据层。
@@ -24,12 +25,33 @@ export const APPROVAL_TYPES = {
     bizType: 'product',
     chain: [{ key: 'risk', name: '风控内容审核', role: 'risk', roleLabel: '风控' }],
   },
+  'inventory-inbound': {
+    code: 'inventory-inbound',
+    name: '入库单审批',
+    bizType: 'inventory',
+    chain: [{ key: 'finance', name: '财务审核', role: 'finance', roleLabel: '财务' }],
+  },
+  'inventory-outbound': {
+    code: 'inventory-outbound',
+    name: '出库单审批',
+    bizType: 'inventory',
+    chain: [{ key: 'finance', name: '财务审核', role: 'finance', roleLabel: '财务' }],
+  },
+  'inventory-stocktake': {
+    code: 'inventory-stocktake',
+    name: '盘点单审批',
+    bizType: 'inventory',
+    chain: [{ key: 'finance', name: '财务审核', role: 'finance', roleLabel: '财务' }],
+  },
 }
 
 export const APPROVAL_ACTION_LABELS = {
   create: '新建',
   edit: '编辑',
   shelf: '上架',
+  inbound: '入库单',
+  outbound: '出库单',
+  stocktake: '盘点单',
 }
 
 export const ROLE_LABELS = {
@@ -217,11 +239,14 @@ async function createSiteMessage({ title, content, source, targetRoles, approval
 async function notifySubmitted(row) {
   const node = currentNode(row)
   const actionText = APPROVAL_ACTION_LABELS[row.action] || '变更'
+  const isInventory = row.bizType === 'inventory'
   await createSiteMessage({
-    title: `商品审批待审核：${row.bizName}`,
-    content: `${row.submitterName}提交了商品「${row.bizName}」的${actionText}申请（审批单号 ${row.id}），请核对变更内容并完成${node?.name || '审核'}。`,
-    source: '审批中心 · 商品审批',
-    targetRoles: [node?.roleLabel || '风控'],
+    title: isInventory ? `库存单据待审核：${row.bizName}` : `商品审批待审核：${row.bizName}`,
+    content: isInventory
+      ? `${row.submitterName}提交了${row.typeName}（单号 ${row.bizId}），请核对单据明细并完成${node?.name || '审核'}。`
+      : `${row.submitterName}提交了商品「${row.bizName}」的${actionText}申请（审批单号 ${row.id}），请核对变更内容并完成${node?.name || '审核'}。`,
+    source: isInventory ? '审批中心 · 库存单据' : '审批中心 · 商品审批',
+    targetRoles: [node?.roleLabel || (isInventory ? '财务' : '风控')],
     approvalId: row.id,
     tab: 'pending',
     relatedLabel: '去审批',
@@ -230,11 +255,14 @@ async function notifySubmitted(row) {
 
 async function notifyResult(row, result, opinion) {
   const reason = opinion ? `审核意见：${opinion}` : ''
+  const isInventory = row.bizType === 'inventory'
   if (result === 'approved') {
     await createSiteMessage({
-      title: `商品审批已通过：${row.bizName}`,
-      content: `您提交的商品「${row.bizName}」审批已通过，变更已正式生效。${reason}`,
-      source: '审批中心 · 商品审批',
+      title: isInventory ? `库存单据审批已通过：${row.bizName}` : `商品审批已通过：${row.bizName}`,
+      content: isInventory
+        ? `您提交的${row.typeName}「${row.bizName}」已通过审核，库存与流水已按单据完成更新。${reason}`
+        : `您提交的商品「${row.bizName}」审批已通过，变更已正式生效。${reason}`,
+      source: isInventory ? '审批中心 · 库存单据' : '审批中心 · 商品审批',
       targetRoles: [roleLabel(row.submitterRole)],
       approvalId: row.id,
       tab: 'mine',
@@ -243,13 +271,15 @@ async function notifyResult(row, result, opinion) {
     return
   }
   await createSiteMessage({
-    title: `商品审批被驳回：${row.bizName}`,
-    content: `您提交的商品「${row.bizName}」审批被驳回。${reason} 请修改后重新提交。`,
-    source: '审批中心 · 商品审批',
+    title: isInventory ? `库存单据审批被驳回：${row.bizName}` : `商品审批被驳回：${row.bizName}`,
+    content: isInventory
+      ? `您提交的${row.typeName}「${row.bizName}」审批被驳回。${reason} 请核对后重新提交。`
+      : `您提交的商品「${row.bizName}」审批被驳回。${reason} 请修改后重新提交。`,
+    source: isInventory ? '审批中心 · 库存单据' : '审批中心 · 商品审批',
     targetRoles: [roleLabel(row.submitterRole)],
     approvalId: row.id,
     tab: 'mine',
-    relatedLabel: '查看并修改',
+    relatedLabel: isInventory ? '查看审批单' : '查看并修改',
   })
 }
 
@@ -335,6 +365,39 @@ export async function submitProductApproval({ action = 'create', product, before
   return row
 }
 
+/** 提交库存单据审批：仓库提交 → 财务/管理员审核 */
+export async function submitInventoryApproval(doc) {
+  await loadApprovals()
+  const { state: authState } = useAuth()
+  const now = new Date().toISOString()
+  const typeCode = { inbound: 'inventory-inbound', outbound: 'inventory-outbound', stocktake: 'inventory-stocktake' }[doc.docType]
+  const type = APPROVAL_TYPES[typeCode]
+  if (!type) throw new Error('未知库存单据类型')
+  const payload = {
+    type: type.code,
+    typeName: type.name,
+    action: doc.docType,
+    bizType: 'inventory',
+    bizId: doc.id,
+    bizName: `${type.name.replace('审批', '')} ${doc.id}`,
+    submitterRole: authState.role,
+    submitterName: authState.user.name,
+    submitterDept: authState.user.department,
+    status: APPROVAL_STATUS.PENDING,
+    submittedAt: now,
+    chain: buildChain(type),
+    currentNode: 0,
+    lastOpinion: '',
+    snapshot: { after: { doc: clone(doc) } },
+    updatedAt: now,
+  }
+  const row = await mock.create('approvals', { id: nextApprovalId(), version: 1, ...payload })
+  upsertLocal(row)
+  await mock.update('inventoryDocs', doc.id, { approvalId: row.id })
+  await notifySubmitted(row)
+  return row
+}
+
 export async function withdrawApproval(id) {
   await loadApprovals()
   const { state: authState } = useAuth()
@@ -386,7 +449,7 @@ export async function approveApproval(id, { opinion = '' } = {}) {
     })
     return updated
   }
-  const finished = { ...row, chain: nextChain, status: APPROVAL_STATUS.APPROVED }
+  const finished = { ...row, chain: nextChain, status: APPROVAL_STATUS.APPROVED, lastOpinion: String(opinion || '').trim() }
   const writer = WRITERS[row.type]
   if (writer) await writer(finished)
   const updated = await mock.update('approvals', id, {
@@ -422,11 +485,56 @@ export async function rejectApproval(id, { opinion = '' } = {}) {
     updatedAt: now,
   })
   upsertLocal(updated)
+  const rejectHandler = REJECT_HANDLERS[row.type]
+  if (rejectHandler) await rejectHandler(updated, { reason, auditorName: authState.user.name })
   await notifyResult(updated, 'rejected', reason)
   return updated
 }
 
 /* ---------- 通过后写回正式数据 ---------- */
+
+/**
+ * SPU 承载款式与图文：审批通过后按该 SKU 提交的款式内容回写 SPU，
+ * 并同步到同款其他规格，避免同一款式出现多套图文。
+ */
+async function applySpuContent(product) {
+  if (!product?.spuId) return
+  const now = new Date().toISOString()
+  const existing = await mock.get('spus', product.spuId).catch(() => null)
+  const spu = {
+    id: product.spuId,
+    code: product.spuId,
+    name: product.name,
+    category: product.category,
+    subCategory: product.subCategory || '',
+    audience: product.audience,
+    intro: product.intro || '',
+    scenes: product.scenes || '',
+    priceDesc: product.priceDesc || '',
+    image: product.image || '',
+    gallery: product.gallery || [],
+    status: product.status,
+    createdAt: existing?.createdAt || product.createdAt || now,
+    updatedAt: now,
+  }
+  if (existing) await mock.update('spus', spu.id, spu)
+  else await mock.create('spus', { ...spu, skuCount: 1 })
+  const { list } = await mock.query('products', { page: 1, pageSize: 10000 })
+  const siblings = list.filter((item) => String(item.spuId) === String(product.spuId) && String(item.id) !== String(product.id))
+  await Promise.all(siblings.map((item) => mock.update('products', item.id, {
+    name: spu.name,
+    category: spu.category,
+    audience: spu.audience,
+    intro: spu.intro,
+    scenes: spu.scenes,
+    priceDesc: spu.priceDesc,
+    image: spu.image,
+    gallery: spu.gallery,
+    updatedAt: now,
+  })))
+  const skuCount = list.filter((item) => String(item.spuId) === String(product.spuId)).length
+  await mock.update('spus', spu.id, { skuCount })
+}
 
 async function applyProductSnapshot(approval) {
   const after = approval.snapshot?.after
@@ -436,12 +544,14 @@ async function applyProductSnapshot(approval) {
   const oldProduct = await mock.get('products', productData.id).catch(() => null)
   const nextProduct = {
     ...productData,
+    skuCode: productData.skuCode || productData.id,
     sold: oldProduct?.sold || productData.sold || 0,
     createdAt: oldProduct?.createdAt || productData.createdAt || now,
     updatedAt: now,
   }
   if (oldProduct) await mock.update('products', productData.id, nextProduct)
   else await mock.create('products', nextProduct)
+  await applySpuContent(nextProduct)
 
   const priceChanged = oldProduct && (Number(oldProduct.price) !== Number(productData.price) || oldProduct.ruleId !== productData.ruleId)
   if (priceChanged) {
@@ -460,6 +570,27 @@ async function applyProductSnapshot(approval) {
   }
 }
 
+async function applyInventorySnapshot(approval) {
+  const after = approval.snapshot?.after
+  if (!after?.doc) throw new Error('审批快照缺失，无法写回库存')
+  await applyInventoryDocument(after.doc, approval)
+}
+
+async function rejectInventorySnapshot(approval, { reason = '', auditorName = '' } = {}) {
+  const doc = approval.snapshot?.after?.doc
+  if (!doc) return
+  await rejectInventoryDocument(doc.id, { reason, auditorName })
+}
+
 const WRITERS = {
   'product-upsert': applyProductSnapshot,
+  'inventory-inbound': applyInventorySnapshot,
+  'inventory-outbound': applyInventorySnapshot,
+  'inventory-stocktake': applyInventorySnapshot,
+}
+
+const REJECT_HANDLERS = {
+  'inventory-inbound': rejectInventorySnapshot,
+  'inventory-outbound': rejectInventorySnapshot,
+  'inventory-stocktake': rejectInventorySnapshot,
 }

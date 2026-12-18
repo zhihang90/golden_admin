@@ -1,9 +1,10 @@
 <template>
   <div v-if="items.length" class="summary-bar">
     <div v-for="item in items" :key="item.label" class="summary-item" :class="item.tone">
-      <span class="summary-label">
+      <span class="summary-label" :class="{ 'has-tip': item.tip }">
         {{ item.label }}
-        <span v-if="item.tip" class="summary-tip" tabindex="0" :aria-label="item.tip">i<span class="summary-tip-text">{{ item.tip }}</span></span>
+        <span v-if="item.tip" class="summary-tip-icon" aria-hidden="true">i</span>
+        <span v-if="item.tip" class="summary-tip-text" role="tooltip">{{ item.tip }}</span>
       </span>
       <strong class="summary-value">{{ item.value }}</strong>
     </div>
@@ -45,6 +46,7 @@ defineProps({
   border-left: none;
 }
 .summary-label {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
@@ -52,6 +54,24 @@ defineProps({
   font-size: var(--fs-13);
   white-space: nowrap;
 }
+.summary-label.has-tip { cursor: help; }
+.summary-tip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--text-muted);
+  opacity: 0.45;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+.summary-label:hover .summary-tip-icon { color: var(--color-primary); opacity: 1; }
 .summary-value {
   color: var(--text-main);
   font-size: var(--fs-20);
@@ -60,26 +80,10 @@ defineProps({
 }
 .summary-item.warning .summary-value { color: var(--color-warning); }
 .summary-item.danger .summary-value { color: var(--color-danger); }
-.summary-tip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  color: var(--text-muted);
-  font-size: 10px;
-  font-style: normal;
-  line-height: 1;
-  cursor: help;
-  flex: 0 0 auto;
-}
 .summary-tip-text {
   position: absolute;
   bottom: calc(100% + 6px);
-  left: 50%;
+  left: 0;
   z-index: 10;
   width: max-content;
   max-width: 240px;
@@ -88,15 +92,15 @@ defineProps({
   background: var(--text-main);
   color: var(--bg-card);
   font-size: var(--fs-12);
+  font-weight: 400;
   line-height: 1.5;
   white-space: normal;
-  transform: translateX(-50%);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.15s ease;
 }
-.summary-tip:hover .summary-tip-text,
-.summary-tip:focus .summary-tip-text {
+.summary-label:hover .summary-tip-text,
+.summary-label:focus-within .summary-tip-text {
   opacity: 1;
   visibility: visible;
 }

@@ -27,7 +27,7 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows, roundMoney } from '../mock.js'
-import { loadCostContext, schemeCost } from '../costModel.js'
+import { loadCostContext, quotePrice } from '../costModel.js'
 import { categorySelectOptions, categoryScope } from '../categoryTree.js'
 
 const listRef = ref(null)
@@ -59,7 +59,7 @@ const columns = [
   { key: 'weight', label: '重量(克)', width: 110, align: 'right', tip: '订单黄金总克重。\n计算公式：Σ(单品克重 × 购买数量)。', formatter: (value) => Number(value || 0).toFixed(2) },
   { key: 'goodsAmount', label: '订单金额', width: 130, align: 'right', tip: '商品原价合计，不含优惠与抵扣。\n计算公式：Σ(单品售价 × 购买数量)。', formatter: (value) => `¥${money(value)}` },
   { key: 'totalAmount', label: '实际支付金额', width: 140, align: 'right', tip: '用户实付金额；当前版本无优惠、券与积分抵扣，实际支付金额等于订单金额。', formatter: (value) => `¥${money(value)}` },
-  { key: 'costPrice', label: '成本价', width: 130, align: 'right', tip: '订单商品全成本合计，含金料本金、加工费、物流包装、税费、支付结算等，按成交时刻上金所价测算。\n计算公式：Σ 各商品全成本。', formatter: (value) => `¥${money(value)}` },
+  { key: 'costPrice', label: '成本价', width: 130, align: 'right', tip: '订单商品全成本合计，含购金成本、工费、电商服务费、IT 服务费与税费，按成交时刻基础金价与成本模板测算。\n计算公式：Σ 各商品全成本。', formatter: (value) => `¥${money(value)}` },
   { key: 'marketPrice', label: '上金所实时价', width: 130, align: 'right', tip: '成交时刻上海黄金交易所 Au99.99 报价（元/克），为订单生成时的金价快照。', formatter: (value) => (value === null || value === undefined ? '-' : Number(value).toFixed(2)) },
   { key: 'salePrice', label: '销售基础金价', width: 130, align: 'right', tip: '成交时刻销售基础金价（元/克），为订单生成时的金价快照。\n计算公式：上金所实时价 + 22。', formatter: (value) => (value === null || value === undefined ? '-' : Number(value).toFixed(2)) },
 ]
@@ -73,21 +73,21 @@ function inDateRange(value, range) {
   return (!range[0] || date >= range[0]) && (!range[1] || date <= range[1])
 }
 
-/** 单个商品行的全成本（含税费/运费），按成交时刻上金所价测算 */
-function itemCost(item, productMap, ruleMap) {
+/** 单个商品行的全成本（含工费/服务费/税），按成交时刻基础金价与成本模板测算 */
+function itemCost(item, productMap) {
   const product = productMap[item.productId]
-  const rule = product ? ruleMap[product.ruleId] : null
-  if (!rule) return 0
-  const cost = schemeCost(costContext.value, rule.category, item.grams, Number(item.marketPrice || 0))
-  return cost ? Number(cost.totalCost || 0) * Number(item.quantity || 1) : 0
+  if (!product) return 0
+  const baseGold = Number(item.salePrice || item.marketPrice || 0)
+  const quote = quotePrice(costContext.value, { category: product.category }, Number(item.grams || product.grams), baseGold)
+  return quote ? Number(quote.individual.costTotal || 0) * Number(item.quantity || 1) : 0
 }
 
-function buildRow(order, productMap, ruleMap) {
+function buildRow(order, productMap) {
   const items = order.items || []
   const productCodes = [...new Set(items.map((item) => item.productId))].join('、')
   const quantity = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0)
   const weight = roundMoney(items.reduce((sum, item) => sum + Number(item.grams || 0) * Number(item.quantity || 0), 0))
-  const costPrice = roundMoney(items.reduce((sum, item) => sum + itemCost(item, productMap, ruleMap), 0))
+  const costPrice = roundMoney(items.reduce((sum, item) => sum + itemCost(item, productMap), 0))
   return {
     id: order.id,
     paidAt: order.paidAt,
@@ -104,14 +104,12 @@ function buildRow(order, productMap, ruleMap) {
 
 async function request(params) {
   const { page = 1, pageSize = 20, ...filters } = params
-  const [orderResult, ruleResult, productResult, context] = await Promise.all([
+  const [orderResult, productResult, context] = await Promise.all([
     mock.query('salesOrders', { page: 1, pageSize: 10000 }),
-    mock.query('salePremiumRules', { page: 1, pageSize: 10000 }),
     mock.query('products', { page: 1, pageSize: 1000 }),
     loadCostContext(),
   ])
   costContext.value = context
-  const ruleMap = Object.fromEntries(ruleResult.list.map((r) => [r.id, r]))
   const productMap = Object.fromEntries(productResult.list.map((p) => [p.id, p]))
 
   const scope = filters.category ? categoryScope(categoryList.value, filters.category) : null
@@ -133,7 +131,7 @@ async function request(params) {
       }
       return true
     })
-    .map((order) => buildRow(order, productMap, ruleMap))
+    .map((order) => buildRow(order, productMap))
     .sort((a, b) => new Date(b.paidAt) - new Date(a.paidAt))
 
   exportCount.value = rows.length

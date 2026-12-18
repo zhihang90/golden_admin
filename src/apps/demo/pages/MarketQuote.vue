@@ -76,10 +76,8 @@
       <!-- 国内 / 国际金价：走势图 -->
       <div v-if="trendCategory !== 'physical'" class="chart-card">
         <div class="chart-card-head">
-          <strong>{{ currentSymbol.name }}
-            <span class="stat-tip" tabindex="0" :aria-label="currentSymbol.name">i
-              <span class="stat-tip-pop">{{ currentSymbol.tip }}</span>
-            </span>
+          <strong class="stat-tip" tabindex="0" :aria-label="currentSymbol.name">{{ currentSymbol.name }}
+            <span class="stat-tip-pop">{{ currentSymbol.tip }}</span>
           </strong>
           <span class="chart-unit">{{ currentSymbol.unit }}</span>
         </div>
@@ -984,8 +982,29 @@ async function toggleNewsStatus(row) {
 .range-tab.active { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-primary); font-weight: 500; }
 
 /* tips（与会员详情持仓卡同款样式） */
-.stat-tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border: 1px solid var(--border-color); border-radius: 50%; color: var(--text-muted); font-size: 10px; font-weight: 400; cursor: help; }
-.stat-tip-pop { display: none; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 260px; padding: 10px 12px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-card); box-shadow: var(--shadow-md); color: var(--text-secondary); font-size: var(--fs-12); line-height: 1.8; text-align: left; white-space: normal; z-index: 10; }
+.stat-tip { position: relative; cursor: help; }
+/* 小号说明图标：贴在指标名后，弱化存在感 */
+.stat-tip::after {
+  content: 'i';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  margin-left: 3px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--text-muted);
+  opacity: 0.45;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1;
+  vertical-align: 1px;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+.stat-tip:hover::after { color: var(--color-primary); opacity: 1; }
+.stat-tip-pop { display: none; position: absolute; bottom: calc(100% + 8px); left: 0; width: 260px; padding: 10px 12px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-card); box-shadow: var(--shadow-md); color: var(--text-secondary); font-size: var(--fs-12); font-weight: 400; line-height: 1.8; text-align: left; white-space: normal; z-index: 10; }
 .stat-tip:hover .stat-tip-pop, .stat-tip:focus .stat-tip-pop { display: block; }
 
 /* 投资金条 */

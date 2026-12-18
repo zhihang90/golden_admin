@@ -138,7 +138,7 @@
           <div class="desc-item"><span class="desc-label">提交时间</span><span class="desc-value">{{ activeDetail.submittedAt ? formatDateTime(activeDetail.submittedAt) : '未提交（草稿）' }}</span></div>
         </div>
 
-        <section class="detail-section">
+        <section v-if="!isInventoryApproval" class="detail-section">
           <h3>变更对比</h3>
           <div class="compare-table">
             <div class="compare-row compare-head">
@@ -155,6 +155,35 @@
               <span class="compare-label">{{ row.label }}</span>
               <span class="compare-before">{{ row.beforeText }}</span>
               <span class="compare-after">{{ row.afterText }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section v-if="isInventoryApproval && inventoryDoc" class="detail-section">
+          <h3>库存单据明细</h3>
+          <div class="desc-grid inventory-doc-meta">
+            <div class="desc-item"><span class="desc-label">单据号</span><span class="desc-value">{{ inventoryDoc.docNo }}</span></div>
+            <div class="desc-item"><span class="desc-label">单据类型</span><span class="desc-value">{{ inventoryDoc.typeName }}<template v-if="inventoryDoc.subType"> · {{ inventoryDoc.subType }}</template></span></div>
+            <div class="desc-item"><span class="desc-label">仓库</span><span class="desc-value">{{ inventoryDoc.warehouse }}</span></div>
+            <div class="desc-item"><span class="desc-label">提交人</span><span class="desc-value">{{ inventoryDoc.createdByName }} · {{ formatDateTime(inventoryDoc.createdAt) }}</span></div>
+            <div v-if="inventoryDoc.supplier" class="desc-item"><span class="desc-label">供应商</span><span class="desc-value">{{ inventoryDoc.supplier }}</span></div>
+            <div v-if="inventoryDoc.relatedOrderNo" class="desc-item"><span class="desc-label">关联订单</span><span class="desc-value">{{ inventoryDoc.relatedOrderNo }}</span></div>
+            <div v-if="inventoryDoc.reason" class="desc-item"><span class="desc-label">原因 / 备注</span><span class="desc-value">{{ inventoryDoc.reason }}</span></div>
+          </div>
+          <div class="inventory-doc-list">
+            <div v-for="(item, index) in inventoryDoc.items" :key="index" class="inventory-doc-item">
+              <div class="inventory-doc-head">
+                <strong>{{ item.productName }} · {{ item.grams }}g</strong>
+                <span v-if="inventoryDoc.docType === 'inbound'">{{ item.pieces }} 件 / {{ item.totalGrams }} g · 批次 {{ item.batchNo }} · 单位成本 ¥{{ money(item.unitCost) }}/克 · 总成本 ¥{{ money(item.totalCost) }}</span>
+                <span v-else-if="inventoryDoc.docType === 'outbound'">{{ item.pieces }} 件 · 批次方式 {{ item.batchMode }}<template v-if="item.batchId">（{{ item.batchId }}）</template></span>
+                <span v-else>账面 {{ item.bookPieces }} 件 → 实盘 {{ item.actualPieces }} 件 · 差异 {{ item.diffPieces > 0 ? '+' : '' }}{{ item.diffPieces }} 件</span>
+              </div>
+              <div v-if="inventoryDoc.docType === 'outbound' && item.allocations?.length" class="inventory-allocation-list">
+                <span v-for="alloc in item.allocations" :key="alloc.batchId" class="inventory-chip">
+                  {{ alloc.batchNo }}：{{ alloc.pieces }} 件 / {{ alloc.grams }}g · ¥{{ money(alloc.unitCost) }}/克 · 成本 ¥{{ money(alloc.costAmount) }}
+                </span>
+              </div>
+              <div v-else-if="inventoryDoc.docType === 'outbound'" class="inventory-doc-empty">审核通过后按 FIFO 先进先出扣减批次并结转成本</div>
             </div>
           </div>
         </section>
@@ -410,6 +439,9 @@ const FIELD_DEFS = [
   { key: 'priceDesc', label: '价格说明', html: true },
 ]
 
+const isInventoryApproval = computed(() => activeDetail.value?.bizType === 'inventory')
+const inventoryDoc = computed(() => activeDetail.value?.snapshot?.after?.doc || null)
+
 const fieldDiffRows = computed(() => {
   const snapshot = activeDetail.value?.snapshot
   if (!snapshot?.after?.product) return []
@@ -655,4 +687,13 @@ watch(() => auth.state.role, () => {
 .chain-opinion { margin: 4px 0 0; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); background: var(--bg-muted); color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.6; }
 .review-input { width: 100%; resize: vertical; }
 .withdraw-text { margin: 0; color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.7; }
+
+.inventory-doc-meta { margin-bottom: var(--space-md); }
+.inventory-doc-list { display: flex; flex-direction: column; gap: var(--space-sm); }
+.inventory-doc-item { padding: var(--space-md); border: 1px solid var(--border-light); border-radius: var(--radius-md); }
+.inventory-doc-head { display: flex; flex-direction: column; gap: var(--space-xs); font-size: var(--fs-13); }
+.inventory-doc-head span { color: var(--text-secondary); font-size: var(--fs-12); }
+.inventory-allocation-list { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-sm); }
+.inventory-chip { padding: 2px 8px; border-radius: var(--radius-sm); background: var(--bg-muted); color: var(--text-secondary); font-size: var(--fs-12); }
+.inventory-doc-empty { margin-top: var(--space-sm); color: var(--text-muted); font-size: var(--fs-12); }
 </style>

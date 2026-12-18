@@ -9,9 +9,10 @@
         <div class="card-body">
           <div class="summary-grid">
             <div v-for="item in summaryCards" :key="item.key" class="summary-item">
-              <span class="summary-label">
+              <span class="summary-label" :class="{ 'has-tip': item.tip }">
                 {{ item.label }}
-                <span class="summary-tip" tabindex="0" :aria-label="item.tip">i<span class="summary-tip-text">{{ item.tip }}</span></span>
+                <span v-if="item.tip" class="summary-tip-icon" aria-hidden="true">i</span>
+                <span v-if="item.tip" class="summary-tip-text" role="tooltip">{{ item.tip }}</span>
               </span>
               <strong class="summary-value" :class="item.tone">{{ item.value }}<em v-if="item.unit">{{ item.unit }}</em></strong>
             </div>
@@ -331,26 +332,28 @@ onActivated(() => {
 .summary-item:nth-child(odd) { padding-left: 0; border-right: 1px solid var(--border-light); }
 .summary-item:nth-child(even) { padding-right: 0; }
 .summary-item:nth-child(-n+4) { border-bottom: 1px solid var(--border-light); }
-.summary-label { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--text-muted); font-size: var(--fs-13); }
-.summary-value { color: var(--text-main); font-size: var(--fs-20); font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
-.summary-value em { margin-left: 3px; color: var(--text-muted); font-size: var(--fs-13); font-style: normal; font-weight: 400; }
-/* 指标说明：悬浮「i」以气泡展示，交互与列表页统计条保持一致 */
-.summary-tip {
-  position: relative;
+.summary-label { position: relative; display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--text-muted); font-size: var(--fs-13); }
+.summary-label.has-tip { cursor: help; }
+.summary-tip-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: none;
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border: 1px solid currentColor;
   border-radius: 50%;
   color: var(--text-muted);
-  font-size: 10px;
+  opacity: 0.45;
+  font-size: 9px;
   font-style: normal;
+  font-weight: 500;
   line-height: 1;
-  cursor: help;
+  transition: opacity 0.15s ease, color 0.15s ease;
 }
+.summary-label:hover .summary-tip-icon { color: var(--color-primary); opacity: 1; }
+.summary-value { color: var(--text-main); font-size: var(--fs-20); font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.summary-value em { margin-left: 3px; color: var(--text-muted); font-size: var(--fs-13); font-style: normal; font-weight: 400; }
+/* 指标说明：悬浮指标名称以气泡展示，不再单独渲染「i」图标 */
 .summary-tip-text {
   position: absolute;
   bottom: calc(100% + 6px);
@@ -364,14 +367,15 @@ onActivated(() => {
   color: var(--bg-card);
   font-size: var(--fs-12);
   font-style: normal;
+  font-weight: 400;
   line-height: 1.5;
   white-space: normal;
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.15s ease;
 }
-.summary-tip:hover .summary-tip-text,
-.summary-tip:focus .summary-tip-text {
+.summary-label:hover .summary-tip-text,
+.summary-label:focus-within .summary-tip-text {
   opacity: 1;
   visibility: visible;
 }

@@ -18,6 +18,9 @@ import {
   FileText,
   Percent,
   Calculator,
+  Factory,
+  LayoutGrid,
+  Warehouse,
   // 交易中心
   ShoppingCart,
   PackageCheck,
@@ -65,6 +68,9 @@ export const menuIcons = {
   'file-text': FileText,
   percent: Percent,
   calculator: Calculator,
+  factory: Factory,
+  'layout-grid': LayoutGrid,
+  warehouse: Warehouse,
   // 交易中心
   'shopping-cart': ShoppingCart,
   'package-check': PackageCheck,

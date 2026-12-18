@@ -2,13 +2,13 @@
   <div class="member-list-page">
     <ListPage
       ref="listRef"
-      title="会员列表"
-      description="查看会员实名、账号状态与交易消费汇总"
+      title="客户列表"
+      description="查看客户实名、账号状态与交易消费汇总"
       :fields="fields"
       :columns="columns"
       :request="request"
       :page-size="20"
-      empty-text="暂无符合条件的会员"
+      empty-text="暂无符合条件的客户"
     >
       <template #actions>
         <button class="btn" type="button" v-permission="'member:edit'" @click="openTagManage">标签管理</button>
@@ -66,13 +66,11 @@
 
         <div class="holding-card">
           <div class="holding-main">
-            <span class="stat-label">预估总价（元）
-              <span class="stat-tip" tabindex="0" aria-label="预估总价说明">i
-                <span class="stat-tip-pop">
+            <span class="stat-label stat-tip" tabindex="0" aria-label="预估总价说明">预估总价（元）
+              <span class="stat-tip-pop">
                   1、预估总价 = 总克重 × 上金所实时金价，金价刷新时同步更新。<br />
                   2、预估收益 = 预估总价 − 购入总价，仅作持仓参考，不代表实际成交。<br />
                   3、该金额为持仓参考市值，需变现后到账，不能直接提现。
-                </span>
               </span>
             </span>
             <strong>¥{{ money(holding.estimate) }}</strong>
@@ -654,8 +652,29 @@ onActivated(() => {
 .holding-sub span { color: var(--text-muted); font-size: var(--fs-12); }
 .holding-sub strong { font-size: var(--fs-16); font-variant-numeric: tabular-nums; }
 .stat-label { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: var(--fs-12); }
-.stat-tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border: 1px solid var(--border-color); border-radius: 50%; color: var(--text-muted); font-size: 10px; cursor: help; }
-.stat-tip-pop { display: none; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 320px; padding: 10px 12px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-card); box-shadow: var(--shadow-md); color: var(--text-secondary); font-size: var(--fs-12); line-height: 1.8; text-align: left; white-space: normal; z-index: 10; }
+.stat-tip { position: relative; cursor: help; }
+/* 小号说明图标：贴在指标名后，弱化存在感 */
+.stat-tip::after {
+  content: 'i';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  margin-left: 3px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--text-muted);
+  opacity: 0.45;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1;
+  vertical-align: 1px;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+.stat-tip:hover::after { color: var(--color-primary); opacity: 1; }
+.stat-tip-pop { display: none; position: absolute; bottom: calc(100% + 8px); left: 0; width: 320px; padding: 10px 12px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-card); box-shadow: var(--shadow-md); color: var(--text-secondary); font-size: var(--fs-12); line-height: 1.8; text-align: left; white-space: normal; z-index: 10; }
 .stat-tip:hover .stat-tip-pop, .stat-tip:focus .stat-tip-pop { display: block; }
 .stat-profit.up { color: var(--color-danger); }
 .stat-profit.down { color: var(--color-success, #16a34a); }

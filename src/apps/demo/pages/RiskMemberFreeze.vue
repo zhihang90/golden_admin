@@ -15,13 +15,13 @@
 
     <ListPage
       ref="listRef"
-      title="会员冻结"
-      description="管理因风控命中的会员冻结记录，支持人工冻结、解冻与全流程追溯"
+      title="客户冻结"
+      description="管理因风控命中的客户冻结记录，支持人工冻结、解冻与全流程追溯"
       :fields="fields"
       :columns="columns"
       :request="request"
       :page-size="10"
-      empty-text="暂无会员冻结记录"
+      empty-text="暂无客户冻结记录"
     >
       <template #toolbar>
         <div class="summary-line">
@@ -52,7 +52,7 @@
       </template>
     </ListPage>
 
-    <ProModal v-model:visible="detailVisible" title="会员冻结详情" width="720px" :show-footer="false" height="min(calc(100vh - 48px), 560px)">
+    <ProModal v-model:visible="detailVisible" title="客户冻结详情" width="720px" :show-footer="false" height="min(calc(100vh - 48px), 560px)">
       <div v-if="detail" class="detail-stack">
         <div class="detail-hero">
           <div class="hero-main">

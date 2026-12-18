@@ -272,10 +272,16 @@ const productDetailContent = {
   },
 }
 
+/** 价格本行编码前缀：商品通过「分类前缀 + 克重」关联价格本行 */
+const RULE_PREFIX = {
+  bar: 'SPR-BAR', 'bar-invest': 'SPR-BAR', zodiac: 'SPR-ZODIAC', 'zodiac-festival': 'SPR-ZODIAC',
+  coin: 'SPR-COIN', material: 'SPR-RAW',
+}
+
 /**
  * 商品基础资料：一个 SKU 即一个商品。
  * 多克重商品按规格拆分为多条独立商品记录，id 带克重后缀；单规格商品沿用原 id。
- * specs 每项为 [克重, 售价, 库存, 预警阈值, 定价规则编码]。
+ * specs 每项为 [克重, 售价, 库存, 预警阈值, 兜底定价规则编码]。
  */
 const productBaseSeed = [
   {
@@ -293,6 +299,7 @@ const productBaseSeed = [
   {
     id: 'zodiac-legacy', name: '丁未羊年传世金条', category: 'zodiac', audience: 'enterprise',
     image: productImages.zodiac, status: '未上架', sold: 12,
+    pricingMethod: '个别计价',
     specs: [[30, 19150, 7, 5, 'SPR-ZODIAC-01'], [50, 31900, 5, 5, 'SPR-ZODIAC-01'], [100, 63800, 0, 5, 'SPR-ZODIAC-01']],
     updatedAt: daysAgo(1), createdAt: daysAgo(28),
   },
@@ -364,10 +371,66 @@ const productBaseSeed = [
   },
 ]
 
-const products = productBaseSeed.flatMap((base) => {
+const productStockSeed = {}
+const spus = []
+const skuIdBySeedKey = {}
+const usedSpuCodes = new Set()
+const usedSkuCodes = new Set()
+
+/** 编码日期段取建档日，SPU / SKU 编码形如 SPU-20261201、SKU-20261201-01 */
+function codeDateOf(iso) {
+  const date = new Date(iso)
+  return `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`
+}
+
+/**
+ * 商品拆 SPU + SKU：
+ * SPU 承载款式与图文（名称、分类、销售对象、图片、详情），SKU 承载克重与库存；
+ * SKU 编码是全系统唯一关联键，库存批次、出入库单据、订单与审批都按 SKU 编码关联。
+ */
+const products = []
+productBaseSeed.forEach((base) => {
+  const date = codeDateOf(base.createdAt)
+  let spuCode = `SPU-${date}`
+  let spuDup = 1
+  while (usedSpuCodes.has(spuCode)) spuCode = `SPU-${date}${String(++spuDup).padStart(2, '0')}`
+  usedSpuCodes.add(spuCode)
   const multi = base.specs.length > 1
-  return base.specs.map(([grams, price, stock, threshold, ruleId]) => ({
-    id: multi ? `${base.id}-${grams}g` : base.id,
+  const skuList = base.specs.map(([grams, price, stock, threshold, specRuleId], specIndex) => {
+    let skuCode = `SKU-${date}-${String(specIndex + 1).padStart(2, '0')}`
+    let skuDup = specIndex + 1
+    while (usedSkuCodes.has(skuCode)) skuCode = `SKU-${date}-${String(++skuDup).padStart(2, '0')}`
+    usedSkuCodes.add(skuCode)
+    skuIdBySeedKey[multi ? `${base.id}-${grams}g` : base.id] = skuCode
+    productStockSeed[skuCode] = stock
+    const prefix = RULE_PREFIX[base.category]
+    const ruleId = prefix ? `${prefix}-${grams}G` : specRuleId
+    return {
+      id: skuCode,
+      skuCode,
+      spuId: spuCode,
+      name: base.name,
+      category: base.category,
+      ...(base.subCategory ? { subCategory: base.subCategory } : {}),
+      audience: base.audience,
+      image: base.image,
+      gallery: [base.image],
+      status: base.status,
+      grams,
+      price,
+      threshold,
+      ruleId,
+      sold: base.sold,
+      ...(base.pricingMethod ? { pricingMethod: base.pricingMethod } : {}),
+      ...(productDetailContent[base.id] || {}),
+      updatedAt: base.updatedAt,
+      createdAt: base.createdAt,
+    }
+  })
+  products.push(...skuList)
+  spus.push({
+    id: spuCode,
+    code: spuCode,
     name: base.name,
     category: base.category,
     ...(base.subCategory ? { subCategory: base.subCategory } : {}),
@@ -375,21 +438,19 @@ const products = productBaseSeed.flatMap((base) => {
     image: base.image,
     gallery: [base.image],
     status: base.status,
-    grams,
-    price,
-    stock,
-    threshold,
-    ruleId,
-    sold: base.sold,
+    skuCount: skuList.length,
     ...(productDetailContent[base.id] || {}),
     updatedAt: base.updatedAt,
     createdAt: base.createdAt,
-  }))
+  })
 })
 mock.seed('products', products)
+mock.seed('spus', spus)
 
-/** 销售定价规则编码前缀：商品与规则通过同一分类前缀的编码关联 */
-const RULE_PREFIX = { bar: 'SPR-BAR', 'bar-invest': 'SPR-BAR', zodiac: 'SPR-ZODIAC', coin: 'SPR-COIN', material: 'SPR-RAW' }
+/** 种子数据按可读键名书写，落库统一转成 SKU 编码，保证全系统只认 SKU 编码 */
+function skuOf(seedKey) {
+  return skuIdBySeedKey[seedKey] || seedKey
+}
 
 /** 分类商品数：一级分类包含其子分类下的商品，二级分类只统计自身归类的商品 */
 function categoryProductCount(codes) {
@@ -409,75 +470,696 @@ const productCategories = [
 mock.seed('productCategories', productCategories)
 
 /* ---------- 商品中心：成本管理 ----------
- * 成本参数存放全局默认口径（费率一律存小数，0.13 = 13%）；
- * 分类覆盖只存差异科目，留空的科目沿用全局；
- * 成本方案按「商品分类 × 克重规格」维护生产加工及损耗费，其余科目由参数推导。
+ * 成本 = 入库成本（在库批次加权，含购金成本 + 工费 + 其他费用）+ 销售成本科目；
+ * costParams 存通用科目，分类差异科目只存差异项，未填写的科目按 0 计算；
+ * 成本方案按「商品分类 × 克重规格」维护，科目口径由销售成本科目决定。
  */
 const costParams = [{
   id: 'CST-PARAM',
-  materialRate: 0.00035, insuranceRate: 0.006, insuranceCap: 2550,
+  insuranceRate: 0.0025, insuranceCap: 500,
   vatRate: 0.13, inputVatRate: 0.13, surtaxRate: 0.12, consumptionRate: 0, stampRate: 0.0003,
   paymentRate: 0.003, settlementRate: 0.0008,
+  ecomRate: 0.008, itRate: 0.002,
   freight: 15, packaging: 1.5, certificate: 1, pricingSoftware: 1,
+  // 自定义科目数值与科目定义（costParamFields）同键存放
+  auditFee: 8,
   updatedAt: hoursAgo(9), createdAt: daysAgo(85), operator: '李静',
 }]
 mock.seed('costParams', costParams)
 
+/* 销售成本科目自定义分组与科目：内置分组由 costModel.js 提供，这里只存用户新增的部分 */
+const costParamGroups = [{
+  id: 'CST-GRP-INSURANCE', key: 'custom-extra',
+  title: '自定义费用', caption: '自定义分组示例：按入库成本、售价或按单计取的附加成本',
+  builtin: false, sort: 1, status: '启用', operator: '李静', createdAt: daysAgo(30),
+}]
+mock.seed('costParamGroups', costParamGroups)
+
+const costParamFields = [{
+  id: 'CST-FLD-AUDIT', key: 'auditFee', groupKey: 'custom-extra',
+  label: '第三方质检费', basis: 'order-fixed', percent: false, unit: '元/单',
+  builtin: false, sort: 1, status: '启用', createdAt: daysAgo(30),
+}]
+mock.seed('costParamFields', costParamFields)
+
+/* 分类差异科目：只填与通用科目不同的项，留空沿用通用科目 */
 const costCategoryOverrides = [
   {
     id: 'CST-OVR-MATERIAL', category: 'material',
     freight: 2, packaging: 0, certificate: 0, pricingSoftware: 0,
     insuranceRate: 0, paymentRate: 0, settlementRate: 0.0008,
+    ecomRate: 0.0005, itRate: 0.001,
     remark: '金料对公转账、客户自提：无包装、无证书、无保价与第三方支付',
+    updatedAt: hoursAgo(9), operator: '李静',
+  },
+  {
+    id: 'CST-OVR-ZODIAC', category: 'zodiac',
+    ecomRate: 0.01, itRate: 0.002,
+    remark: '生肖金条为工艺金，电商渠道推广费率略高于投资金条',
     updatedAt: hoursAgo(9), operator: '李静',
   },
 ]
 mock.seed('costCategoryOverrides', costCategoryOverrides)
 
-const investCostTiers = [[1, 8], [2, 8], [5, 20], [10, 8], [20, 16], [30, 24], [50, 25], [100, 50], [200, 100], [500, 250], [1000, 500]]
-const rawCostTiers = [[100, 50], [200, 100], [500, 250], [1000, 500]]
-const zodiacCostTiers = [[1, 12], [20, 18], [30, 22], [50, 28], [100, 45], [200, 80]]
-const coinCostTiers = [[2, 15]]
-const costSchemes = [
-  ...investCostTiers.map(([grams, processingFee], index) => ({
-    id: `CST-INVEST-${grams}G`, category: 'bar-invest', categoryName: '投资金条', grams, processingFee,
-    status: '启用', version: 'V1.0', operator: '李静',
-    remark: `投资金条 ${grams} 克 · 加工及损耗 ${processingFee} 元/单`,
-    updatedAt: daysAgo(index * 0.3), createdAt: daysAgo(60 - index),
-  })),
-  ...zodiacCostTiers.map(([grams, processingFee], index) => ({
-    id: `CST-ZODIAC-${grams}G`, category: 'zodiac', categoryName: '生肖金条', grams, processingFee,
-    status: '启用', version: 'V1.0', operator: '李静',
-    remark: `生肖金条 ${grams} 克 · 加工及损耗 ${processingFee} 元/单`,
-    updatedAt: daysAgo(index * 0.3), createdAt: daysAgo(58 - index),
-  })),
-  ...coinCostTiers.map(([grams, processingFee], index) => ({
-    id: `CST-COIN-${grams}G`, category: 'coin', categoryName: '金币', grams, processingFee,
-    status: '启用', version: 'V1.0', operator: '李静',
-    remark: `金币 ${grams} 克 · 加工及损耗 ${processingFee} 元/单`,
-    updatedAt: daysAgo(index * 0.3), createdAt: daysAgo(56 - index),
-  })),
-  ...rawCostTiers.map(([grams, processingFee], index) => ({
-    id: `CST-RAW-${grams}G`, category: 'material', categoryName: '金料', grams, processingFee,
-    status: '启用', version: 'V1.0', operator: '李静',
-    remark: `金料 ${grams} 克 · 加工及损耗 ${processingFee} 元/单`,
-    updatedAt: daysAgo(1 + index * 0.3), createdAt: daysAgo(40 - index),
-  })),
-]
-mock.seed('costSchemes', costSchemes)
+/* ---------- 成本方案已改为「按价格行的分类 × 克重实时测算」，不再逐行落库 ---------- */
 
-const stockRecords = [
-  { id: 'STK20261122001', productId: 'bean', productName: '足金金豆', grams: 1, changeType: '销售出库', beforeStock: 8, changeQuantity: -4, afterStock: 4, reason: '销售订单支付成功自动扣减', operator: '系统', createdAt: hoursAgo(6) },
-  { id: 'STK20261122002', productId: 'bar-sheet-10g', productName: '足金金条 AU9999 薄片款', grams: 10, changeType: '采购入库', beforeStock: 16, changeQuantity: 10, afterStock: 26, reason: '本周安全库存补货', operator: '林晓', createdAt: hoursAgo(9) },
-  { id: 'STK20261121001', productId: 'zodiac-bar-100g', productName: '丁未羊年贺岁金条', grams: 100, changeType: '盘点调整', beforeStock: 5, changeQuantity: -1, afterStock: 4, reason: '月度盘点差异调整', operator: '仓储管理员', createdAt: daysAgo(1) },
-  { id: 'STK20261120001', productId: 'bar-cf-10g', productName: '足金金条 AU9999 CF款', grams: 10, changeType: '取消回补', beforeStock: 11, changeQuantity: 1, afterStock: 12, reason: '订单取消自动回补库存', operator: '系统', createdAt: daysAgo(2) },
+/* ---------- 价格本：币种 / 区域 / 生效期 + 金价涨跌两档溢价比例 ---------- */
+const priceBooks = [{
+  id: 'PB-CNY-01', name: '人民币标准价格本', currency: 'CNY', region: '中国大陆',
+  riseRatio: 0.08, fallRatio: 0.02,
+  effectiveFrom: daysAgo(30), status: '启用',
+  remark: '基础金价高于购金成本时按 8% 计入溢价，低于时按 2% 补回',
+  updatedAt: hoursAgo(2), createdAt: daysAgo(95), operator: '林晓',
+}]
+mock.seed('priceBooks', priceBooks)
+
+/* ---------- 金价快照：每日一条，展示价按最近一次快照实时算出，订单按下单时点快照回溯 ---------- */
+const goldSnapshots = [
+  { id: 'GS-20261217', date: daysAgo(0).slice(0, 10), price: 608, openPrice: 603.56, source: '上金所 Au99.99', capturedAt: hoursAgo(1), operator: '系统', remark: '当日最近一次金价快照' },
+  { id: 'GS-20261216', date: daysAgo(1).slice(0, 10), price: 605.2, openPrice: 603.56, source: '上金所 Au99.99', capturedAt: daysAgo(1), operator: '系统', remark: '收盘快照' },
+  { id: 'GS-20261215', date: daysAgo(2).slice(0, 10), price: 601.8, openPrice: 599.4, source: '上金所 Au99.99', capturedAt: daysAgo(2), operator: '系统', remark: '收盘快照' },
+  { id: 'GS-20261214', date: daysAgo(3).slice(0, 10), price: 598.6, openPrice: 600.1, source: '上金所 Au99.99', capturedAt: daysAgo(3), operator: '系统', remark: '收盘快照' },
+  { id: 'GS-20261213', date: daysAgo(4).slice(0, 10), price: 600.4, openPrice: 597.2, source: '上金所 Au99.99', capturedAt: daysAgo(4), operator: '系统', remark: '收盘快照' },
 ]
-mock.seed('stockRecords', stockRecords)
+mock.seed('goldSnapshots', goldSnapshots)
+
+/* ---------- 商品中心：供应商档案（入库供应商主数据） ---------- */
+
+const suppliers = [
+  {
+    id: 1, code: 'SUP-001', name: '深圳黄金供应链有限公司', type: '上金所会员单位',
+    contact: '陈国华', phone: '13800138001', location: '广东·深圳',
+    settlement: '账期', accountDays: 30, sgeMemberNo: 'SGE-M0668',
+    qualificationExpiry: daysAgo(-200).slice(0, 10), status: '合作中',
+    remark: '金条、金料主供应商', createdAt: daysAgo(300),
+  },
+  {
+    id: 2, code: 'SUP-002', name: '上海金裕贵金属精炼有限公司', type: '精炼厂',
+    contact: '林志强', phone: '13700137002', location: '上海·浦东',
+    settlement: '款到发货', accountDays: 0, sgeMemberNo: 'SGE-M1142',
+    qualificationExpiry: daysAgo(-90).slice(0, 10), status: '合作中',
+    remark: '金料精炼加工，款到发货', createdAt: daysAgo(260),
+  },
+  {
+    id: 3, code: 'SUP-003', name: '深圳市宝祥贵金属贸易有限公司', type: '贸易商',
+    contact: '郑晓峰', phone: '13500135003', location: '广东·深圳',
+    settlement: '货到付款', accountDays: 0, sgeMemberNo: '',
+    qualificationExpiry: daysAgo(-25).slice(0, 10), status: '合作中',
+    remark: '工艺金条与金币补充采购', createdAt: daysAgo(180),
+  },
+  {
+    id: 4, code: 'SUP-004', name: '香港金宝隆国际贵金属有限公司', type: '贸易商',
+    contact: '何志明', phone: '13600136004', location: '香港·中环',
+    settlement: '账期', accountDays: 15, sgeMemberNo: 'HKG-G2231',
+    qualificationExpiry: daysAgo(30).slice(0, 10), status: '暂停',
+    remark: '进口渠道资质到期后暂缓合作', createdAt: daysAgo(150),
+  },
+]
+mock.seed('suppliers', suppliers)
+
+/* ---------- 商品中心：仓库档案（单仓多库区 / 库位） ---------- */
+
+/* ---------- 商品中心：仓库档案（多仓模型，当前仅启用一个仓） ----------
+ * 仓库是独立档案：单据与批次按仓库名称归属，未标注仓库的批次归入默认仓；
+ * 新增仓库后即可分别入库、盘点与统计，无需改动页面与计算逻辑。
+ */
+const warehouses = [
+  {
+    id: 1, code: 'WH-SZ-01', name: '安盛华深圳仓',
+    address: '广东省深圳市罗湖区水贝珠宝园区 A 座 3 层',
+    manager: '王磊', phone: '13800138005',
+    isDefault: true, status: '启用',
+    remark: '唯一在用仓库，成品金条、金料与金币集中存放，出入库均在本仓执行',
+    createdAt: daysAgo(300), updatedAt: daysAgo(12), operator: '王磊',
+  },
+]
+mock.seed('warehouses', warehouses)
+
+/* ---------- 商品库存：批次 / 单据 / 库存流水（单仓库：安盛华深圳仓） ---------- */
+
+const INVENTORY_WAREHOUSE = '安盛华深圳仓'
+const inventoryBatches = []
+const inventoryMovements = []
+const inventoryDocs = []
+const inventorySeedApprovals = []
+const inventoryRunningStock = {}
+let batchSeq = 0
+let movementSeq = 0
+
+function addInventoryMovement(data) {
+  movementSeq += 1
+  inventoryMovements.push({ id: `MV${String(movementSeq).padStart(6, '0')}`, ...data })
+}
+
+function currentStockPieces(productId) {
+  return Number(inventoryRunningStock[productId] || 0)
+}
+
+function nextBatchCode() {
+  batchSeq += 1
+  return `B202612${String(batchSeq).padStart(4, '0')}`
+}
+
+/* 期初建账批次：按商品库存拆分 1~3 个批次，展示不同进价与 FIFO 场景 */
+const CRAFT_FEE_BY_CATEGORY = { 'bar-invest': 8, zodiac: 12, coin: 15, material: 0 }
+const qcItemsByProduct = {}
+products.forEach((product, index) => {
+  const stock = Number(productStockSeed[product.id] || 0)
+  if (!stock) return
+  const unitBase = roundMoney(588 + (index % 6) * 3)
+  let parts
+  if (stock >= 18) {
+    const first = Math.floor(stock * 0.5)
+    const second = Math.floor(stock * 0.3)
+    parts = [first, second, stock - first - second]
+  } else if (stock >= 10) {
+    parts = [Math.floor(stock * 0.6), stock - Math.floor(stock * 0.6)]
+  } else {
+    parts = [stock]
+  }
+  parts.forEach((pieces, partIndex) => {
+    if (!pieces) return
+    const id = `B202611${String(batchSeq + 1).padStart(4, '0')}`
+    batchSeq += 1
+    const grams = Number(product.grams)
+    const totalGrams = roundMoney(pieces * grams)
+    const unitCost = roundMoney(unitBase + partIndex * 12)
+    const initCost = roundMoney(totalGrams * unitCost)
+    const inDate = daysAgo(20 - (index % 10) - partIndex * 2)
+    const craftFee = CRAFT_FEE_BY_CATEGORY[product.category] || 0
+    inventoryBatches.push({
+      id, batchNo: id, productId: product.id, productName: product.name, productCode: product.id,
+      category: product.category, grams, supplier: '深圳黄金供应链有限公司', sourceType: '期初入库',
+      sourceDocNo: 'QC20261101001', warehouse: INVENTORY_WAREHOUSE, inDate,
+      initPieces: pieces, initGrams: totalGrams, remainingPieces: pieces, remainingGrams: totalGrams,
+      lockedPieces: 0, lockedGrams: 0, unitCost, initCost,
+      costDetail: { goldPrice: roundMoney(unitCost - craftFee), craftFee, otherCost: 0 },
+    })
+    const beforePieces = inventoryRunningStock[product.id] || 0
+    const afterPieces = beforePieces + pieces
+    inventoryRunningStock[product.id] = afterPieces
+    addInventoryMovement({
+      docNo: 'QC20261101001', docType: '期初入库', movementType: '期初入库',
+      productId: product.id, productName: product.name, productCode: product.id, grams,
+      batchId: id, batchNo: id, changePieces: pieces, changeGrams: totalGrams,
+      beforePieces, beforeGrams: roundMoney(beforePieces * grams), afterPieces, afterGrams: roundMoney(afterPieces * grams),
+      unitCost, amount: initCost, operator: '系统初始化', reason: '历史库存期初建账',
+      warehouse: INVENTORY_WAREHOUSE, createdAt: inDate,
+    })
+    const item = qcItemsByProduct[product.id] || {
+      productId: product.id, productName: product.name, productCode: product.id, category: product.category,
+      grams, pieces: 0, totalGrams: 0, totalCost: 0, batchNos: [],
+    }
+    item.pieces += pieces
+    item.totalGrams = roundMoney(item.totalGrams + totalGrams)
+    item.totalCost = roundMoney(item.totalCost + initCost)
+    item.batchNos.push(id)
+    qcItemsByProduct[product.id] = item
+  })
+})
+
+/* 期初入库单据：期初批次统一挂到一张历史建账单上，便于流水与批次来源追溯 */
+{
+  const items = Object.values(qcItemsByProduct).map((item) => ({
+    ...item,
+    goldPrice: 0,
+    craftFee: 0,
+    otherCost: 0,
+    unitCost: item.totalGrams > 0 ? roundMoney(item.totalCost / item.totalGrams) : 0,
+    batchNo: item.batchNos.length > 1 ? `${item.batchNos[0]} 等${item.batchNos.length}个批次` : item.batchNos[0],
+  }))
+  if (items.length) {
+    const firstInDate = inventoryBatches.reduce((earliest, batch) => (String(batch.inDate) < String(earliest) ? batch.inDate : earliest), inventoryBatches[0]?.inDate || daysAgo(20))
+    const createdByName = '系统初始化'
+    inventoryDocs.push({
+      id: 'QC20261101001', docNo: 'QC20261101001', docType: 'inbound', typeName: '入库单', subType: '期初入库',
+      supplier: '历史库存建账', relatedOrderNo: '', remark: '系统上线时的历史库存期初建账，批次按历史采购成本入账', reason: '期初建账',
+      attachments: [], purchaseDate: String(firstInDate).slice(0, 10), purchaseOrderNo: '', stocktakeType: '',
+      warehouse: INVENTORY_WAREHOUSE, items, status: '已通过',
+      createdByRole: 'super_admin', createdByName, createdAt: firstInDate, auditedAt: firstInDate, auditedByName: '李静',
+      auditOpinion: '期初数量与账面一致，同意建账',
+    })
+  }
+}
+
+/* 部分锁定示例：待发货订单占用 50g 贺岁金条首个批次 2 件 */
+{
+  const lockedBatch = inventoryBatches.find((batch) => batch.productId === skuOf('zodiac-bar-50g'))
+  if (lockedBatch) {
+    lockedBatch.lockedPieces = Math.min(2, lockedBatch.remainingPieces)
+    lockedBatch.lockedGrams = roundMoney(lockedBatch.lockedPieces * lockedBatch.grams)
+  }
+}
+
+/** 订单锁定占用记录：待发货订单锁定的批次库存，供商品/批次页「占用明细」弹层展示 */
+const inventoryLocks = []
+if (inventoryBatches.some((batch) => batch.productId === skuOf('zodiac-bar-50g') && Number(batch.lockedPieces) > 0)) {
+  inventoryLocks.push({
+    id: 'LK20261216001',
+    orderNo: 'SO20261216001',
+    customerName: '王磊',
+    productId: skuOf('zodiac-bar-50g'),
+    productName: '丁未羊年贺岁金条',
+    batchId: inventoryBatches.find((batch) => batch.productId === skuOf('zodiac-bar-50g') && Number(batch.lockedPieces) > 0)?.id || '',
+    grams: 50,
+    pieces: 2,
+    lockedGrams: 100,
+    lockPrice: 31900,
+    status: '占用中',
+    lockedAt: hoursAgo(30),
+  })
+}
+mock.seed('inventoryLocks', inventoryLocks)
+
+/* 锁定流水示例：锁定不改变在库数量，但要在批次变动记录中留痕，保证「入库数量 → 变动 → 剩余库存」可逐行核对 */
+if (inventoryLocks.length) {
+  const lock = inventoryLocks[0]
+  const lockBatch = inventoryBatches.find((batch) => batch.id === lock.batchId)
+  const stockPieces = inventoryRunningStock[lock.productId] || 0
+  const stockGrams = roundMoney(stockPieces * Number(lock.grams || 0))
+  addInventoryMovement({
+    docNo: lock.orderNo, docType: '销售订单', movementType: '订单锁定',
+    productId: lock.productId, productName: lock.productName, productCode: lock.productId,
+    grams: lock.grams, batchId: lock.batchId, batchNo: lock.batchId,
+    changePieces: 0, changeGrams: 0,
+    beforePieces: stockPieces, beforeGrams: stockGrams, afterPieces: stockPieces, afterGrams: stockGrams,
+    unitCost: lockBatch?.unitCost || 0, amount: 0, operator: '系统',
+    reason: `订单 ${lock.orderNo} 锁定占用 ${lock.pieces} 件 / ${lock.lockedGrams} g`,
+    warehouse: INVENTORY_WAREHOUSE, createdAt: lock.lockedAt,
+    holdPieces: lock.pieces, holdGrams: lock.lockedGrams,
+  })
+}
+
+/* 已售罄批次示例：历史小额采购批次已全部售出 */
+{
+  const product = products.find((item) => item.id === skuOf('bar-cf-10g'))
+  if (product) {
+    const soldBatchId = 'B20261020001'
+    const grams = Number(product.grams)
+    const soldPieces = 3
+    inventoryBatches.push({
+      id: soldBatchId, batchNo: soldBatchId, productId: product.id, productName: product.name, productCode: product.id,
+      category: product.category, grams, supplier: '深圳黄金供应链有限公司', sourceType: '采购入库',
+      sourceDocNo: 'RK20261020001', warehouse: INVENTORY_WAREHOUSE, inDate: daysAgo(38),
+      initPieces: soldPieces, initGrams: roundMoney(soldPieces * grams), remainingPieces: 0, remainingGrams: 0,
+      lockedPieces: 0, lockedGrams: 0, unitCost: 576, initCost: roundMoney(soldPieces * grams * 576),
+    })
+    addInventoryMovement({
+      docNo: 'RK20261020001', docType: '入库单', movementType: '采购入库', productId: product.id, productName: product.name, productCode: product.id,
+      grams, batchId: soldBatchId, batchNo: soldBatchId, changePieces: soldPieces, changeGrams: roundMoney(soldPieces * grams),
+      beforePieces: 0, beforeGrams: 0, afterPieces: soldPieces, afterGrams: roundMoney(soldPieces * grams),
+      unitCost: 576, amount: roundMoney(soldPieces * grams * 576), operator: '陈静', reason: '采购入库审核通过',
+      warehouse: INVENTORY_WAREHOUSE, createdAt: daysAgo(38),
+    })
+    addInventoryMovement({
+      docNo: 'CK20261022001', docType: '出库单', movementType: '销售出库', productId: product.id, productName: product.name, productCode: product.id,
+      grams, batchId: soldBatchId, batchNo: soldBatchId, changePieces: -soldPieces, changeGrams: -roundMoney(soldPieces * grams),
+      beforePieces: soldPieces, beforeGrams: roundMoney(soldPieces * grams), afterPieces: 0, afterGrams: 0,
+      unitCost: 576, amount: -roundMoney(soldPieces * grams * 576), operator: '系统', reason: '销售出库审核通过',
+      warehouse: INVENTORY_WAREHOUSE, createdAt: daysAgo(33),
+    })
+  }
+}
+
+/* 已通过入库单：采购入库生成新批次 */
+{
+  const product = products.find((item) => item.id === skuOf('bar-sheet-10g'))
+  if (product) {
+    const docNo = 'RK20261216001'
+    const pieces = 5
+    const grams = Number(product.grams)
+    const totalGrams = roundMoney(pieces * grams)
+    const goldPrice = 590
+    const craftFee = 10
+    const otherCost = 80
+    const totalCost = roundMoney(goldPrice * totalGrams + craftFee * totalGrams + otherCost)
+    const unitCost = roundMoney(totalCost / totalGrams)
+    const batchId = nextBatchCode()
+    const createdAt = hoursAgo(11)
+    const auditedAt = hoursAgo(10)
+    inventoryBatches.push({
+      id: batchId, batchNo: batchId, productId: product.id, productName: product.name, productCode: product.id,
+      category: product.category, grams, supplier: '深圳黄金供应链有限公司', sourceType: '采购入库', sourceDocNo: docNo,
+      warehouse: INVENTORY_WAREHOUSE, inDate: auditedAt, initPieces: pieces, initGrams: totalGrams,
+      remainingPieces: pieces, remainingGrams: totalGrams, lockedPieces: 0, lockedGrams: 0, unitCost, initCost: totalCost,
+      costDetail: { goldPrice, craftFee, otherCost },
+    })
+    const before = currentStockPieces(product.id)
+    const after = before + pieces
+    inventoryRunningStock[product.id] = after
+    addInventoryMovement({
+      docNo, docType: '入库单', movementType: '采购入库', productId: product.id, productName: product.name, productCode: product.id,
+      grams, batchId, batchNo: batchId, changePieces: pieces, changeGrams: totalGrams,
+      beforePieces: before, beforeGrams: roundMoney(before * grams), afterPieces: after, afterGrams: roundMoney(after * grams),
+      unitCost, amount: totalCost, operator: '陈静', reason: '采购入库审核通过', warehouse: INVENTORY_WAREHOUSE, createdAt: auditedAt,
+    })
+    inventoryDocs.push({
+      id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '采购入库', supplier: '深圳黄金供应链有限公司',
+      relatedOrderNo: '', remark: '12月安全库存补货', reason: '', warehouse: INVENTORY_WAREHOUSE,
+      attachments: [], purchaseDate: String(createdAt).slice(0, 10), purchaseOrderNo: 'PO20261212003', stocktakeType: '',
+      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, goldPrice, craftFee, otherCost, totalGrams, totalCost, unitCost, batchNo: batchId }],
+      status: '已通过', createdByRole: 'warehouse', createdByName: '王磊', createdAt, auditedAt, auditedByName: '陈静', auditOpinion: '数量与采购单一致，同意入库',
+    })
+  }
+}
+
+/* 已通过出库单：销售出库按 FIFO 跨两个批次扣减 */
+{
+  const product = products.find((item) => item.id === skuOf('zodiac-bar-20g'))
+  if (product) {
+    const docNo = 'CK20261216001'
+    const pieces = 11
+    const grams = Number(product.grams)
+    const batchList = inventoryBatches
+      .filter((batch) => batch.productId === product.id && Number(batch.remainingPieces) > 0)
+      .sort((a, b) => String(a.inDate).localeCompare(String(b.inDate)) || String(a.id).localeCompare(String(b.id)))
+    let need = pieces
+    const allocations = []
+    for (const batch of batchList) {
+      if (need <= 0) break
+      const take = Math.min(Number(batch.remainingPieces), need)
+      if (take <= 0) continue
+      const allocGrams = roundMoney(take * grams)
+      allocations.push({ batchId: batch.id, batchNo: batch.id, pieces: take, grams: allocGrams, unitCost: batch.unitCost, costAmount: roundMoney(allocGrams * batch.unitCost) })
+      batch.remainingPieces -= take
+      batch.remainingGrams = roundMoney(batch.remainingPieces * grams)
+      need -= take
+    }
+    const totalGrams = roundMoney(pieces * grams)
+    const totalCost = roundMoney(allocations.reduce((sum, alloc) => sum + alloc.costAmount, 0))
+    const before = currentStockPieces(product.id)
+    let after = before
+    const auditedAt = hoursAgo(8)
+    for (const alloc of allocations) {
+      const prev = after
+      after -= alloc.pieces
+      addInventoryMovement({
+        docNo, docType: '出库单', movementType: '销售出库', productId: product.id, productName: product.name, productCode: product.id,
+        grams, batchId: alloc.batchId, batchNo: alloc.batchNo, changePieces: -alloc.pieces, changeGrams: -alloc.grams,
+        beforePieces: prev, beforeGrams: roundMoney(prev * grams), afterPieces: after, afterGrams: roundMoney(after * grams),
+        unitCost: alloc.unitCost, amount: -alloc.costAmount, operator: '陈静', reason: '销售出库审核通过（FIFO 自动分配批次）',
+        warehouse: INVENTORY_WAREHOUSE, createdAt: auditedAt,
+      })
+    }
+    inventoryRunningStock[product.id] = after
+    inventoryDocs.push({
+      id: docNo, docNo, docType: 'outbound', typeName: '出库单', subType: '销售出库', supplier: '', relatedOrderNo: 'SO20261216001',
+      remark: '', reason: '', warehouse: INVENTORY_WAREHOUSE,
+      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, batchMode: 'FIFO先进先出', batchId: '', allocations, totalGrams, totalCost, unitCost: roundMoney(totalCost / totalGrams) }],
+      status: '已通过', createdByRole: 'warehouse', createdByName: '王磊', createdAt: hoursAgo(9), auditedAt, auditedByName: '陈静', auditOpinion: '订单与出库数量一致，同意出库',
+    })
+  }
+}
+
+/* 已通过出库单：指定批次个别计价 */
+{
+  const product = products.find((item) => item.id === skuOf('bar-cf-10g'))
+  if (product) {
+    const docNo = 'CK20261215002'
+    const pieces = 2
+    const grams = Number(product.grams)
+    const target = inventoryBatches
+      .filter((batch) => batch.productId === product.id && Number(batch.remainingPieces) > 0)
+      .sort((a, b) => String(b.inDate).localeCompare(String(a.inDate)) || String(a.id).localeCompare(String(b.id)))[1]
+    if (target) {
+      const allocGrams = roundMoney(pieces * grams)
+      const costAmount = roundMoney(allocGrams * target.unitCost)
+      target.remainingPieces -= pieces
+      target.remainingGrams = roundMoney(target.remainingPieces * grams)
+      const before = currentStockPieces(product.id)
+      const after = before - pieces
+      inventoryRunningStock[product.id] = after
+      const auditedAt = daysAgo(1)
+      addInventoryMovement({
+        docNo, docType: '出库单', movementType: '人工出库', productId: product.id, productName: product.name, productCode: product.id,
+        grams, batchId: target.id, batchNo: target.id, changePieces: -pieces, changeGrams: -allocGrams,
+        beforePieces: before, beforeGrams: roundMoney(before * grams), afterPieces: after, afterGrams: roundMoney(after * grams),
+        unitCost: target.unitCost, amount: -costAmount, operator: '陈静', reason: '按指定批次出库（成本按该批次计价）',
+        warehouse: INVENTORY_WAREHOUSE, createdAt: auditedAt,
+      })
+      inventoryDocs.push({
+        id: docNo, docNo, docType: 'outbound', typeName: '出库单', subType: '人工出库', supplier: '', relatedOrderNo: '',
+        remark: '', reason: '企业客户定制补货', warehouse: INVENTORY_WAREHOUSE,
+        items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, batchMode: '指定批次', batchId: target.id, allocations: [{ batchId: target.id, batchNo: target.id, pieces, grams: allocGrams, unitCost: target.unitCost, costAmount }], totalGrams: allocGrams, totalCost: costAmount, unitCost: target.unitCost }],
+        status: '已通过', createdByRole: 'warehouse', createdByName: '王磊', createdAt: daysAgo(2), auditedAt, auditedByName: '陈静', auditOpinion: '指定批次与成本已确认，同意出库',
+      })
+    }
+  }
+}
+
+/* 已通过盘点单：同时包含盘亏与盘盈 */
+{
+  const docNo = 'PD20261216001'
+  const auditedAt = hoursAgo(6)
+  const items = []
+  const lossProduct = products.find((item) => item.id === skuOf('zodiac-sheet'))
+  if (lossProduct) {
+    const grams = Number(lossProduct.grams)
+    const bookPieces = currentStockPieces(lossProduct.id)
+    const actualPieces = bookPieces - 1
+    const batch = inventoryBatches
+      .filter((row) => row.productId === lossProduct.id && Number(row.remainingPieces) > 0)
+      .sort((a, b) => String(a.inDate).localeCompare(String(b.inDate)) || String(a.id).localeCompare(String(b.id)))[0]
+    if (batch) {
+      batch.remainingPieces -= 1
+      batch.remainingGrams = roundMoney(batch.remainingPieces * grams)
+      const before = currentStockPieces(lossProduct.id)
+      const after = before - 1
+      inventoryRunningStock[lossProduct.id] = after
+      const costAmount = roundMoney(grams * batch.unitCost)
+      addInventoryMovement({
+        docNo, docType: '盘点单', movementType: '盘亏出库', productId: lossProduct.id, productName: lossProduct.name, productCode: lossProduct.id,
+        grams, batchId: batch.id, batchNo: batch.id, changePieces: -1, changeGrams: -grams,
+        beforePieces: before, beforeGrams: roundMoney(before * grams), afterPieces: after, afterGrams: roundMoney(after * grams),
+        unitCost: batch.unitCost, amount: -costAmount, operator: '陈静', reason: '盘点盘亏调整', warehouse: INVENTORY_WAREHOUSE, createdAt: auditedAt,
+      })
+      items.push({ productId: lossProduct.id, productName: lossProduct.name, productCode: lossProduct.id, category: lossProduct.category, grams, bookPieces, actualPieces, diffPieces: -1, diffGrams: -grams, unitCost: batch.unitCost, costAmount: -costAmount, batchNo: '', allocations: [{ batchId: batch.id, batchNo: batch.id, pieces: 1, grams, unitCost: batch.unitCost, costAmount }] })
+    }
+  }
+  const gainProduct = products.find((item) => item.id === skuOf('bar-cf-10g'))
+  if (gainProduct) {
+    const grams = Number(gainProduct.grams)
+    const bookPieces = currentStockPieces(gainProduct.id)
+    const actualPieces = bookPieces + 2
+    const batchId = nextBatchCode()
+    const unitCost = 590
+    const gainGrams = roundMoney(2 * grams)
+    const costAmount = roundMoney(gainGrams * unitCost)
+    inventoryBatches.push({
+      id: batchId, batchNo: batchId, productId: gainProduct.id, productName: gainProduct.name, productCode: gainProduct.id,
+      category: gainProduct.category, grams, supplier: '', sourceType: '盘盈入库', sourceDocNo: docNo,
+      warehouse: INVENTORY_WAREHOUSE, inDate: auditedAt, initPieces: 2, initGrams: gainGrams,
+      remainingPieces: 2, remainingGrams: gainGrams, lockedPieces: 0, lockedGrams: 0, unitCost, initCost: costAmount,
+    })
+    const before = currentStockPieces(gainProduct.id)
+    const after = before + 2
+    inventoryRunningStock[gainProduct.id] = after
+    addInventoryMovement({
+      docNo, docType: '盘点单', movementType: '盘盈入库', productId: gainProduct.id, productName: gainProduct.name, productCode: gainProduct.id,
+      grams, batchId, batchNo: batchId, changePieces: 2, changeGrams: gainGrams,
+      beforePieces: before, beforeGrams: roundMoney(before * grams), afterPieces: after, afterGrams: roundMoney(after * grams),
+      unitCost, amount: costAmount, operator: '陈静', reason: '盘点盘盈调整', warehouse: INVENTORY_WAREHOUSE, createdAt: auditedAt,
+    })
+    items.push({ productId: gainProduct.id, productName: gainProduct.name, productCode: gainProduct.id, category: gainProduct.category, grams, bookPieces, actualPieces, diffPieces: 2, diffGrams: gainGrams, unitCost, costAmount, batchNo: batchId, allocations: [] })
+  }
+  if (items.length) {
+    inventoryDocs.push({
+      id: docNo, docNo, docType: 'stocktake', typeName: '盘点单', subType: '库存盘点', supplier: '', relatedOrderNo: '',
+      remark: '', reason: '月度库存盘点', warehouse: INVENTORY_WAREHOUSE, items, status: '已通过',
+      createdByRole: 'warehouse', createdByName: '王磊', createdAt: hoursAgo(7), auditedAt, auditedByName: '陈静', auditOpinion: '已复盘确认，同意按盘点结果调整库存',
+    })
+  }
+}
+
+/* 已通过盘点单：金料盘亏超限示例（触发「差异超限」治理标注与差异说明） */
+{
+  const product = products.find((item) => item.id === skuOf('material-standard'))
+  if (product) {
+    const docNo = 'PD20261210001'
+    const auditedAt = daysAgo(7)
+    const grams = Number(product.grams)
+    const batch = inventoryBatches
+      .filter((row) => row.productId === product.id && Number(row.remainingPieces) > 0)
+      .sort((a, b) => Number(b.remainingPieces) - Number(a.remainingPieces))[0]
+    if (batch) {
+      batch.remainingPieces -= 1
+      batch.remainingGrams = roundMoney(batch.remainingPieces * grams)
+      const before = currentStockPieces(product.id)
+      const after = before - 1
+      inventoryRunningStock[product.id] = after
+      const costAmount = roundMoney(grams * batch.unitCost)
+      addInventoryMovement({
+        docNo, docType: '盘点单', movementType: '盘亏出库', productId: product.id, productName: product.name, productCode: product.id,
+        grams, batchId: batch.id, batchNo: batch.id, changePieces: -1, changeGrams: -grams,
+        beforePieces: before, beforeGrams: roundMoney(before * grams), afterPieces: after, afterGrams: roundMoney(after * grams),
+        unitCost: batch.unitCost, amount: -costAmount, operator: '陈静', reason: '季度盘点盘亏', warehouse: INVENTORY_WAREHOUSE, createdAt: auditedAt,
+      })
+      inventoryDocs.push({
+        id: docNo, docNo, docType: 'stocktake', typeName: '盘点单', subType: '库存盘点', supplier: '', relatedOrderNo: '',
+        stocktakeType: '季度盘点', reason: '季度盘点',
+        diffNote: 'C 区标准料实盘短少 1 块，系上月出库搬运漏登记，已按盘亏调整并加强出库双人复核',
+        remark: '', warehouse: INVENTORY_WAREHOUSE,
+        items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, bookPieces: before, actualPieces: before - 1, diffPieces: -1, diffGrams: -grams, unitCost: batch.unitCost, costAmount: -costAmount, batchNo: '', allocations: [{ batchId: batch.id, batchNo: batch.id, pieces: 1, grams, unitCost: batch.unitCost, costAmount }] }],
+        status: '已通过', createdByRole: 'warehouse', createdByName: '王磊', createdAt: daysAgo(8), auditedAt, auditedByName: '陈静', auditOpinion: '差异超限已复核：漏登记出库属实，同意按盘亏调整',
+      })
+    }
+  }
+}
+
+/* 待财务审核单据（不改变批次库存，可在审批中心审核） */
+{
+  const sheet = products.find((item) => item.id === skuOf('zodiac-sheet'))
+  if (sheet) {
+    const docNo = 'RK20261217001'
+    const batchNo = nextBatchCode()
+    const pieces = 2
+    const grams = Number(sheet.grams)
+    const totalGrams = roundMoney(pieces * grams)
+    const totalCost = roundMoney(590 * totalGrams + 10 * totalGrams)
+    const unitCost = roundMoney(totalCost / totalGrams)
+    const doc = {
+      id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '采购入库', supplier: '深圳黄金供应链有限公司',
+      relatedOrderNo: '', remark: '贺岁金片补货', reason: '', warehouse: INVENTORY_WAREHOUSE,
+      items: [{ productId: sheet.id, productName: sheet.name, productCode: sheet.id, category: sheet.category, grams, pieces, goldPrice: 590, craftFee: 10, otherCost: 0, totalGrams, totalCost, unitCost, batchNo }],
+      status: '待财务审核', createdByRole: 'warehouse', createdByName: '王磊', createdAt: hoursAgo(2), auditedAt: '', auditedByName: '', auditOpinion: '', approvalId: 'AP20261217003',
+    }
+    inventoryDocs.push(doc)
+    inventorySeedApprovals.push({
+      id: 'AP20261217003', type: 'inventory-inbound', typeName: '入库单审批', action: 'inbound', bizType: 'inventory', bizId: docNo, bizName: `入库单 ${docNo}`, version: 1,
+      submitterRole: 'warehouse', submitterName: '王磊', submitterDept: '仓储物流部', status: '待审批', currentNode: 0,
+      chain: [{ key: 'finance', name: '财务审核', role: 'finance', roleLabel: '财务', status: '待处理', handlerRole: '', handlerName: '', handledAt: '', opinion: '' }],
+      lastOpinion: '', submittedAt: hoursAgo(2), snapshot: { after: { doc } }, updatedAt: hoursAgo(2),
+    })
+  }
+}
+
+{
+  const sheet = products.find((item) => item.id === skuOf('zodiac-sheet'))
+  if (sheet) {
+    const docNo = 'CK20261217002'
+    const grams = Number(sheet.grams)
+    // 待审核单据预写成本预估：按提交时的 FIFO 批次快照试算，实际以审核通过时为准
+    const fifoBatches = inventoryBatches
+      .filter((batch) => batch.productId === sheet.id && Number(batch.remainingPieces) - Number(batch.lockedPieces || 0) > 0)
+      .sort((a, b) => String(a.inDate).localeCompare(String(b.inDate)) || String(a.id).localeCompare(String(b.id)))
+    let need = 2
+    const allocations = []
+    for (const batch of fifoBatches) {
+      if (need <= 0) break
+      const take = Math.min(Number(batch.remainingPieces) - Number(batch.lockedPieces || 0), need)
+      if (take <= 0) continue
+      const allocGrams = roundMoney(take * grams)
+      allocations.push({ batchId: batch.id, batchNo: batch.id, pieces: take, grams: allocGrams, unitCost: batch.unitCost, costAmount: roundMoney(allocGrams * batch.unitCost) })
+      need -= take
+    }
+    const totalGrams = roundMoney(allocations.reduce((sum, alloc) => sum + alloc.grams, 0))
+    const totalCost = roundMoney(allocations.reduce((sum, alloc) => sum + alloc.costAmount, 0))
+    const doc = {
+      id: docNo, docNo, docType: 'outbound', typeName: '出库单', subType: '人工出库', supplier: '', relatedOrderNo: '',
+      remark: '', reason: '门店样品领用', warehouse: INVENTORY_WAREHOUSE, attachments: [],
+      items: [{ productId: sheet.id, productName: sheet.name, productCode: sheet.id, category: sheet.category, grams, pieces: 2, batchMode: 'FIFO先进先出', batchId: '', allocations, totalGrams, totalCost, unitCost: totalGrams > 0 ? roundMoney(totalCost / totalGrams) : 0 }],
+      status: '待财务审核', createdByRole: 'warehouse', createdByName: '王磊', createdAt: hoursAgo(1), auditedAt: '', auditedByName: '', auditOpinion: '', approvalId: 'AP20261217004',
+    }
+    inventoryDocs.push(doc)
+    inventorySeedApprovals.push({
+      id: 'AP20261217004', type: 'inventory-outbound', typeName: '出库单审批', action: 'outbound', bizType: 'inventory', bizId: docNo, bizName: `出库单 ${docNo}`, version: 1,
+      submitterRole: 'warehouse', submitterName: '王磊', submitterDept: '仓储物流部', status: '待审批', currentNode: 0,
+      chain: [{ key: 'finance', name: '财务审核', role: 'finance', roleLabel: '财务', status: '待处理', handlerRole: '', handlerName: '', handledAt: '', opinion: '' }],
+      lastOpinion: '', submittedAt: hoursAgo(1), snapshot: { after: { doc } }, updatedAt: hoursAgo(1),
+    })
+  }
+}
+
+{
+  const bean = products.find((item) => item.id === skuOf('bean'))
+  if (bean) {
+    const docNo = 'PD20261217001'
+    const grams = Number(bean.grams)
+    const bookPieces = currentStockPieces(bean.id)
+    const batchNo = nextBatchCode()
+    const doc = {
+      id: docNo, docNo, docType: 'stocktake', typeName: '盘点单', subType: '库存盘点', supplier: '', relatedOrderNo: '',
+      remark: '', reason: '金豆日常抽盘', warehouse: INVENTORY_WAREHOUSE,
+      items: [{ productId: bean.id, productName: bean.name, productCode: bean.id, category: bean.category, grams, bookPieces, actualPieces: bookPieces + 1, diffPieces: 1, unitCost: 590, batchNo }],
+      status: '待财务审核', createdByRole: 'warehouse', createdByName: '王磊', createdAt: hoursAgo(0.5), auditedAt: '', auditedByName: '', auditOpinion: '', approvalId: 'AP20261217005',
+    }
+    inventoryDocs.push(doc)
+    inventorySeedApprovals.push({
+      id: 'AP20261217005', type: 'inventory-stocktake', typeName: '盘点单审批', action: 'stocktake', bizType: 'inventory', bizId: docNo, bizName: `盘点单 ${docNo}`, version: 1,
+      submitterRole: 'warehouse', submitterName: '王磊', submitterDept: '仓储物流部', status: '待审批', currentNode: 0,
+      chain: [{ key: 'finance', name: '财务审核', role: 'finance', roleLabel: '财务', status: '待处理', handlerRole: '', handlerName: '', handledAt: '', opinion: '' }],
+      lastOpinion: '', submittedAt: hoursAgo(0.5), snapshot: { after: { doc } }, updatedAt: hoursAgo(0.5),
+    })
+  }
+}
+
+/* 已驳回单据（不改变库存，展示驳回原因） */
+{
+  const product = products.find((item) => item.id === skuOf('bar-cf-10g'))
+  if (product) {
+    const docNo = 'RK20261215001'
+    const grams = Number(product.grams)
+    const pieces = 1
+    const totalGrams = roundMoney(pieces * grams)
+    const totalCost = roundMoney(590 * totalGrams + 5 * totalGrams)
+    inventoryDocs.push({
+      id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '采购入库', supplier: '深圳市宝祥贵金属贸易有限公司',
+      relatedOrderNo: '', remark: 'CF 款临时补货', reason: '', warehouse: INVENTORY_WAREHOUSE,
+      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, goldPrice: 590, craftFee: 5, otherCost: 0, totalGrams, totalCost, unitCost: roundMoney(totalCost / totalGrams), batchNo: 'B20261215001' }],
+      status: '已驳回', createdByRole: 'warehouse', createdByName: '王磊', createdAt: daysAgo(2), auditedAt: daysAgo(1), auditedByName: '陈静', auditOpinion: '过磅数量与申报数量不符，请重新核对后提交',
+    })
+  }
+}
+
+{
+  const product = products.find((item) => item.id === skuOf('bar-cf-10g'))
+  if (product) {
+    const docNo = 'CK20261214001'
+    const grams = Number(product.grams)
+    inventoryDocs.push({
+      id: docNo, docNo, docType: 'outbound', typeName: '出库单', subType: '损耗出库', supplier: '', relatedOrderNo: '',
+      remark: '', reason: '包装破损报废', warehouse: INVENTORY_WAREHOUSE,
+      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces: 1, batchMode: 'FIFO先进先出', batchId: '' }],
+      status: '已驳回', createdByRole: 'warehouse', createdByName: '王磊', createdAt: daysAgo(3), auditedAt: daysAgo(2), auditedByName: '陈静', auditOpinion: '损耗依据不足，请补充破损照片与盘点记录',
+    })
+  }
+}
+
+{
+  const product = products.find((item) => item.id === skuOf('coin'))
+  if (product) {
+    const docNo = 'PD20261213001'
+    const grams = Number(product.grams)
+    const bookPieces = currentStockPieces(product.id)
+    inventoryDocs.push({
+      id: docNo, docNo, docType: 'stocktake', typeName: '盘点单', subType: '库存盘点', supplier: '', relatedOrderNo: '',
+      remark: '', reason: '周抽盘', warehouse: INVENTORY_WAREHOUSE,
+      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, bookPieces, actualPieces: bookPieces - 1, diffPieces: -1, unitCost: 590, batchNo: '' }],
+      status: '已驳回', createdByRole: 'warehouse', createdByName: '王磊', createdAt: daysAgo(4), auditedAt: daysAgo(3), auditedByName: '陈静', auditOpinion: '实盘数量需复盘确认，驳回后重新提交',
+    })
+  }
+}
+
+/* 结存金额预计算：按时间顺序对每个商品累加变动金额，得到该商品截至每笔流水的成本余额 */
+{
+  const running = {}
+  inventoryMovements
+    .slice()
+    .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)) || String(a.id).localeCompare(String(b.id)))
+    .forEach((row) => {
+      running[row.productId] = roundMoney((running[row.productId] || 0) + Number(row.amount || 0))
+      row.balanceAmount = running[row.productId]
+    })
+}
+
+mock.seed('inventoryBatches', inventoryBatches)
+mock.seed('inventoryMovements', inventoryMovements)
+mock.seed('inventoryDocs', inventoryDocs)
 
 const priceRecords = [
-  { id: 'PRC20261122001', productId: 'bar-sheet-10g', productName: '足金金条 AU9999 薄片款', grams: 10, pricingMethod: '销售定价规则', oldPrice: 6350, newPrice: 6380, reason: '销售定价规则更新自动重算', operator: '系统', createdAt: hoursAgo(1) },
-  { id: 'PRC20261121001', productId: 'zodiac-sheet', productName: '丁未羊年金片', grams: 1, pricingMethod: '销售定价规则', oldPrice: 708, newPrice: 728, reason: '贺岁系列价格调整', operator: '林晓', createdAt: daysAgo(1) },
-  { id: 'PRC20261120001', productId: 'coin', productName: '足金投资金币', grams: 2, pricingMethod: '销售定价规则', oldPrice: 1326, newPrice: 1356, reason: '工费成本更新', operator: '林晓', createdAt: daysAgo(2) },
+  { id: 'PRC20261122001', productId: skuOf('bar-sheet-10g'), productName: '足金金条 AU9999 薄片款', grams: 10, pricingMethod: '销售定价规则', oldPrice: 6350, newPrice: 6380, reason: '销售定价规则更新自动重算', operator: '系统', createdAt: hoursAgo(1) },
+  { id: 'PRC20261121001', productId: skuOf('zodiac-sheet'), productName: '丁未羊年金片', grams: 1, pricingMethod: '销售定价规则', oldPrice: 708, newPrice: 728, reason: '贺岁系列价格调整', operator: '林晓', createdAt: daysAgo(1) },
+  { id: 'PRC20261120001', productId: skuOf('coin'), productName: '足金投资金币', grams: 2, pricingMethod: '销售定价规则', oldPrice: 1326, newPrice: 1356, reason: '工费成本更新', operator: '林晓', createdAt: daysAgo(2) },
 ]
 mock.seed('priceRecords', priceRecords)
 
@@ -623,49 +1305,64 @@ const baseRateEvents = [
 ]
 mock.seed('baseRateEvents', baseRateEvents)
 
-const barTiers = [[1, 41], [2, 25], [5, 19], [10, 13], [20, 12], [30, 12], [50, 11], [100, 11], [200, 11], [500, 10.5], [1000, 8]]
+/* ---------- 价格行：分类 × 克重规格 × 客户类型 ----------
+ * 每一行是一个「售价口径」：客户类型 + 计价方式（金价联动公式 / 固定价）。
+ * 金价联动：当前价 =（基础金价 ×（1 + 加价率）+ 金价溢价 + 工费）÷（1 − 电商服务费率）
+ * 固定价：当前价 = 固定单价（特殊款、定制款使用）
+ * 定价只存公式参数，展示价按最近一次金价快照实时算出。
+ */
+const barTiers = [[1, 60], [2, 32], [5, 24], [10, 16], [20, 12], [30, 12], [50, 11], [100, 11], [200, 11], [500, 10.5], [1000, 8]]
 const zodiacTiers = [1, 20, 30, 50, 100, 200]
+const CUSTOMER_TYPE_LABELS = { individual: '个人', enterprise: '企业' }
+
+function priceRowsOf({ prefix, category, grams, name, craftFee, enterpriseCraftFee, markRate = 0, fixedPriceUnit = null, minPriceUnit = null, pricingMethod = 'formula', remark, status = '启用', version = 'V1.0', index = 0 }) {
+  return ['individual', 'enterprise'].map((customerType) => {
+    const isEnterprise = customerType === 'enterprise'
+    return {
+      id: `${prefix}-${grams}G-${customerType}`,
+      code: `${prefix}-${grams}G-${customerType}`,
+      name: `${name} · ${CUSTOMER_TYPE_LABELS[customerType]}`,
+      category,
+      grams,
+      customerType,
+      pricingMethod,
+      markRate,
+      craftFee: isEnterprise ? Math.max(0, enterpriseCraftFee ?? craftFee - 1) : craftFee,
+      fixedPriceUnit: pricingMethod === 'fixed' ? fixedPriceUnit : null,
+      minPriceUnit,
+      status,
+      version,
+      effectiveAt: hoursAgo(1 + index * 0.2),
+      updatedAt: hoursAgo(1 + index * 0.2),
+      operator: '林晓',
+      remark,
+      createdAt: daysAgo(100 - index),
+    }
+  })
+}
+
 const salePremiumRules = [
-  ...barTiers.map(([grams, craftFee], index) => ({
-    id: `${RULE_PREFIX.bar}-${grams}G`, name: `金条 ${grams}克`, code: `${RULE_PREFIX.bar}-${grams}G`, category: 'bar-invest',
-    grams,
-    premiumType: 'rate', premiumRate: 0, premiumAmount: 0, craftFee, status: '启用', version: 'V1.0',
-    enterprisePrice: { premiumType: 'rate', premiumRate: 0, premiumAmount: 0, craftFee: Math.max(0, craftFee - 1) },
-    effectiveAt: hoursAgo(1 + index * 0.2), updatedAt: hoursAgo(1 + index * 0.2), operator: '林晓',
-    remark: `金条 ${grams}克档售价规则`, createdAt: daysAgo(100 - index),
+  ...barTiers.flatMap(([grams, craftFee], index) => priceRowsOf({
+    prefix: RULE_PREFIX.bar, category: 'bar-invest', grams, craftFee, index,
+    name: `投资金条 ${grams}克`, remark: `投资金条 ${grams} 克档：工费 ¥${craftFee}/克，企业客户减 1 元/克`,
   })),
-  ...zodiacTiers.map((grams, index) => ({
-    id: `${RULE_PREFIX.zodiac}-${grams}G`, name: `生肖金条 ${grams}克`, code: `${RULE_PREFIX.zodiac}-${grams}G`, category: 'zodiac',
-    grams,
-    premiumType: 'rate', premiumRate: 0.08, premiumAmount: 0, craftFee: 12, status: '启用', version: 'V1.0',
-    enterprisePrice: { premiumType: 'rate', premiumRate: 0.06, premiumAmount: 0, craftFee: 10 },
-    effectiveAt: daysAgo(1 + index * 0.3), updatedAt: daysAgo(1 + index * 0.3), operator: '林晓',
-    remark: `生肖金条 ${grams}克档售价规则`, createdAt: daysAgo(95 - index),
+  ...zodiacTiers.flatMap((grams, index) => priceRowsOf({
+    prefix: RULE_PREFIX.zodiac, category: 'zodiac', grams, craftFee: 60, enterpriseCraftFee: 58, index,
+    name: `生肖金条 ${grams}克`, remark: `生肖金条 ${grams} 克档：工艺金工费 ¥60/克`,
   })),
-  {
-    id: `${RULE_PREFIX.coin}-2G`, name: '金币 2克', code: `${RULE_PREFIX.coin}-2G`, category: 'coin',
-    grams: 2,
-    premiumType: 'amount', premiumRate: 0, premiumAmount: 36, craftFee: 15, status: '启用', version: 'V1.0',
-    enterprisePrice: { premiumType: 'amount', premiumRate: 0, premiumAmount: 30, craftFee: 13 },
-    effectiveAt: daysAgo(2), updatedAt: daysAgo(2), operator: '林晓', remark: '金币 2克档按每克固定金额溢价',
-    createdAt: daysAgo(90),
-  },
-  {
-    id: 'SPR-RAW-100G', name: '金料 100克', code: 'SPR-RAW-100G', category: 'material',
-    grams: 100,
-    premiumType: 'rate', premiumRate: 0.05, premiumAmount: 0, craftFee: 0, status: '启用', version: 'V1.2',
-    enterprisePrice: { premiumType: 'rate', premiumRate: 0.04, premiumAmount: 0, craftFee: 0 },
-    effectiveAt: hoursAgo(6), updatedAt: hoursAgo(6), operator: '林晓',
-    remark: '金料按基础金价溢价 5% 定价，企业客户溢价 4%', createdAt: daysAgo(18),
-  },
-  {
-    id: 'SPR-RAW-1000G', name: '金料 1000克', code: 'SPR-RAW-1000G', category: 'material',
-    grams: 1000,
-    premiumType: 'amount', premiumRate: 0, premiumAmount: 0.6, craftFee: 0, status: '停用', version: 'V1.1',
-    enterprisePrice: null,
-    effectiveAt: daysAgo(3), updatedAt: daysAgo(3), operator: '林晓',
-    remark: '大额金料按每克溢价 0.6 元定价，待财务复核后启用', createdAt: daysAgo(16),
-  },
+  ...priceRowsOf({
+    prefix: RULE_PREFIX.coin, category: 'coin', grams: 2, craftFee: 15, enterpriseCraftFee: 13,
+    name: '金币 2克', pricingMethod: 'fixed', fixedPriceUnit: 660, minPriceUnit: 630,
+    remark: '金币 2 克为固定价特殊款，不随金价联动；最低限价 ¥630/克',
+  }),
+  ...priceRowsOf({
+    prefix: RULE_PREFIX.material, category: 'material', grams: 100, craftFee: 0.6, enterpriseCraftFee: 0.3,
+    name: '金料 100克', remark: '金料对公结算：工费仅为精炼费 ¥0.6/克', version: 'V1.2',
+  }),
+  ...priceRowsOf({
+    prefix: RULE_PREFIX.material, category: 'material', grams: 1000, craftFee: 0.3, enterpriseCraftFee: 0.2,
+    name: '金料 1000克', remark: '大额金料：工费 ¥0.3/克，待财务复核后启用', status: '停用', version: 'V1.1',
+  }),
 ]
 mock.seed('salePremiumRules', salePremiumRules)
 
@@ -746,6 +1443,48 @@ for (let i = 0; i < 10; i++) {
     logistics: shipped ? { carrier: '顺丰速运', trackingNo: `SF1440${String(66210000 + idx)}`, shippedAt: hoursAgo(240 - i * 18 - 20) } : null,
     remark: '', internalRemark: '', previousStatus: '',
   })
+}
+/* 锁占示例订单：SO20261216001 已通过销售出库 20g 金条 11 件，50g 金条 2 件仍锁定待发货 */
+{
+  const lockedProduct = products.find((item) => item.id === skuOf('zodiac-bar-50g'))
+  if (lockedProduct) {
+    const quantity = 2
+    const goodsAmount = roundMoney(lockedProduct.price * quantity)
+    salesOrders.push({
+      id: 'SO20261216001',
+      memberId: 'M000003',
+      items: [{ productId: lockedProduct.id, variantId: lockedProduct.id, productName: lockedProduct.name, variantLabel: `${lockedProduct.grams}g`, grams: lockedProduct.grams, image: lockedProduct.image, price: lockedProduct.price, quantity, marketPrice: roundMoney(lockedProduct.price - 22), salePrice: lockedProduct.price }],
+      userName: '王磊', phone: '13600007302', receiver: '王磊', address: '深圳市福田区福华三路 16 号',
+      goodsAmount, freightAmount: 0, totalAmount: goodsAmount,
+      payMethod: '银行卡', status: '待发货',
+      aftersaleStatus: '无',
+      createdAt: hoursAgo(30), paidAt: hoursAgo(29),
+      logistics: null,
+      remark: '贺岁金条企业年礼，礼盒包装', internalRemark: '部分商品已出库，剩余 2 件 50g 锁定待发货',
+      previousStatus: '',
+    })
+  }
+}
+/* 演示订单：SO20261217001 未支付，展示"模拟支付·锁库存"按钮 */
+{
+  const product = products.find((item) => item.id === skuOf('coin-invest'))
+  if (product) {
+    const quantity = 2
+    const goodsAmount = roundMoney(product.price * quantity)
+    salesOrders.push({
+      id: 'SO20261217001',
+      memberId: 'M000007',
+      items: [{ productId: product.id, variantId: product.id, productName: product.name, variantLabel: `${product.grams}g`, grams: product.grams, image: product.image, price: product.price, quantity, marketPrice: roundMoney(product.price - 18), salePrice: product.price }],
+      userName: '李萌', phone: '13500004287', receiver: '李萌', address: '深圳市南山区后海大道 88 号',
+      goodsAmount, freightAmount: 0, totalAmount: goodsAmount,
+      payMethod: '微信支付', status: '待支付',
+      aftersaleStatus: '无',
+      createdAt: hoursAgo(2), paidAt: null,
+      logistics: null,
+      remark: '金币送父母', internalRemark: '',
+      previousStatus: '',
+    })
+  }
 }
 mock.seed('salesOrders', salesOrders)
 
@@ -1893,7 +2632,7 @@ const approvalBase = {
 }
 
 {
-  const zodiacProduct = products.find((item) => item.id === 'zodiac-sheet')
+  const zodiacProduct = products.find((item) => item.id === skuOf('zodiac-sheet'))
   const zodiacBefore = { ...zodiacProduct }
   const zodiacAfter = { ...zodiacProduct, name: '丁未羊年金片 · 贺岁版', price: 738, stock: 30, updatedAt: hoursAgo(1.2) }
   approvalSeed.push({
@@ -1933,7 +2672,6 @@ const approvalBase = {
     status: '未上架',
     grams: 20,
     price: 12980,
-    stock: 0,
     threshold: 5,
     ruleId: 'SPR-BAR-01',
     sold: 0,
@@ -1963,7 +2701,7 @@ const approvalBase = {
 }
 
 {
-  const beanProduct = products.find((item) => item.id === 'bean')
+  const beanProduct = products.find((item) => item.id === skuOf('bean'))
   const beanBefore = { ...beanProduct, status: '未上架', updatedAt: hoursAgo(30) }
   const beanAfter = { ...beanProduct, status: '已上架', updatedAt: hoursAgo(29) }
   approvalSeed.push({
@@ -2002,7 +2740,6 @@ const approvalBase = {
     status: '未上架',
     grams: 1,
     price: 699,
-    stock: 0,
     threshold: 5,
     ruleId: 'SPR-ZODIAC-01',
     sold: 0,
@@ -2032,7 +2769,7 @@ const approvalBase = {
 }
 
 {
-  const barCfProduct = products.find((item) => item.id === 'bar-cf-10g')
+  const barCfProduct = products.find((item) => item.id === skuOf('bar-cf-10g'))
   const barCfBefore = { ...barCfProduct }
   const barCfAfter = { ...barCfProduct, stock: 20, updatedAt: hoursAgo(0.6) }
   approvalSeed.push({
@@ -2057,6 +2794,7 @@ const approvalBase = {
   })
 }
 
+approvalSeed.push(...inventorySeedApprovals)
 mock.seed('approvals', approvalSeed)
 
 /* ---------- 营销中心：内容 / 优惠券 / 积分 / 活动 ---------- */

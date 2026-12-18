@@ -1,7 +1,7 @@
 <template>
   <ListPage
     title="调价记录"
-    description="记录定价规则的版本变更，包含调价方式、工费与操作人"
+    description="记录价格本的版本变更，包含客户类型、计价方式与操作人"
     :fields="fields"
     :columns="columns"
     :request="request"
@@ -15,18 +15,15 @@
     </template>
     <template #cell-version="{ value }"><span class="tag tag-info">{{ value }}</span></template>
     <template #cell-category="{ value }"><span class="tag tag-gray">{{ categoryName(value) }}</span></template>
-    <template #cell-individualPrice="{ row }">
+    <template #cell-customerType="{ value }"><span class="tag" :class="value === 'enterprise' ? 'tag-warning' : 'tag-info'">{{ value === 'enterprise' ? '企业' : '个人' }}</span></template>
+    <template #cell-pricing="{ row }">
       <div class="price-lines">
-        <span>{{ premiumText(row) }}</span>
-        <span>工费 ¥{{ money(row.craftFee) }}/克</span>
+        <span>{{ row.pricingMethod === 'fixed' ? '固定价' : '金价联动公式' }}</span>
+        <span v-if="row.pricingMethod === 'fixed'">固定 ¥{{ money(row.fixedPriceUnit) }}/克</span>
+        <span v-else>加价率 {{ percent(row.markRate) }} · 工费 ¥{{ money(row.craftFee) }}/克</span>
       </div>
     </template>
-    <template #cell-enterprisePrice="{ row }">
-      <div class="price-lines">
-        <span>{{ row.enterprisePrice ? enterpriseText(row) : '同个人价' }}</span>
-        <span>工费 ¥{{ money(row.enterprisePrice?.craftFee ?? row.craftFee) }}/克</span>
-      </div>
-    </template>
+    <template #cell-minPrice="{ value }">{{ value ? `¥${money(value)}/克` : '不设限' }}</template>
     <template #cell-changeReason="{ value }">{{ value || '-' }}</template>
     <template #cell-createdAt="{ value }">{{ formatDateTime(value) }}</template>
   </ListPage>
@@ -42,30 +39,23 @@ import { categorySelectOptions } from '../categoryTree.js'
 
 const categories = ref([])
 const fields = computed(() => [
-  { key: 'kwRule', label: '规则名称 / 编码', placeholder: '请输入规则名称或编码' },
+  { key: 'kwRule', label: '价格行名称 / 编码', placeholder: '请输入名称或编码' },
   { key: 'category', label: '商品分类', type: 'select', options: categories.value.map((item) => ({ label: item.name, value: item.code, depth: item.depth })) },
   { key: 'createdAt', label: '变更时间', type: 'dateRange', width: 320 },
 ])
 const columns = [
-  { key: 'info', label: '规则信息', minWidth: 200 },
+  { key: 'info', label: '价格行', minWidth: 220 },
   { key: 'version', label: '版本', width: 80 },
   { key: 'category', label: '商品分类', width: 100 },
-  { key: 'individualPrice', label: '个人用户价', width: 140 },
-  { key: 'enterprisePrice', label: '企业用户价', width: 150 },
+  { key: 'customerType', label: '客户类型', width: 90 },
+  { key: 'pricing', label: '计价方式 / 参数', minWidth: 190 },
+  { key: 'minPrice', label: '最低限价', width: 110 },
   { key: 'changeReason', label: '变更说明', minWidth: 160 },
   { key: 'operator', label: '操作人', width: 90 },
   { key: 'createdAt', label: '变更时间', width: 150 },
 ]
 
 function percent(value) { return Number((Number(value || 0) * 100).toFixed(2)) }
-function premiumText(row) {
-  return row?.premiumType === 'amount' ? `+¥${money(row.premiumAmount)}/g` : `+${percent(row?.premiumRate)}%`
-}
-function enterpriseText(row) {
-  const config = row?.enterprisePrice
-  if (!config) return '同个人价'
-  return config.premiumType === 'amount' ? `+¥${money(config.premiumAmount)}/g` : `+${percent(config.premiumRate)}%`
-}
 function categoryName(code) {
   return categories.value.find((item) => item.code === code)?.name || '-'
 }

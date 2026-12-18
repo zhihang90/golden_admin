@@ -97,13 +97,13 @@
             </div>
             <div class="scene-rule-list">
               <div class="scene-rule-head">
-                <span class="col-tip" data-tip="勾选后该条规则才参与取值；未勾选的规则不会生效">启用<Info class="tip-icon" /></span>
-                <span class="col-tip" data-tip="按实时金价命中的范围：x < 实时金价 ≤ y，留空表示不限">价格区间<Info class="tip-icon" /></span>
-                <span class="col-tip" data-tip="命中该区间时基础金价的取价方式，如实时价、实时价 ± 比例 / 金额、固定价">取值方式<Info class="tip-icon" /></span>
-                <span class="col-tip" data-tip="配合取值方式填写的浮动值：比例为 %，金额单位为元/克，支持负数">参数<Info class="tip-icon" /></span>
-                <span class="col-tip" data-tip="命中该区间时基础金价的计算说明，便于运营核对规则含义">说明<Info class="tip-icon" /></span>
-                <span class="col-tip align-right" data-tip="按当前实时金价折算出的基础金价，仅供配置时参考">折算价<Info class="tip-icon" /></span>
-                <span class="col-tip" data-tip="当前场景正在使用的规则；启用「所有价格区间」时其他区间不可用">规则状态<Info class="tip-icon" /></span>
+                <span class="col-tip" data-tip="勾选后该条规则才参与取值；未勾选的规则不会生效">启用</span>
+                <span class="col-tip" data-tip="按实时金价命中的范围：x < 实时金价 ≤ y，留空表示不限">价格区间</span>
+                <span class="col-tip" data-tip="命中该区间时基础金价的取价方式，如实时价、实时价 ± 比例 / 金额、固定价">取值方式</span>
+                <span class="col-tip" data-tip="配合取值方式填写的浮动值：比例为 %，金额单位为元/克，支持负数">参数</span>
+                <span class="col-tip" data-tip="命中该区间时基础金价的计算说明，便于运营核对规则含义">说明</span>
+                <span class="col-tip align-right" data-tip="按当前实时金价折算出的基础金价，仅供配置时参考">折算价</span>
+                <span class="col-tip" data-tip="当前场景正在使用的规则；启用「所有价格区间」时其他区间不可用">规则状态</span>
                 <span></span>
               </div>
               <div
@@ -1041,7 +1041,27 @@ onBeforeUnmount(() => {
   font-size: var(--fs-12);
   border-bottom: 1px solid var(--border-light);
 }
-.col-tip { position: relative; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.col-tip { position: relative; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; cursor: help; }
+/* 小号说明图标：由伪元素渲染，放在文字之后，避免表头出现突兀的大圆圈 */
+.col-tip::before {
+  content: 'i';
+  order: 9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--text-muted);
+  opacity: 0.45;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+.col-tip:hover::before { color: var(--color-primary); opacity: 1; }
 .tip-icon { width: 12px; height: 12px; flex: none; color: var(--text-muted); cursor: help; }
 .scene-rule-head .align-right { justify-self: end; }
 .col-tip::after {

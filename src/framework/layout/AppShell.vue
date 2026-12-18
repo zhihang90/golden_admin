@@ -229,7 +229,15 @@ function expandActiveGroup() {
 }
 
 function firstPageOf(menu) {
-  for (const group of menu?.groups || []) {
+  const groups = menu?.groups || []
+  // 菜单可指定 landing 作为一级菜单的默认落地页，未指定或不可用时回退到第一个页面
+  if (menu?.landing) {
+    const landingVisible = groups.some((group) =>
+      (group.items || []).some((item) => item.page === menu.landing && !item.disabled),
+    )
+    if (landingVisible) return menu.landing
+  }
+  for (const group of groups) {
     for (const item of group.items || []) {
       if (item.page) return item.page
     }

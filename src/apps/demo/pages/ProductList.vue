@@ -1,103 +1,112 @@
 <template>
-  <div class="tabs-bar">
-    <button class="tabs-item" :class="{ active: activeTab === 'stock' }" @click="activeTab = 'stock'">商品库存</button>
-    <button class="tabs-item" :class="{ active: activeTab === 'records' }" @click="activeTab = 'records'; recordRef?.refresh()">调整记录</button>
-  </div>
+  <SummaryBar :items="summaryItems" />
 
-  <template v-if="activeTab === 'stock'">
-    <SummaryBar :items="summaryItems" />
-
-    <ListPage
-      ref="listRef"
-      title="商品库存"
-      description="维护商品资料、克重售价与库存上下架"
-      :fields="fields"
-      :columns="columns"
-      :request="request"
-      selectable
-      @selection-change="selectedRows = $event"
-    >
-      <template #actions>
-        <button v-permission="'product:create'" class="btn btn-primary" @click="openCreate">新增商品</button>
-        <button v-permission="'product:view'" class="btn btn-secondary" @click="openCategoryModal">商品分类</button>
-      </template>
-      <template #batch="{ clear }">
-        <button class="btn btn-sm" @click="batchToggle('已上架', clear)">批量上架</button>
-        <button class="btn btn-sm" @click="batchToggle('未上架', clear)">批量下架</button>
-      </template>
+  <ListPage
+    ref="listRef"
+    title="商品管理"
+    description="商品按 SPU 款式维护图文、按 SKU 维护克重与库存；SKU 编码为全系统唯一关联键，出入库与盘点请前往库存管理菜单"
+    :fields="fields"
+    :columns="columns"
+    :request="request"
+    :row-selectable="(row) => !row.group"
+    :show-pager="false"
+    selectable
+    @selection-change="selectedRows = $event"
+  >
+    <template #actions>
+      <button v-permission="'product:create'" class="btn btn-primary" @click="openCreate">新增商品</button>
+      <button v-permission="'product:view'" class="btn btn-secondary" @click="openCategoryModal">商品分类</button>
+    </template>
+    <template #batch="{ clear }">
+      <button class="btn btn-sm" @click="batchToggle('已上架', clear)">批量上架</button>
+      <button class="btn btn-sm" @click="batchToggle('未上架', clear)">批量下架</button>
+    </template>
 
     <template #cell-product="{ row }">
-      <div class="product-cell">
-        <img class="product-thumb" :src="row.image" :alt="row.name" />
-        <div class="product-info">
-          <div class="product-field product-name"><em>商品名称：</em>{{ row.name }}</div>
-          <div class="product-field"><em>商品编号：</em>{{ row.id }}</div>
-          <div class="product-field"><em>克重规格：</em>{{ row.grams }}g</div>
-          <div class="product-field"><em>分类：</em>{{ categoryName(row.category) }}</div>
-        </div>
+      <div v-if="row.group" class="spu-group" :style="{ paddingLeft: (row.level - 1) * 18 + 'px' }">
+        <span class="tree-branch"></span>
+        <strong>{{ row.name }}</strong>
+        <span class="tag tag-gray">{{ row.skuCount }} 个 SKU</span>
+      </div>
+      <div v-else class="product-cell" :style="{ paddingLeft: (row.level - 1) * 18 + 'px' }">
+        <span class="tree-branch"></span>
+        <img class="product-thumb product-thumb-sm" :src="row.image" :alt="row.name" />
+        <span class="product-name-text" :title="row.name">{{ row.name }}</span>
       </div>
     </template>
-    <template #cell-audience="{ value }">
-      <span class="tag" :class="value === 'enterprise' ? 'tag-warning' : value === 'individual' ? 'tag-info' : 'tag-gray'">{{ audienceName(value) }}</span>
+    <template #cell-spuCode="{ row }">
+      <span v-if="row.group" class="code-text">{{ row.spuId }}</span>
+      <span v-else class="text-muted">—</span>
     </template>
-    <template #cell-price="{ row }">
-      <div class="price-stack">
-        <span v-if="row.audience !== 'enterprise'" class="price-text"><em>个人</em>¥{{ money(productPrice(row, 'individual')) }}</span>
-        <span v-if="row.audience !== 'individual'" class="price-text price-enterprise"><em>企业</em>¥{{ money(productPrice(row, 'enterprise')) }}</span>
+    <template #cell-skuCode="{ row }">
+      <span v-if="!row.group" class="code-text">{{ row.skuCode }}</span>
+      <span v-else class="text-muted">—</span>
+    </template>
+    <template #cell-grams="{ row }">
+      <span v-if="!row.group" class="num">{{ row.grams }} g</span>
+    </template>
+    <template #cell-priceIndividual="{ row }">
+      <div v-if="!row.group && row.audience !== 'enterprise'" class="price-lines">
+        <button class="price-link" type="button" title="售价由价格本实时算出，点击跳转价格本调整" @click="goPricing(row)">¥{{ money(productPrice(row, 'individual')) }}</button>
+        <small :class="marginClass(productMargin(row, 'individual'))">{{ marginText(productMargin(row, 'individual')) }}</small>
       </div>
+      <span v-else-if="!row.group" class="text-muted">—</span>
+    </template>
+    <template #cell-priceEnterprise="{ row }">
+      <div v-if="!row.group && row.audience !== 'individual'" class="price-lines">
+        <button class="price-link" type="button" title="售价由价格本实时算出，点击跳转价格本调整" @click="goPricing(row)">¥{{ money(productPrice(row, 'enterprise')) }}</button>
+        <small :class="marginClass(productMargin(row, 'enterprise'))">{{ marginText(productMargin(row, 'enterprise')) }}</small>
+      </div>
+      <span v-else-if="!row.group" class="text-muted">—</span>
     </template>
     <template #cell-stock="{ row }">
-      <div class="stock-cell-wrap">
-        <div class="stock-field">
-          <em>库存数：</em>
-          <strong :class="{ 'text-red': Number(row.stock) === 0, 'text-orange': Number(row.stock) > 0 && Number(row.stock) <= Number(row.threshold) }">{{ row.stock }}</strong>
-        </div>
-        <div class="stock-field">
-          <em>库存状态：</em>
-          <StatusTag :status="stockStatusOf(row)" :type="stockType(stockStatusOf(row))" />
-        </div>
-        <div class="stock-field">
-          <em>预警阈值：</em>
-          <span>{{ row.threshold }}</span>
-        </div>
+      <div v-if="!row.group" class="stock-lines">
+        <button
+          v-if="row.lockedPieces > 0"
+          class="stock-main is-link"
+          :class="stockTone(row.stockStatus)"
+          type="button"
+          title="可用库存已扣除订单锁定数量，点击查看占用明细"
+          @click="openLocksByProduct(row)"
+        >{{ row.availablePieces }} 件</button>
+        <strong v-else class="stock-main" :class="stockTone(row.stockStatus)">{{ row.availablePieces }} 件</strong>
+        <span class="stock-sub">{{ row.availableGrams }} g<template v-if="row.lockedPieces > 0"> · 锁 {{ row.lockedPieces }} 件</template></span>
       </div>
     </template>
-    <template #cell-status="{ value }"><StatusTag :status="value" :type="value === '已上架' ? 'success' : 'gray'" /></template>
+    <template #cell-status="{ row }">
+      <button
+        v-if="!row.group"
+        class="status-switch"
+        :class="{ 'is-on': row.status === '已上架', 'is-locked': row.approvalState?.key === 'pending' }"
+        type="button"
+        :title="row.approvalState?.key === 'pending' ? '该商品存在审批中的变更，暂不可上下架' : (row.status === '已上架' ? '点击下架' : '点击提交上架审批')"
+        @click="toggleStatus(row)"
+      >
+        <span class="status-knob"></span>
+        <span class="status-text">{{ row.status }}</span>
+      </button>
+      <span v-else class="text-muted">{{ row.onShelfCount }}/{{ row.skuCount }} 在售</span>
+    </template>
     <template #cell-approvalState="{ row }">
       <span v-if="row.approvalState" class="tag" :class="row.approvalState.className">{{ row.approvalState.label }}</span>
       <span v-else class="text-muted">—</span>
     </template>
-    <template #cell-updatedAt="{ value }">{{ formatDateTime(value) }}</template>
     <template #cell-actions="{ row }">
-      <div class="cell-actions">
+      <div v-if="row.group" class="cell-actions">
+        <button v-permission="'product:create'" class="btn btn-text" @click="openCreateSku(row)">新增规格</button>
+      </div>
+      <div v-else class="cell-actions">
+        <button class="btn btn-text" @click="goBatches(row)">查看批次</button>
+        <button v-permission="'product:edit'" class="btn btn-text" :title="row.stockStatus === '低库存' ? '可用库存已低于预警阈值，建议补货' : ''" @click="goInbound(row)">{{ row.stockStatus === '低库存' ? '补货入库' : '入库' }}</button>
         <button
           v-permission="'product:edit'"
           class="btn btn-text"
           :class="{ 'is-locked': row.approvalState?.key === 'pending' }"
-          @click="openStockAdjust(row)"
-        >调整库存</button>
-        <button
-          v-permission="'product:edit'"
-          class="btn btn-text"
-          :class="{ 'is-locked': row.approvalState?.key === 'pending' }"
+          :title="row.approvalState?.key === 'pending' ? '该商品存在审批中的变更，暂不可编辑' : ''"
           @click="openEdit(row)"
         >编辑</button>
-        <button
-          v-permission="'product:edit'"
-          class="btn btn-text"
-          :class="{ 'is-locked': row.approvalState?.key === 'pending' }"
-          @click="toggleStatus(row)"
-        >{{ row.status === '已上架' ? '下架' : '上架' }}</button>
       </div>
     </template>
-    </ListPage>
-  </template>
-
-  <ListPage v-else ref="recordRef" title="库存调整记录" description="库存变动只读审计流水" :fields="recordFields" :columns="recordColumns" :request="recordRequest">
-    <template #cell-grams="{ value }">{{ value }}g</template>
-    <template #cell-changeQuantity="{ value }"><strong :class="value > 0 ? 'text-green' : 'text-red'">{{ value > 0 ? '+' : '' }}{{ value }}</strong></template>
-    <template #cell-stockChange="{ row }"><span class="text-muted">{{ row.beforeStock }}</span><span class="change-arrow">→</span><strong>{{ row.afterStock }}</strong></template>
-    <template #cell-createdAt="{ value }">{{ formatDateTime(value) }}</template>
   </ListPage>
 
   <ProModal
@@ -107,18 +116,12 @@
     height="min(calc(100vh - 48px), 820px)"
   >
     <div class="form-stack">
-      <div class="form-section-title">基础信息</div>
+      <div class="form-section-title">款式信息（SPU）<span class="section-hint">{{ form.spuId }} · 同款所有规格共用名称、分类、销售对象与图文</span></div>
       <div class="form-row">
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>商品名称</label>
           <input v-model="form.name" class="form-control" placeholder="请输入商品名称" />
         </div>
-        <div class="form-item">
-          <label class="form-label"><span class="required">*</span>商品 ID</label>
-          <input v-model="form.id" class="form-control" :disabled="formMode === 'edit'" placeholder="字母、数字或短横线" />
-        </div>
-      </div>
-      <div class="form-row">
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>商品分类</label>
           <ProSelect v-model="form.category" class="form-control" @change="onCategoryChange">
@@ -126,31 +129,23 @@
             <option v-for="item in categoryOptions" :key="item.code" :value="item.code" :data-depth="item.depth">{{ item.name }}</option>
           </ProSelect>
         </div>
-        <div class="form-item">
-          <label class="form-label"><span class="required">*</span>销售对象</label>
-          <RadioGroup v-model="form.audience" :options="audienceOptions" />
-          <p class="form-tip">{{ audienceTip }}</p>
-        </div>
       </div>
-      <div class="form-section-title">规格与价格库存</div>
+      <div class="form-item">
+        <label class="form-label"><span class="required">*</span>销售对象</label>
+        <RadioGroup v-model="form.audience" :options="audienceOptions" />
+        <p class="form-tip">{{ audienceTip }}</p>
+      </div>
+      <div class="form-section-title">规格信息（SKU）<span class="section-hint">SKU 编码为全系统唯一关联键，库存与价格按克重规格维护</span></div>
       <div class="form-row">
+        <div class="form-item">
+          <label class="form-label">SKU 编码</label>
+          <input :value="form.id" class="form-control" disabled placeholder="保存后自动生成" />
+        </div>
         <div class="form-item">
           <label class="form-label"><span class="required">*</span>克重（g）</label>
           <ProSelect v-model.number="form.grams" class="form-control" placeholder="选择克重">
             <option v-for="option in weightOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
           </ProSelect>
-        </div>
-        <div class="form-item">
-          <label class="form-label"><span class="required">*</span>销售定价规则</label>
-          <div class="rule-cell">
-            <button class="rule-pick" :class="{ 'is-empty': !ruleMap[form.ruleId] }" type="button" @click="openRulePicker">
-              <span class="rule-pick-name">{{ ruleMap[form.ruleId]?.name || '请选择规则' }}</span>
-              <template v-if="ruleMap[form.ruleId]">
-                <span class="rule-pick-meta"><em>个人</em>{{ ruleSummary(ruleMap[form.ruleId]) }}</span>
-                <span class="rule-pick-meta"><em>企业</em>{{ enterpriseRuleSummary(ruleMap[form.ruleId]) }}</span>
-              </template>
-            </button>
-          </div>
         </div>
       </div>
       <div class="form-row">
@@ -160,13 +155,14 @@
             <span v-if="form.audience !== 'enterprise'" class="variant-price-line"><em>个人</em>¥{{ money(productPrice(form, 'individual')) }}</span>
             <span v-if="form.audience !== 'individual'" class="variant-price-line"><em>企业</em>¥{{ money(productPrice(form, 'enterprise')) }}</span>
           </div>
+          <p class="form-tip">售价由「价格本」按分类 + 克重 + 客户类型实时算出，商品行不可改价</p>
         </div>
         <div class="form-item">
           <label class="form-label">预警阈值</label>
           <input v-model.number="form.threshold" class="form-control" type="number" min="0" step="1" placeholder="阈值" />
         </div>
       </div>
-      <div class="form-section-title">图片与详情内容</div>
+      <div class="form-section-title">图片与详情内容（SPU）<span class="section-hint">按款式维护，同款所有规格展示同一套图文</span></div>
       <div class="form-item">
         <label class="form-label"><span class="required">*</span>商品图片</label>
         <div class="uploader">
@@ -210,85 +206,6 @@
       <button class="btn" type="button" :disabled="saving" @click="saveDraft">保存草稿</button>
       <button class="btn btn-primary" type="button" :disabled="saving" @click="submitApproval">{{ saving ? '提交中…' : '提交审核' }}</button>
     </template>
-  </ProModal>
-
-  <ProModal
-    v-model:visible="rulePickerVisible"
-    height="min(calc(100vh - 48px), 760px)"
-    title="选择销售定价规则"
-    width="880px"
-    confirm-text="使用该规则"
-    @confirm="confirmRulePick"
-  >
-    <div class="rule-picker">
-      <p class="form-tip">{{ rulePickerTip }}</p>
-      <div class="rule-picker-list">
-        <div class="rule-picker-head">
-          <span>规则</span><span>个人用户价格</span><span>企业用户价格</span><span>规则状态</span>
-        </div>
-        <button
-          v-for="rule in rulePickerRules"
-          :key="rule.id"
-          class="rule-picker-row"
-          :class="{ active: rulePickerId === rule.id, disabled: rule.status !== '启用' }"
-          type="button"
-          :disabled="rule.status !== '启用'"
-          @click="rulePickerId = rule.id"
-        >
-          <span class="rule-info">
-            <strong>{{ rule.name }}</strong>
-            <small>{{ rule.code }} · {{ rule.version }} · {{ rule.remark }}</small>
-          </span>
-          <span class="rule-price">
-            <span>溢价：{{ premiumText(rule) }}</span>
-            <span>工费：¥{{ money(rule.craftFee) }}/克</span>
-          </span>
-          <span class="rule-price">
-            <span>溢价：{{ enterprisePremiumText(rule) }}</span>
-            <span>工费：{{ rule.enterprisePrice ? `¥${money(rule.enterprisePrice.craftFee)}/克` : '同个人价' }}</span>
-          </span>
-          <span><StatusTag :status="rule.status" :type="rule.status === '启用' ? 'success' : 'gray'" /></span>
-        </button>
-        <div v-if="!rulePickerRules.length" class="empty-line">该分类下暂无可选规则</div>
-      </div>
-    </div>
-  </ProModal>
-
-  <ProModal
-    v-model:visible="stockVisible"
-    title="调整商品库存"
-    width="560px"
-    confirm-text="确认调整"
-    :confirm-loading="stockSaving"
-    @confirm="saveStockAdjust"
-  >
-    <div v-if="stockTarget" class="form-stack adjust-form">
-      <div class="target-card">
-        <div><strong>{{ stockTarget.name }}</strong><span>{{ stockTarget.grams }}g · {{ stockTarget.id }}</span></div>
-        <div class="current-stock"><span>当前库存</span><strong>{{ stockTarget.stock }}</strong></div>
-      </div>
-      <div class="form-item">
-        <label class="form-label"><span class="required">*</span>调整方式</label>
-        <ProSelect v-model="stockForm.type" class="form-control">
-          <option value="采购入库">采购入库</option>
-          <option value="人工出库">人工出库</option>
-          <option value="盘点调整">盘点调整</option>
-        </ProSelect>
-      </div>
-      <div class="form-item">
-        <label class="form-label"><span class="required">*</span>{{ stockForm.type === '盘点调整' ? '盘点后库存' : '调整数量' }}</label>
-        <input v-model.number="stockForm.quantity" type="number" min="0" step="1" class="form-control" />
-      </div>
-      <div class="form-item">
-        <label class="form-label"><span class="required">*</span>调整原因</label>
-        <textarea v-model="stockForm.reason" class="form-control" placeholder="请填写补货、出库或盘点原因"></textarea>
-      </div>
-      <div class="stock-preview">
-        <span>调整后库存</span>
-        <strong :class="{ 'text-red': stockResult <= stockTarget.threshold }">{{ stockResult }}</strong>
-        <span v-if="stockResult <= stockTarget.threshold" class="tag tag-warning">将触发低库存预警</span>
-      </div>
-    </div>
   </ProModal>
 
   <ProModal
@@ -336,8 +253,7 @@
     :title="categoryFormMode === 'create' ? '新增分类' : '编辑分类'"
     :confirm-loading="categorySaving"
     @confirm="saveCategory"
-  >
-    <div class="form-stack">
+  >    <div class="form-stack">
       <div class="form-row">
         <div class="form-item"><label class="form-label"><span class="required">*</span>分类名称</label><input v-model="categoryForm.name" class="form-control" placeholder="例如：金条" /></div>
         <div class="form-item"><label class="form-label"><span class="required">*</span>分类编码</label><input v-model="categoryForm.code" class="form-control" :disabled="categoryFormMode === 'edit'" placeholder="例如：bar" /></div>
@@ -356,6 +272,8 @@
       </div>
     </div>
   </ProModal>
+
+  <LockDetailModal v-model:visible="lockVisible" :locks="activeLocks" scope-label="商品" />
 </template>
 
 <script setup>
@@ -370,8 +288,11 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { useAuth } from '../../../framework/permission/auth.js'
-import { mock, paginateRows, PRODUCT_CATEGORY_NAMES, PRODUCT_AUDIENCE_NAMES } from '../mock.js'
-import { linkedPrice, liveGold } from '../liveGold.js'
+import { mock, paginateRows } from '../mock.js'
+import { aggregateBatches } from '../inventory-store.js'
+import LockDetailModal from './LockDetailModal.vue'
+import { liveGold } from '../liveGold.js'
+import { baseGoldOf, loadCostContext, quotePrice } from '../costModel.js'
 import { categoryScope, categorySelectOptions, orderCategoryTree } from '../categoryTree.js'
 import {
   approvalById,
@@ -398,26 +319,24 @@ const detailTab = ref('intro')
 const activeDetailTab = computed(() => detailTabs.find((item) => item.key === detailTab.value) || detailTabs[0])
 
 const listRef = ref(null)
-const recordRef = ref(null)
-const activeTab = ref('stock')
 const categoryOptions = ref([])
 const categoryList = ref([])
-const ruleOptions = ref([])
+const spuList = ref([])
 const weightOptions = ref([])
 const selectedRows = ref([])
-const summary = reactive({ total: 0, onShelf: 0, lowStock: 0, soldOut: 0 })
+const summary = reactive({ spuCount: 0, total: 0, onShelf: 0, lowStock: 0 })
 
 const summaryItems = computed(() => [
-  { label: '商品总数', value: summary.total, tip: '全部投资金商品（一个 SKU 即一个商品）' },
-  { label: '在售商品', value: summary.onShelf, tip: '用户端当前可见' },
-  { label: '低库存商品', value: summary.lowStock, tip: '库存高于 0 且不高于预警阈值的商品', tone: 'warning' },
-  { label: '售罄商品', value: summary.soldOut, tip: '库存为 0，用户端不可购买', tone: 'danger' },
+  { label: '款式（SPU）', value: summary.spuCount, tip: '一个款式即一个 SPU，承载名称、分类、销售对象与详情图文' },
+  { label: '商品（SKU）', value: summary.total, tip: '一个 SKU 即一个可售规格，承载克重与库存，SKU 编码为全系统唯一关联键' },
+  { label: '在售商品', value: summary.onShelf, tip: '商品状态为已上架的商品数量' },
+  { label: '低库存商品', value: summary.lowStock, tip: '可用库存大于 0 且小于等于预警阈值的商品数量', tone: 'warning' },
 ])
 
 const fields = computed(() => [
   { key: 'category', label: '商品分类', type: 'select', options: categoryOptions.value.map((item) => ({ label: item.name, value: item.code, depth: item.depth })) },
   { key: 'grams', label: '克重规格', type: 'select', options: weightOptions.value.map((item) => ({ label: item.label, value: item.value })) },
-  { key: 'kwProductNo', label: '商品编号', placeholder: '请输入商品编号' },
+  { key: 'kwProductNo', label: 'SPU / SKU 编码', placeholder: '请输入编码' },
   { key: 'kwName', label: '商品名称', placeholder: '请输入商品名称' },
   { key: 'status', label: '商品状态', type: 'select', options: [{ label: '已上架', value: '已上架' }, { label: '未上架', value: '未上架' }] },
   { key: 'stockStatus', label: '库存状态', type: 'select', options: ['有库存', '低库存', '售罄'].map((value) => ({ label: value, value })) },
@@ -425,70 +344,92 @@ const fields = computed(() => [
 ])
 
 const columns = [
-  { key: 'product', label: '商品信息', minWidth: 260 },
-  { key: 'audience', label: '销售对象', width: 100 },
-  { key: 'price', label: '售价', align: 'right' },
-  { key: 'stock', label: '库存信息', width: 170 },
-  { key: 'status', label: '商品状态', width: 80 },
-  { key: 'approvalState', label: '审批状态', width: 110 },
-  { key: 'updatedAt', label: '更新时间', width: 150 },
+  { key: 'product', label: '商品信息', minWidth: 200, tip: '按 SPU 分组展示：SPU 行显示款式名称与规格数，SKU 行显示款式图片与名称；同款共用名称、分类与图文' },
+  { key: 'spuCode', label: 'SPU 编码', width: 132, tip: '一个款式一个 SPU 编码，同款所有 SKU 共用；用于归集款式资料与图文' },
+  { key: 'skuCode', label: 'SKU 编码', width: 158, tip: 'SKU 编码为全系统唯一关联键，库存批次、出入库单据、订单与审批均按此关联' },
+  { key: 'grams', label: '克重', width: 90, align: 'center', tip: 'SKU 承载的克重规格，同款按克重从小到大排列' },
+  { key: 'priceIndividual', label: '个人价', width: 112, align: 'right', tip: '个人客户当前售价与毛利率，由「价格本」按分类 × 克重 × 客户类型实时算出；点击可跳转价格本调整' },
+  { key: 'priceEnterprise', label: '企业价', width: 112, align: 'right', tip: '企业客户当前售价与毛利率，与个人价同一套价格本口径实时算出' },
+  { key: 'stock', label: '可用库存', width: 112, tip: '可用库存 = 批次剩余数量 − 订单锁定数量；有锁定时可点击查看占用明细，低于预警阈值显示为橙色、无货显示为红色' },
+  { key: 'status', label: '商品状态', width: 104, tip: '点击开关上下架；上架需经风控审批，审核通过后才对用户端可见' },
+  { key: 'approvalState', label: '审批状态', width: 98, tip: '商品资料变更或上架的审批进度；审批中的商品暂不可编辑或上下架' },
   { key: 'actions', label: '操作', width: 190, align: 'right' },
 ]
 
-const recordFields = [
-  { key: 'kwName2', label: '商品', placeholder: '请输入商品名称' },
-  { key: 'kwProductNo2', label: '商品编号', placeholder: '请输入商品编号' },
-  { key: 'kwFlowNo', label: '流水号', placeholder: '请输入流水号' },
-  { key: 'kwReason', label: '原因', placeholder: '请输入原因关键词' },
-  { key: 'changeType', label: '变动类型', type: 'select', options: ['采购入库', '人工出库', '盘点调整', '销售出库', '取消回补'].map((value) => ({ label: value, value })) },
-  { key: 'createdAt', label: '调整时间', type: 'dateRange' },
-]
-const recordColumns = [
-  { key: 'id', label: '流水号', width: 170 },
-  { key: 'productName', label: '商品', minWidth: 210 },
-  { key: 'grams', label: '克重', width: 80 },
-  { key: 'changeType', label: '变动类型', width: 100 },
-  { key: 'changeQuantity', label: '变动数量', width: 100, align: 'right' },
-  { key: 'stockChange', label: '变动前后', width: 120 },
-  { key: 'reason', label: '原因', minWidth: 220 },
-  { key: 'operator', label: '操作人', width: 100 },
-  { key: 'createdAt', label: '时间', width: 150 },
-]
+const EMPTY_STOCK = { pieces: 0, grams: 0, availablePieces: 0, availableGrams: 0, lockedPieces: 0, lockedGrams: 0, totalCost: 0, unitCost: 0, batchCount: 0 }
 
-async function recordRequest(params) {
-  const { page = 1, pageSize = 10, kwName2 = '', kwProductNo2 = '', kwFlowNo = '', kwReason = '', ...filters } = params
-  const result = await mock.query('stockRecords', { page: 1, pageSize: 10000, ...filters, sorter: { field: 'createdAt', order: 'desc' } })
-  const lower = (value) => String(value ?? '').toLowerCase()
-  const rows = result.list.filter((row) =>
-    (!kwName2 || lower(row.productName).includes(lower(kwName2))) &&
-    (!kwProductNo2 || lower(row.productId).includes(lower(kwProductNo2))) &&
-    (!kwFlowNo || lower(row.id).includes(lower(kwFlowNo))) &&
-    (!kwReason || lower(row.reason).includes(lower(kwReason)))
-  )
-  return paginateRows(rows, page, pageSize)
+function stockStatusFor(entry, threshold) {
+  const pieces = Number(entry?.availablePieces || 0)
+  if (pieces === 0) return '售罄'
+  return pieces <= Number(threshold || 0) ? '低库存' : '有库存'
 }
 
 async function request(params) {
   await loadApprovals()
-  const { page = 1, pageSize = 10, kwName = '', kwProductNo = '', category = '', stockStatus = '', ...rest } = params
-  const result = await mock.query('products', { ...rest, page: 1, pageSize: 1000 })
+  const { kwName = '', kwProductNo = '', category = '', stockStatus = '', ...rest } = params
+  const [result, batchesResult, spuResult] = await Promise.all([
+    mock.query('products', { ...rest, page: 1, pageSize: 1000 }),
+    mock.query('inventoryBatches', { page: 1, pageSize: 10000 }),
+    mock.query('spus', { page: 1, pageSize: 1000 }),
+  ])
+  spuList.value = spuResult.list
+  const stockMap = aggregateBatches(batchesResult.list)
   const lower = (value) => String(value ?? '').toLowerCase()
   // 选中一级分类时连同二级分类下的商品一起命中，选中二级分类时只命中该分类
   const scope = category ? categoryScope(categoryList.value, category) : null
-  const filtered = result.list.filter((item) => {
+  const rows = result.list.filter((item) => {
     if (scope && !scope.has(String(item.category)) && !scope.has(String(item.subCategory))) return false
     if (kwName && !lower(item.name).includes(lower(kwName))) return false
-    if (kwProductNo && !lower(item.id).includes(lower(kwProductNo))) return false
-    if (stockStatus && stockStatusOf(item) !== stockStatus) return false
+    if (kwProductNo && !lower(item.skuCode).includes(lower(kwProductNo)) && !lower(item.spuId).includes(lower(kwProductNo))) return false
+    const entry = stockMap[item.id] || EMPTY_STOCK
+    if (stockStatus && stockStatusFor(entry, item.threshold) !== stockStatus) return false
     return true
+  }).map((item) => {
+    const entry = stockMap[item.id] || EMPTY_STOCK
+    return {
+      ...item,
+      availablePieces: entry.availablePieces,
+      availableGrams: entry.availableGrams,
+      lockedPieces: entry.lockedPieces,
+      lockedGrams: entry.lockedGrams,
+      avgCost: entry.unitCost,
+      inventoryValue: entry.totalCost,
+      stockStatus: stockStatusFor(entry, item.threshold),
+      approvalState: productApprovalState(item.id),
+    }
   })
-  const start = (page - 1) * pageSize
-  const list = filtered.slice(start, start + pageSize).map((item) => ({
-    ...item,
-    stockStatus: stockStatusOf(item),
-    approvalState: productApprovalState(item.id),
-  }))
-  return { list, total: filtered.length }
+  return { list: buildSpuRows(rows, spuResult.list), total: rows.length }
+}
+
+/** SPU 作父行、SKU 作子行：款式与图文看 SPU 行，克重与库存看 SKU 行 */
+function buildSpuRows(rows, spuRows) {
+  const grouped = new Map()
+  rows.forEach((row) => {
+    const key = String(row.spuId || '')
+    if (!grouped.has(key)) grouped.set(key, [])
+    grouped.get(key).push(row)
+  })
+  const result = []
+  const pushGroup = (key, spu) => {
+    const items = grouped.get(key)
+    if (!items?.length) return
+    result.push({
+      id: `spu:${key}`,
+      group: true,
+      level: 1,
+      spuId: spu?.code || key || '未归集',
+      name: spu?.name || items[0].name,
+      skuCount: items.length,
+      onShelfCount: items.filter((item) => item.status === '已上架').length,
+    })
+    items
+      .sort((a, b) => Number(a.grams) - Number(b.grams))
+      .forEach((item) => result.push({ ...item, level: 2 }))
+    grouped.delete(key)
+  }
+  spuRows.forEach((spu) => pushGroup(String(spu.id), spu))
+  grouped.forEach((items, key) => pushGroup(key, null))
+  return result
 }
 
 function guardLocked(row) {
@@ -500,25 +441,63 @@ function guardLocked(row) {
 const formVisible = ref(false)
 const formMode = ref('create')
 const saving = ref(false)
-const ruleMap = computed(() => Object.fromEntries(ruleOptions.value.map((item) => [item.id, item])))
+const costContext = ref(null)
+/** 商品售价由价格本按「分类 + 克重 + 客户类型」实时算出，商品行只读 */
+function quoteOf(product) {
+  if (!costContext.value) return null
+  return quotePrice(costContext.value, { category: product?.category }, Number(product?.grams), baseGoldOf(costContext.value, liveGold.price))
+}
 function productPrice(product, audience = 'individual') {
-  const price = linkedPrice(ruleMap.value[product?.ruleId], product?.grams, liveGold.price, audience)
-  return price === null ? Number(product?.price || 0) : price
+  const quote = quoteOf(product)
+  if (!quote) return Number(product?.price || 0)
+  return quote[audience === 'enterprise' ? 'enterprise' : 'individual'].saleTotal
 }
-function stockStatusOf(item) {
-  return Number(item.stock) === 0 ? '售罄' : Number(item.stock) <= Number(item.threshold) ? '低库存' : '有库存'
+/** 毛利率用于展示该商品当前定价的健康度 */
+function productMargin(product, audience = 'individual') {
+  const quote = quoteOf(product)
+  if (!quote) return null
+  return quote[audience === 'enterprise' ? 'enterprise' : 'individual'].margin
 }
+function marginText(value) {
+  if (value === null || value === undefined) return '—'
+  return `${(Number(value) * 100).toFixed(2)}%`
+}
+function marginClass(value) {
+  if (value === null || value === undefined) return ''
+  if (Number(value) < 0) return 'is-loss'
+  return Number(value) < 0.08 ? 'is-thin' : 'is-healthy'
+}
+function stockTone(status) {
+  if (status === '售罄') return 'is-empty'
+  return status === '低库存' ? 'is-low' : ''
+}
+function goBatches(row) {
+  router.push({ path: '/admin/product-batch', query: { productId: row.id } })
+}
+function goInbound(row) {
+  router.push({ path: '/admin/product-inbound', query: { productId: row.id, create: '1' } })
+}
+/** 改价只允许在价格本进行，商品行点击售价直接跳转 */
+function goPricing(row) {
+  router.push({ path: '/admin/price-rule-list', query: { category: row?.category, grams: row?.grams } })
+}
+
+/* 锁定占用明细：查看商品被哪些待发货订单占用 */
+const lockVisible = ref(false)
+const activeLocks = ref([])
+async function openLocksByProduct(row) {
+  const result = await mock.query('inventoryLocks', { page: 1, pageSize: 1000 })
+  activeLocks.value = result.list.filter((item) => item.productId === row.id)
+  lockVisible.value = true
+}
+/** 只加载价格本与成本口径，商品行不再维护价格行关联 */
 async function loadRules() {
-  const result = await mock.query('salePremiumRules', { page: 1, pageSize: 100 })
-  ruleOptions.value = result.list
+  costContext.value = await loadCostContext()
   listRef.value?.refresh()
 }
 
-const form = reactive({ id: '', name: '', category: '', audience: 'all', intro: '', scenes: '', priceDesc: '', gallery: [], status: '未上架', grams: '', ruleId: '', stock: 0, threshold: 5 })
+const form = reactive({ id: '', spuId: '', name: '', category: '', audience: 'all', intro: '', scenes: '', priceDesc: '', gallery: [], status: '未上架', grams: '', threshold: 5 })
 
-function categoryName(value) { return PRODUCT_CATEGORY_NAMES[value] || categoryOptions.value.find((item) => item.code === value)?.name || value || '-' }
-function audienceName(value) { return PRODUCT_AUDIENCE_NAMES[value] || value || '-' }
-function stockType(value) { return value === '有库存' ? 'success' : value === '低库存' ? 'warning' : 'danger' }
 const audienceOptions = [
   { value: 'all', label: '个人与企业' },
   { value: 'individual', label: '仅个人' },
@@ -678,56 +657,58 @@ async function loadWeights() {
 }
 
 async function loadSummary() {
-  const result = await mock.query('products', { page: 1, pageSize: 1000 })
+  const [result, batchesResult, spuResult] = await Promise.all([
+    mock.query('products', { page: 1, pageSize: 1000 }),
+    mock.query('inventoryBatches', { page: 1, pageSize: 10000 }),
+    mock.query('spus', { page: 1, pageSize: 1000 }),
+  ])
+  const stockMap = aggregateBatches(batchesResult.list)
+  summary.spuCount = spuResult.total
   summary.total = result.total
   summary.onShelf = result.list.filter((item) => item.status === '已上架').length
-  summary.lowStock = result.list.filter((item) => Number(item.stock) > 0 && Number(item.stock) <= Number(item.threshold)).length
-  summary.soldOut = result.list.filter((item) => Number(item.stock) === 0).length
+  summary.lowStock = result.list.filter((item) => {
+    const entry = stockMap[item.id] || EMPTY_STOCK
+    return entry.availablePieces > 0 && entry.availablePieces <= Number(item.threshold)
+  }).length
 }
 
-function rulesFor(category) { return ruleOptions.value.filter((item) => item.category === category) }
-function defaultRuleId(category) { return rulesFor(category).find((item) => item.status === '启用')?.id || '' }
-function percent(value) { return Number((Number(value || 0) * 100).toFixed(2)) }
-function premiumText(rule) {
-  return rule?.premiumType === 'amount' ? `+¥${money(rule.premiumAmount)}/克` : `+${percent(rule?.premiumRate)}%`
-}
-function enterprisePremiumText(rule) {
-  const config = rule?.enterprisePrice
-  if (!config) return '同个人价'
-  return config.premiumType === 'amount' ? `+¥${money(config.premiumAmount)}/克` : `+${percent(config.premiumRate)}%`
-}
-function ruleSummary(rule) {
-  if (!rule) return ''
-  return `溢价 ${premiumText(rule)} · 工费 ¥${money(rule.craftFee)}/克`
-}
-function enterpriseRuleSummary(rule) {
-  if (!rule) return ''
-  const config = rule.enterprisePrice
-  if (!config) return `溢价 ${premiumText(rule)} · 工费 ¥${money(rule.craftFee)}/克（同个人价）`
-  return `溢价 ${enterprisePremiumText(rule)} · 工费 ¥${money(config.craftFee)}/克`
+function todayStamp() {
+  const now = new Date()
+  return `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
 }
 
-const rulePickerVisible = ref(false)
-const rulePickerId = ref('')
-const rulePickerRules = computed(() => rulesFor(form.category))
-const rulePickerTip = computed(() => (form.category
-  ? `当前分类「${categoryName(form.category)}」共 ${rulePickerRules.value.length} 条规则，仅启用中的规则可选；选定后按该规则的溢价与工费计算商品售价。`
-  : '请先在基础信息中选择商品分类，再选择对应的销售定价规则'))
-
-function openRulePicker() {
-  rulePickerId.value = form.ruleId || defaultRuleId(form.category)
-  rulePickerVisible.value = true
+/** 编码按当天日期 + 序号生成，SPU 形如 SPU-20261217、SKU 形如 SKU-20261217-01 */
+function nextSpuCode(used) {
+  const date = todayStamp()
+  let code = `SPU-${date}`
+  let seq = 1
+  while (used.has(code)) code = `SPU-${date}${String(++seq).padStart(2, '0')}`
+  return code
 }
-function confirmRulePick() {
-  if (!rulePickerId.value) return
-  form.ruleId = rulePickerId.value
-  rulePickerVisible.value = false
+function nextSkuCode(used) {
+  const date = todayStamp()
+  let seq = 1
+  let code = `SKU-${date}-${String(seq).padStart(2, '0')}`
+  while (used.has(code)) code = `SKU-${date}-${String(++seq).padStart(2, '0')}`
+  return code
+}
+
+async function loadCodeBase() {
+  const [productResult, spuResult] = await Promise.all([
+    mock.query('products', { page: 1, pageSize: 10000 }),
+    mock.query('spus', { page: 1, pageSize: 1000 }),
+  ])
+  return {
+    skuCodes: new Set(productResult.list.map((item) => String(item.skuCode || item.id))),
+    spuCodes: new Set(spuResult.list.map((item) => String(item.code || item.id))),
+  }
 }
 
 function resetForm(row = null) {
   const category = row?.category || ''
   Object.assign(form, {
-    id: row?.id || `AU${String(Date.now()).slice(-8)}`,
+    id: row?.id || '',
+    spuId: row?.spuId || '',
     name: row?.name || '',
     category,
     audience: row?.audience || 'all',
@@ -737,17 +718,33 @@ function resetForm(row = null) {
     gallery: row?.gallery?.length ? [...row.gallery] : (row?.image ? [row.image] : []),
     status: row?.status || '未上架',
     grams: row?.grams ? Number(row.grams) : '',
-    ruleId: rulesFor(category).some((rule) => rule.id === row?.ruleId) ? row.ruleId : defaultRuleId(category),
-    stock: Number(row?.stock ?? 0),
     threshold: Number(row?.threshold ?? 5),
   })
   detailTab.value = 'intro'
 }
 
 function onCategoryChange() {
-  if (!rulesFor(form.category).some((item) => item.id === form.ruleId)) form.ruleId = defaultRuleId(form.category)
+  if (formVisible.value) form.grams = ''
 }
-function openCreate() { formMode.value = 'create'; resetForm(); formVisible.value = true }
+/** 新增商品：同时新建款式（SPU）与首个规格（SKU） */
+async function openCreate() {
+  const { skuCodes, spuCodes } = await loadCodeBase()
+  formMode.value = 'create'
+  resetForm()
+  form.spuId = nextSpuCode(spuCodes)
+  form.id = nextSkuCode(skuCodes)
+  formVisible.value = true
+}
+/** 新增规格：沿用所属款式的名称、分类与图文，只维护克重与库存 */
+async function openCreateSku(row) {
+  const { skuCodes } = await loadCodeBase()
+  const spu = spuList.value.find((item) => String(item.id) === String(row.spuId))
+  formMode.value = 'create'
+  resetForm(spu || { spuId: row.spuId, name: row.name, category: row.category, audience: row.audience })
+  form.spuId = row.spuId
+  form.id = nextSkuCode(skuCodes)
+  formVisible.value = true
+}
 function openEdit(row) {
   if (guardLocked(row)) return
   const draft = draftForProduct(row.id)
@@ -796,14 +793,14 @@ async function onPickImages(event) {
 }
 
 function validate() {
-  if (!form.name.trim() || !form.id.trim() || !form.category || !form.audience || !form.gallery.length) { showToast('请完整填写商品名称、ID、分类、销售对象并上传商品图片'); return false }
-  const rule = ruleMap.value[form.ruleId]
-  if (!rule || rule.status !== '启用' || rule.category !== form.category) { showToast('请关联该商品分类下启用中的销售定价规则'); return false }
+  if (!form.name.trim() || !form.id.trim() || !form.spuId.trim() || !form.category || !form.audience || !form.gallery.length) { showToast('请完整填写商品名称、分类、销售对象并上传商品图片'); return false }
   if (!(Number(form.grams) > 0)) { showToast('请选择克重'); return false }
   if (!Number.isInteger(Number(form.threshold)) || Number(form.threshold) < 0) {
     showToast('预警阈值须为非负整数')
     return false
   }
+  const quote = quoteOf(form)
+  if (!quote) { showToast('该分类与克重暂无价格行，请先在「价格本」配置后再保存商品'); return false }
   return true
 }
 
@@ -811,6 +808,8 @@ function buildSnapshotPayload(oldProduct) {
   const now = new Date().toISOString()
   return {
     id: form.id.trim(),
+    skuCode: form.id.trim(),
+    spuId: form.spuId.trim(),
     name: form.name.trim(),
     category: form.category,
     ...(oldProduct?.subCategory ? { subCategory: oldProduct.subCategory } : {}),
@@ -822,9 +821,7 @@ function buildSnapshotPayload(oldProduct) {
     gallery: [...form.gallery],
     status: oldProduct ? form.status : '未上架',
     grams: Number(form.grams),
-    ruleId: form.ruleId,
     price: Number(productPrice(form)),
-    stock: oldProduct ? Number(oldProduct.stock || 0) : 0,
     threshold: Number(form.threshold || 0),
     sold: oldProduct?.sold || 0,
     createdAt: oldProduct?.createdAt || now,
@@ -911,67 +908,6 @@ async function batchToggle(status, clear) {
   loadSummary()
 }
 
-/* ---------- 库存调整（统一库存变动入口，写入调整记录） ---------- */
-
-const stockVisible = ref(false)
-const stockSaving = ref(false)
-const stockTarget = ref(null)
-const stockForm = reactive({ type: '采购入库', quantity: 0, reason: '' })
-const stockResult = computed(() => {
-  if (!stockTarget.value) return 0
-  const quantity = Number(stockForm.quantity || 0)
-  if (stockForm.type === '盘点调整') return quantity
-  return Number(stockTarget.value.stock) + (stockForm.type === '采购入库' ? quantity : -quantity)
-})
-
-function openStockAdjust(row) {
-  if (guardLocked(row)) return
-  stockTarget.value = row
-  Object.assign(stockForm, { type: '采购入库', quantity: 0, reason: '' })
-  stockVisible.value = true
-}
-
-async function saveStockAdjust() {
-  const quantity = Number(stockForm.quantity)
-  if (!Number.isInteger(quantity) || quantity < 0 || (stockForm.type !== '盘点调整' && quantity === 0)) {
-    showToast('请输入有效的非负整数数量，出入库数量须大于 0')
-    return
-  }
-  if (stockResult.value < 0) { showToast('调整后库存不能小于 0'); return }
-  if (!stockForm.reason.trim()) { showToast('请填写库存调整原因'); return }
-  stockSaving.value = true
-  try {
-    const now = new Date().toISOString()
-    const row = stockTarget.value
-    const product = await mock.get('products', row.id)
-    const beforeStock = Number(product.stock)
-    const afterStock = stockResult.value
-    await Promise.all([
-      mock.update('products', product.id, { stock: afterStock, updatedAt: now }),
-      mock.create('stockRecords', {
-        id: `STK${Date.now()}`,
-        productId: product.id,
-        productName: row.name,
-        grams: Number(product.grams),
-        changeType: stockForm.type,
-        beforeStock,
-        changeQuantity: afterStock - beforeStock,
-        afterStock,
-        reason: stockForm.reason.trim(),
-        operator: '系统管理员',
-        createdAt: now,
-      }),
-    ])
-    stockVisible.value = false
-    showToast(`库存已调整：${beforeStock} → ${afterStock}`)
-    listRef.value?.refresh()
-    loadSummary()
-    recordRef.value?.refresh()
-  } finally {
-    stockSaving.value = false
-  }
-}
-
 async function handleDraftQuery() {
   const draftId = route.query?.draftId
   if (!draftId) return
@@ -1013,55 +949,38 @@ watch(() => auth.state.role, () => {
 </script>
 
 <style scoped>
-.product-cell { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
+.product-cell { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
+.spu-group { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
+.spu-group strong { font-size: var(--fs-13); font-weight: 600; }
+.code-text { color: var(--text-secondary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--fs-12); white-space: nowrap; }
+.section-hint { margin-left: var(--space-sm); color: var(--text-muted); font-size: var(--fs-12); font-weight: 400; }
 .product-thumb { width: 48px; height: 48px; flex: 0 0 auto; object-fit: cover; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-muted); }
-.product-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.product-field { display: flex; align-items: baseline; overflow: hidden; color: var(--text-secondary); font-size: var(--fs-12); line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
-.product-field em { flex: none; color: var(--text-muted); font-style: normal; }
-.product-field.product-name { color: var(--text-main); font-size: var(--fs-13); font-weight: 500; }
-.price-text { color: var(--color-danger); font-weight: 600; font-variant-numeric: tabular-nums; }
-.price-stack { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; white-space: nowrap; }
-.price-stack .price-text { display: inline-flex; align-items: baseline; gap: 4px; font-size: var(--fs-13); }
-.price-text em { font-style: normal; color: var(--text-muted); font-size: var(--fs-12); font-weight: 400; }
-.price-enterprise { color: var(--color-primary); }
+.product-thumb-sm { width: 36px; height: 36px; border-radius: var(--radius-sm); }
+.product-name-text { overflow: hidden; color: var(--text-main); font-size: var(--fs-13); text-overflow: ellipsis; white-space: nowrap; }
+.price-lines { display: flex; flex-direction: column; gap: 1px; align-items: flex-end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price-lines small { font-size: var(--fs-12); }
+.price-link { padding: 0; border: none; background: none; color: var(--color-danger); font-family: inherit; font-size: var(--fs-13); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.price-link:hover { text-decoration: underline; }
+.is-loss { color: var(--color-danger); font-weight: 600; }
+.is-thin { color: var(--color-warning); font-weight: 600; }
+.is-healthy { color: var(--color-success); font-weight: 600; }
 .variant-price { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; padding-top: 6px; font-variant-numeric: tabular-nums; }
 .variant-price-line { display: inline-flex; align-items: baseline; gap: 4px; color: var(--color-danger); font-size: var(--fs-13); font-weight: 600; white-space: nowrap; }
 .variant-price-line em { color: var(--text-muted); font-size: var(--fs-12); font-style: normal; font-weight: 400; }
-.rule-cell { min-width: 0; }
-.rule-pick { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 4px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-card); text-align: left; cursor: pointer; transition: border-color 0.15s; }
-.rule-pick:hover { border-color: var(--color-primary); }
-.rule-pick-name { overflow: hidden; color: var(--text-main); font-family: inherit; font-size: var(--fs-13); text-overflow: ellipsis; white-space: nowrap; }
-.rule-pick-meta { overflow: hidden; color: var(--text-muted); font-size: var(--fs-12); text-overflow: ellipsis; white-space: nowrap; }
-.rule-pick-meta em { margin-right: 4px; color: var(--text-secondary); font-style: normal; }
-.rule-pick.is-empty .rule-pick-name { color: var(--text-disabled); }
-.rule-picker { display: flex; flex-direction: column; gap: var(--space-md); }
-.rule-picker-list { max-height: 460px; overflow-y: auto; border: 1px solid var(--border-light); border-radius: var(--radius-md); }
-.rule-picker-head, .rule-picker-row { display: grid; grid-template-columns: minmax(0, 1fr) 170px 170px 76px; align-items: center; gap: var(--space-md); padding: 10px var(--space-lg); }
-.rule-picker-head { position: sticky; top: 0; z-index: 1; background: var(--bg-muted); color: var(--text-muted); font-size: var(--fs-12); }
-.rule-picker-row { width: 100%; border: none; border-top: 1px solid var(--border-lighter); background: transparent; font-family: inherit; text-align: left; cursor: pointer; }
-.rule-picker-row:hover:not(.disabled) { background: var(--bg-hover); }
-.rule-picker-row.active { background: var(--color-primary-soft); }
-.rule-picker-row.disabled { cursor: not-allowed; opacity: 0.6; }
-.rule-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.rule-info strong { font-size: var(--fs-13); font-weight: 600; }
-.rule-info small { overflow: hidden; color: var(--text-muted); font-size: var(--fs-12); text-overflow: ellipsis; white-space: nowrap; }
-.rule-price { display: flex; flex-direction: column; gap: 2px; color: var(--text-secondary); font-size: var(--fs-12); }
-.stock-cell-wrap { display: flex; flex-direction: column; gap: 2px; }
-.stock-field { display: flex; align-items: center; gap: 2px; color: var(--text-secondary); font-size: var(--fs-12); line-height: 1.5; }
-.stock-field em { flex: none; color: var(--text-muted); font-style: normal; }
-.change-arrow { margin: 0 var(--space-sm); color: var(--text-muted); }
-.adjust-form .form-item { grid-template-columns: 1fr; row-gap: 6px; }
-.adjust-form .form-item > *:not(.form-label) { grid-column: 1; }
-.adjust-form .form-label { padding-top: 0; text-align: left; }
-.adjust-form .form-control { width: 100%; }
-.adjust-form .stock-preview { flex-wrap: wrap; }
-.target-card { display: flex; align-items: center; justify-content: space-between; padding: var(--space-lg); border-radius: var(--radius-md); background: var(--bg-muted); }
-.target-card > div:first-child { display: flex; flex-direction: column; gap: var(--space-xs); }
-.target-card span { color: var(--text-muted); font-size: var(--fs-12); }
-.current-stock { display: flex; align-items: baseline; gap: var(--space-sm); }
-.current-stock strong { font-size: var(--fs-24); }
-.stock-preview { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-md) var(--space-lg); border: 1px solid var(--border-light); border-radius: var(--radius-md); color: var(--text-secondary); font-size: var(--fs-13); }
-.stock-preview strong { font-size: var(--fs-20); color: var(--text-main); }
+.stock-lines { display: flex; flex-direction: column; gap: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stock-main { color: var(--text-main); font-size: var(--fs-13); font-weight: 600; }
+.stock-main.is-link { padding: 0; border: none; background: none; font-family: inherit; font-weight: 600; cursor: pointer; }
+.stock-main.is-link:hover { text-decoration: underline; }
+.stock-main.is-low { color: var(--color-warning); }
+.stock-main.is-empty { color: var(--color-danger); }
+.stock-sub { color: var(--text-muted); font-size: var(--fs-12); }
+.status-switch { display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px 2px 2px; border: none; border-radius: var(--radius-full); background: transparent; color: var(--text-muted); font-size: var(--fs-12); cursor: pointer; }
+.status-switch.is-locked { cursor: not-allowed; opacity: 0.6; }
+.status-knob { position: relative; width: 28px; height: 16px; border-radius: var(--radius-full); background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border-color); transition: background 0.15s; }
+.status-knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 0.15s; }
+.status-switch.is-on .status-knob { background: var(--color-primary); }
+.status-switch.is-on .status-knob::after { transform: translateX(12px); }
+.status-switch.is-on .status-text { color: var(--color-primary); }
 .uploader { display: flex; flex-wrap: wrap; gap: var(--space-md); }
 .uploader-item { position: relative; flex: 0 0 96px; width: 96px; height: 96px; border: 1px solid var(--border-light); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-muted); }
 .uploader-item img { width: 100%; height: 100%; object-fit: cover; }
@@ -1079,6 +998,8 @@ watch(() => auth.state.role, () => {
 .cell-actions .btn-text.is-locked { color: var(--text-disabled); }
 .category-modal-body { display: flex; flex-direction: column; }
 .tree-name { display: inline-flex; align-items: center; }
-.tree-branch { width: 12px; height: 1px; margin-right: 6px; background: var(--border-color); }
+.tree-branch { flex: none; width: 12px; height: 1px; margin-right: 6px; background: var(--border-color); }
 .sort-value { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 24px; border-radius: var(--radius-sm); background: var(--bg-muted); color: var(--text-secondary); }
+
+.cell-actions { flex-wrap: nowrap; white-space: nowrap; }
 </style>

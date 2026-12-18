@@ -68,6 +68,8 @@
       <template #cell-actions="{ row }">
         <div class="cell-actions">
           <button class="btn btn-text" type="button" @click="openDetail(row)">详情</button>
+          <button v-if="!row.paidAt && row.status !== '已取消'" v-permission="'trade:edit'" class="btn btn-text" type="button" @click="simulatePay(row)">模拟支付·锁库存</button>
+          <button v-if="row.status === '待发货' && row.paidAt" v-permission="'trade:edit'" class="btn btn-text primary" type="button" @click="simulateShip(row)">确认发货·自动出库</button>
           <button v-permission="'trade:edit'" class="btn btn-text" type="button" @click="openAction('remark', row)">备注</button>
         </div>
       </template>
@@ -244,14 +246,47 @@ import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { addTradeLog, mock, paginateRows } from '../mock.js'
 import { loadDictOptions } from '../dicts.js'
+import { lockInventoryForOrder, shipSalesOrder } from '../inventory-store.js'
+import { useAuth } from '../../../framework/permission/auth.js'
 
 const route = useRoute()
+const { state: authState } = useAuth()
 const listRef = ref(null)
 const statusTabs = ['全部', '待支付', '待发货', '待收货', '已完成', '已取消']
 const activeTab = ref('全部')
 const counts = reactive({})
 const payMethodOptions = ref([])
 let latestFilters = {}
+
+/** 模拟支付 → 锁库存 → 状态变待发货（真实场景由支付回调触发） */
+async function simulatePay(row) {
+  const now = new Date().toISOString()
+  try {
+    const locked = await lockInventoryForOrder(row)
+    await mock.update('salesOrders', row.id, { status: '待发货', paidAt: now })
+    await addTradeLog({ bizType: '销售订单', bizId: row.id, action: '支付成功', detail: `客户 ${row.userName} 支付 ¥${money(row.totalAmount)}，锁定 ${locked.lockCount || 0} 条批次库存`, operator: authState.user.name })
+    showToast(`订单 ${row.id} 已支付，系统自动锁定库存`)
+    await refreshPage()
+  } catch (error) {
+    showToast(error.message || '支付失败')
+  }
+}
+
+/** 确认发货 → shipSalesOrder 自动生成销售出库单 → 状态变已发货 */
+async function simulateShip(row) {
+  try {
+    const res = await shipSalesOrder(row, { operatorName: authState.user.name })
+    await mock.update('salesOrders', row.id, {
+      status: '已发货',
+      logistics: { carrier: '安盛华配送', trackingNo: `AS${Date.now()}` },
+    })
+    await addTradeLog({ bizType: '销售订单', bizId: row.id, action: '确认发货', detail: `系统自动生成销售出库单 ${res.docNo}，批次库存已扣减`, operator: authState.user.name })
+    showToast(`订单 ${row.id} 已发货，销售出库单 ${res.docNo} 已自动生成`)
+    await refreshPage()
+  } catch (error) {
+    showToast(error.message || '发货失败')
+  }
+}
 
 const fields = computed(() => [
   { key: 'kwOrderNo', label: '订单号', placeholder: '请输入订单号' },
