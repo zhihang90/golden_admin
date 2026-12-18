@@ -68,13 +68,12 @@
         >
           <span class="category-name">{{ item.label }}</span>
           <strong class="category-price" :class="changeClass(item.changePercent)">{{ money(item.price) }}</strong>
-          <span v-if="item.changePercent !== null" class="category-change" :class="changeClass(item.changePercent)">{{ signedPercent(item.changePercent) }}</span>
-          <span v-else class="category-change category-sub">{{ item.sub }}</span>
+          <span class="category-change" :class="changeClass(item.changePercent)">{{ signedPercent(item.changePercent) }}</span>
         </button>
       </div>
 
       <!-- 国内 / 国际金价：走势图 -->
-      <div v-if="trendCategory !== 'physical'" class="chart-card">
+      <div class="chart-card">
         <div class="chart-card-head">
           <strong class="stat-tip" tabindex="0" :aria-label="currentSymbol.name">{{ currentSymbol.name }}
             <span class="stat-tip-pop">{{ currentSymbol.tip }}</span>
@@ -115,25 +114,6 @@
             :class="{ active: trendRange === tab }"
             @click="selectRange(tab)"
           >{{ tab }}</button>
-        </div>
-      </div>
-
-      <!-- 黄金实物：投资金条报价 -->
-      <div v-else class="physical-card">
-        <div class="physical-head">
-          <strong>投资金条</strong>
-          <span>实时金价参考上海黄金交易所金价</span>
-        </div>
-        <div class="physical-table">
-          <div class="physical-row physical-thead">
-            <span>克重</span><span>实时金价</span><span>工费/克</span><span>销售价（元）</span>
-          </div>
-          <div v-for="row in physicalBars" :key="row.grams" class="physical-row">
-            <span>{{ row.grams }}</span>
-            <span>{{ money(physicalPrice) }}</span>
-            <span class="fee">{{ row.fee }}</span>
-            <span class="sale">{{ money((physicalPrice + row.fee) * row.grams) }}</span>
-          </div>
         </div>
       </div>
     </section>
@@ -368,14 +348,9 @@ const rangeTabs = ['分时', '近1月', '近3月', '近6月', '近1年']
 const domesticQuote = computed(() => quotes.value.find((item) => item.code === 'AU9999') || quotes.value[0])
 const globalQuote = computed(() => quotes.value.find((item) => item.code === 'XAU/USD') || quotes.value[3])
 
-// 黄金实物 = 国内金价 + 品牌溢价
-const PHYSICAL_PREMIUM = 41
-const physicalPrice = computed(() => round2(Number(domesticQuote.value.price) + PHYSICAL_PREMIUM))
-
 const categories = computed(() => [
   { key: 'domestic', label: '国内金价', price: domesticQuote.value.price, changePercent: domesticQuote.value.changePercent },
   { key: 'global', label: '国际金价', price: globalQuote.value.price, changePercent: globalQuote.value.changePercent },
-  { key: 'physical', label: '投资金条', price: physicalPrice.value, changePercent: domesticQuote.value.changePercent, sub: '安盛华' },
 ])
 
 const SYMBOLS = {
@@ -391,13 +366,6 @@ const currentSymbol = computed(() => {
     prevClose: round2(base * 0.9975),
   }
 })
-
-const physicalBars = [
-  { grams: 100, fee: 4 },
-  { grams: 200, fee: 3 },
-  { grams: 500, fee: 3 },
-  { grams: 1000, fee: 2 },
-]
 
 // 走势图数据：随机游走生成，分时跟随实时价滚动
 const seriesMap = ref({})
@@ -425,7 +393,7 @@ function ensureSeries(category, range) {
 
 function selectCategory(key) {
   trendCategory.value = key
-  if (key !== 'physical') ensureSeries(key, trendRange.value)
+  ensureSeries(key, trendRange.value)
 }
 
 function selectRange(tab) {
@@ -887,14 +855,13 @@ async function toggleNewsStatus(row) {
 .trend-title-wrap { display: flex; align-items: center; gap: var(--space-sm); }
 .live-badge { padding: 1px 8px; border-radius: var(--radius-full); background: var(--color-primary-soft); color: var(--color-primary); font-size: var(--fs-12); }
 .trend-time { color: var(--text-muted); font-size: var(--fs-12); font-variant-numeric: tabular-nums; }
-.category-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); padding: 0 var(--content-gutter); margin-top: var(--space-md); }
+.category-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); padding: 0 var(--content-gutter); margin-top: var(--space-md); }
 .category-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: var(--space-md) var(--space-lg); border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-card); text-align: left; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
 .category-item:hover { border-color: var(--color-primary); background: var(--bg-muted); }
 .category-item.active { background: var(--color-primary-soft); border-color: var(--color-primary); }
 .category-name { color: var(--text-secondary); font-size: var(--fs-13); }
 .category-price { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .category-change { font-size: var(--fs-12); font-variant-numeric: tabular-nums; }
-.category-sub { color: var(--text-muted); }
 
 /* 走势图卡 */
 .chart-card { margin: var(--space-md) 0 0; padding: var(--space-md) var(--content-gutter) var(--space-lg); border-top: 1px solid var(--border-light); }
@@ -939,24 +906,10 @@ async function toggleNewsStatus(row) {
 .stat-tip-pop { display: none; position: absolute; bottom: calc(100% + 8px); left: 0; width: 260px; padding: 10px 12px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-card); box-shadow: var(--shadow-md); color: var(--text-secondary); font-size: var(--fs-12); font-weight: 400; line-height: 1.8; text-align: left; white-space: normal; z-index: 10; }
 .stat-tip:hover .stat-tip-pop, .stat-tip:focus .stat-tip-pop { display: block; }
 
-/* 投资金条 */
-.physical-card { margin: var(--space-md) 0 0; padding: var(--space-md) var(--content-gutter) var(--space-lg); border-top: 1px solid var(--border-light); }
-.physical-head { display: flex; align-items: baseline; gap: var(--space-lg); }
-.physical-head strong { font-size: var(--fs-15); }
-.physical-head span { color: var(--text-muted); font-size: var(--fs-12); }
-.physical-table { margin-top: var(--space-md); }
-.physical-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: var(--space-sm) 0; border-bottom: 1px solid var(--border-lighter); color: var(--text-main); font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
-.physical-row:last-child { border-bottom: 0; }
-.physical-row span:not(:first-child) { text-align: right; }
-.physical-thead { color: var(--text-muted); font-size: var(--fs-12); }
-.physical-row .fee { color: var(--color-danger); }
-.physical-row .sale { font-weight: 600; }
-
 @media (max-width: 1400px) {
   .quote-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 960px) {
   .category-row { grid-template-columns: 1fr; }
-  .physical-row { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-xs); }
 }
 </style>

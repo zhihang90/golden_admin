@@ -529,9 +529,9 @@ mock.seed('costCategoryOverrides', costCategoryOverrides)
 /* ---------- 价格本：币种 / 区域 / 生效期 + 金价涨跌两档溢价比例 ---------- */
 const priceBooks = [{
   id: 'PB-CNY-01', name: '人民币标准价格本', currency: 'CNY', region: '中国大陆',
-  riseRatio: 0.08, fallRatio: 0.02,
+  riseRatio: 0.02, fallRatio: 0.08,
   effectiveFrom: daysAgo(30), status: '启用',
-  remark: '实时金价高于购金成本时按 8% 计入溢价，低于时按 2% 补回',
+  remark: '实时金价高于购金成本时按 2% 计入溢价，低于时按 8% 补回',
   updatedAt: hoursAgo(2), createdAt: daysAgo(95), operator: '林晓',
 }]
 mock.seed('priceBooks', priceBooks)

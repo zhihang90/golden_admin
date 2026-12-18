@@ -45,8 +45,8 @@ export const DEFAULT_COST_PARAMS = {
 
 /** 价格本默认定价参数：金价上涨 / 下跌两档溢价比例，可在价格本调整 */
 export const DEFAULT_PRICE_BOOK = {
-  riseRatio: 0.08,
-  fallRatio: 0.02,
+  riseRatio: 0.02,
+  fallRatio: 0.08,
 }
 
 /** 销售成本科目分组：页面按此分卡片维护，分类可覆盖差异 */

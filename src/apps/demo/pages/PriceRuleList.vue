@@ -195,13 +195,13 @@
           <span class="book-rule-tag book-rule-rise">实时金价 ＞ 入库成本</span>
           <span class="book-rule-formula">溢价 =（实时金价 − 入库成本）×</span>
           <UnitInput v-model="bookDraft.riseRatio" unit="%" :min="0" :step="0.5" class="book-rule-input" />
-          <span class="book-rule-tip">建议区间 5% ~ 10%</span>
+          <span class="book-rule-tip">建议区间 1% ~ 3%</span>
         </div>
         <div class="book-rule-row">
           <span class="book-rule-tag book-rule-fall">实时金价 ≤ 入库成本</span>
           <span class="book-rule-formula">溢价 =（入库成本 − 实时金价）×</span>
           <UnitInput v-model="bookDraft.fallRatio" unit="%" :min="0" :step="0.5" class="book-rule-input" />
-          <span class="book-rule-tip">建议区间 1% ~ 3%</span>
+          <span class="book-rule-tip">建议区间 5% ~ 10%</span>
         </div>
       </div>
       <div class="open-note">调整比例后，全部规格的销售价与毛利立即重算，无需逐行修改。</div>
@@ -311,7 +311,7 @@ const spus = ref([])
 const products = ref([])       // SKU 列表
 const categories = ref([])
 const costContext = ref(null)
-const book = reactive({ name: '人民币标准价格本', currency: 'CNY', region: '中国大陆', riseRatio: 0.08, fallRatio: 0.02 })
+const book = reactive({ name: '人民币标准价格本', currency: 'CNY', region: '中国大陆', riseRatio: 0.02, fallRatio: 0.08 })
 
 /* 展示价统一按上金所实时金价计算 */
 const livePrice = computed(() => Number(liveGold.price || 0))
@@ -515,7 +515,7 @@ async function loadData() {
 /* ---------- 价格本参数 ---------- */
 const bookVisible = ref(false)
 const bookSaving = ref(false)
-const bookDraft = reactive({ riseRatio: 8, fallRatio: 2 })
+const bookDraft = reactive({ riseRatio: 2, fallRatio: 8 })
 
 function openBook() {
   bookDraft.riseRatio = Number((Number(book.riseRatio || 0) * 100).toFixed(2))
