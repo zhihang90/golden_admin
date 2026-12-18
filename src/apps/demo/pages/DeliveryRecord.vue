@@ -10,6 +10,9 @@
       :page-size="10"
       empty-text="暂无发货记录"
     >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('物流记录')">导出 Excel</button>
+    </template>
       <template #cell-trackingNo="{ row }">
         <div class="tracking-cell">
           <button class="mono link-text" type="button" @click="openTrack(row)">{{ row.trackingNo }}</button>
@@ -123,6 +126,7 @@ import ProModal from '../../../framework/components/ProModal.vue'
 import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const route = useRoute()
 const listRef = ref(null)

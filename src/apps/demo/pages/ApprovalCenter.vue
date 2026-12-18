@@ -31,6 +31,7 @@
         <option v-for="item in STATUS_OPTIONS" :key="item" :value="item">{{ item }}</option>
       </ProSelect>
       <button class="btn btn-sm" type="button" @click="resetFilters">重置</button>
+      <button class="btn btn-sm" type="button" @click="exportExcel('审批单')">导出 Excel</button>
     </div>
 
     <div class="table-card">
@@ -175,14 +176,14 @@
           <div class="inventory-doc-list">
             <div v-for="(item, index) in inventoryDoc.items" :key="index" class="inventory-doc-item">
               <div class="inventory-doc-head">
-                <strong>{{ item.productName }} · {{ item.grams }}g</strong>
-                <span v-if="inventoryDoc.docType === 'inbound'">{{ item.pieces }} 件 / {{ item.totalGrams }} g · 批次 {{ item.batchNo }} · 单位成本 ¥{{ money(item.unitCost) }}/克 · 总成本 ¥{{ money(item.totalCost) }}</span>
+                <strong>{{ item.productName }} · {{ item.grams }}克</strong>
+                <span v-if="inventoryDoc.docType === 'inbound'">{{ item.pieces }} 件 / {{ item.totalGrams }} 克 · 批次 {{ item.batchNo }} · 单位成本 ¥{{ money(item.unitCost) }}/克 · 总成本 ¥{{ money(item.totalCost) }}</span>
                 <span v-else-if="inventoryDoc.docType === 'outbound'">{{ item.pieces }} 件 · 批次方式 {{ item.batchMode }}<template v-if="item.batchId">（{{ item.batchId }}）</template></span>
                 <span v-else>账面 {{ item.bookPieces }} 件 → 实盘 {{ item.actualPieces }} 件 · 差异 {{ item.diffPieces > 0 ? '+' : '' }}{{ item.diffPieces }} 件</span>
               </div>
               <div v-if="inventoryDoc.docType === 'outbound' && item.allocations?.length" class="inventory-allocation-list">
                 <span v-for="alloc in item.allocations" :key="alloc.batchId" class="inventory-chip">
-                  {{ alloc.batchNo }}：{{ alloc.pieces }} 件 / {{ alloc.grams }}g · ¥{{ money(alloc.unitCost) }}/克 · 成本 ¥{{ money(alloc.costAmount) }}
+                  {{ alloc.batchNo }}：{{ alloc.pieces }} 件 / {{ alloc.grams }}克 · ¥{{ money(alloc.unitCost) }}/克 · 成本 ¥{{ money(alloc.costAmount) }}
                 </span>
               </div>
               <div v-else-if="inventoryDoc.docType === 'outbound'" class="inventory-doc-empty">审核通过后按 FIFO 先进先出扣减批次并结转成本</div>
@@ -264,6 +265,7 @@ import ProSelect from '../../../framework/components/ProSelect.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 import { useAuth } from '../../../framework/permission/auth.js'
 import { mock, PRODUCT_CATEGORY_NAMES, PRODUCT_AUDIENCE_NAMES } from '../mock.js'
 import {
@@ -430,7 +432,7 @@ const FIELD_DEFS = [
   { key: 'category', label: '商品分类', format: (value) => PRODUCT_CATEGORY_NAMES[value] || value || '-' },
   { key: 'audience', label: '销售对象', format: (value) => PRODUCT_AUDIENCE_NAMES[value] || value || '-' },
   { key: 'status', label: '商品状态', format: (value) => value || '-' },
-  { key: 'grams', label: '克重（g）', format: (value) => `${value}g` },
+  { key: 'grams', label: '克重（克）', format: (value) => `${value}克` },
   { key: 'ruleId', label: '销售定价规则', format: (value) => ruleNames.value[value] || value || '-' },
   { key: 'price', label: '售价（元）', format: (value) => `¥${money(value)}` },
   { key: 'stock', label: '库存', format: (value) => value ?? '-' },

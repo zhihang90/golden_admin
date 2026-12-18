@@ -2,10 +2,13 @@
   <SummaryBar :items="summaryItems" />
 
   <ListPage ref="listRef" title="批次库存" description="按入库批次管理库存数量与批次成本，计价默认 FIFO 先进先出" :fields="fields" :columns="columns" :request="request">
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('批次库存')">导出 Excel</button>
+    </template>
     <template #cell-product="{ row }">
       <div class="cell-main">
         <strong>{{ row.productName }}</strong>
-        <span>{{ row.productCode }} · {{ row.grams }}g</span>
+        <span>{{ row.productCode }} · {{ row.grams }}克</span>
       </div>
     </template>
     <template #cell-source="{ row }">
@@ -17,13 +20,13 @@
     <template #cell-inDate="{ value }">{{ formatDateTime(value) }}</template>
     <template #cell-init="{ row }">
       <div class="cell-main">
-        <span>{{ row.initPieces }} 件 / {{ row.initGrams }} g</span>
+        <span>{{ row.initPieces }} 件 / {{ row.initGrams }} 克</span>
       </div>
     </template>
     <template #cell-remaining="{ row }">
       <div class="cell-main">
-        <span><strong>{{ row.remainingPieces }}</strong> 件 / {{ row.remainingGrams }} g</span>
-        <button v-if="Number(row.lockedPieces) > 0" class="lock-link" type="button" title="查看订单占用明细" @click="openLocks(row)">锁定 {{ row.lockedPieces }} 件 / {{ row.lockedGrams }} g</button>
+        <span><strong>{{ row.remainingPieces }}</strong> 件 / {{ row.remainingGrams }} 克</span>
+        <button v-if="Number(row.lockedPieces) > 0" class="lock-link" type="button" title="查看订单占用明细" @click="openLocks(row)">锁定 {{ row.lockedPieces }} 件 / {{ row.lockedGrams }} 克</button>
         <StatusTag :status="batchStatus(row)" :type="statusType(row)" />
       </div>
     </template>
@@ -45,7 +48,7 @@
     <div v-if="activeBatch" class="detail-stack">
       <div class="desc-grid">
         <div class="desc-item"><span class="desc-label">批次号</span><span class="desc-value">{{ activeBatch.batchNo }}</span></div>
-        <div class="desc-item"><span class="desc-label">商品信息</span><span class="desc-value">{{ activeBatch.productName }}（{{ activeBatch.productCode }} · {{ activeBatch.grams }}g）</span></div>
+        <div class="desc-item"><span class="desc-label">商品信息</span><span class="desc-value">{{ activeBatch.productName }}（{{ activeBatch.productCode }} · {{ activeBatch.grams }}克）</span></div>
         <div class="desc-item">
           <span class="desc-label">来源</span>
           <span class="desc-value">
@@ -55,14 +58,14 @@
         </div>
         <div class="desc-item"><span class="desc-label">仓库</span><span class="desc-value">{{ activeBatch.warehouse }}</span></div>
         <div class="desc-item"><span class="desc-label">入库时间</span><span class="desc-value">{{ formatDateTime(activeBatch.inDate) }}</span></div>
-        <div class="desc-item"><span class="desc-label">入库数量</span><span class="desc-value">{{ activeBatch.initPieces }} 件 / {{ activeBatch.initGrams }} g</span></div>
-        <div class="desc-item"><span class="desc-label">当前剩余</span><span class="desc-value">{{ activeBatch.remainingPieces }} 件 / {{ activeBatch.remainingGrams }} g<template v-if="Number(activeBatch.lockedPieces) > 0">（锁定 {{ activeBatch.lockedPieces }} 件）</template></span></div>
+        <div class="desc-item"><span class="desc-label">入库数量</span><span class="desc-value">{{ activeBatch.initPieces }} 件 / {{ activeBatch.initGrams }} 克</span></div>
+        <div class="desc-item"><span class="desc-label">当前剩余</span><span class="desc-value">{{ activeBatch.remainingPieces }} 件 / {{ activeBatch.remainingGrams }} 克<template v-if="Number(activeBatch.lockedPieces) > 0">（锁定 {{ activeBatch.lockedPieces }} 件）</template></span></div>
         <div class="desc-item"><span class="desc-label">单位成本</span><span class="desc-value">¥{{ money(activeBatch.unitCost) }}/克 · 批次成本 ¥{{ money(Number(activeBatch.remainingGrams) * Number(activeBatch.unitCost)) }}</span></div>
         <div class="desc-item">
           <span class="desc-label">成本构成</span>
           <span class="desc-value">
             <template v-if="activeBatch.costDetail">
-              采购金价 ¥{{ money(activeBatch.costDetail.goldPrice) }}/克
+              入库成本 ¥{{ money(activeBatch.costDetail.costPrice) }}/件
             </template>
             <template v-else>按批次单位成本入账</template>
           </span>
@@ -79,10 +82,10 @@
             <span class="mono"><button class="link-text" type="button" @click="goDoc(row.docNo)">{{ row.docNo }}</button></span>
             <span>{{ row.movementType }}</span>
             <span class="v-right">
-              <strong v-if="row.holdPieces !== undefined" class="text-orange">{{ row.movementType === '订单锁定' ? '锁定' : '释放' }} {{ row.holdPieces }} 件 / {{ row.holdGrams }} g</strong>
-              <strong v-else :class="row.changePieces > 0 ? 'text-green' : 'text-red'">{{ row.changePieces > 0 ? '+' : '' }}{{ row.changePieces }} 件 / {{ row.changeGrams > 0 ? '+' : '' }}{{ row.changeGrams }} g</strong>
+              <strong v-if="row.holdPieces !== undefined" class="text-orange">{{ row.movementType === '订单锁定' ? '锁定' : '释放' }} {{ row.holdPieces }} 件 / {{ row.holdGrams }} 克</strong>
+              <strong v-else :class="row.changePieces > 0 ? 'text-green' : 'text-red'">{{ row.changePieces > 0 ? '+' : '' }}{{ row.changePieces }} 件 / {{ row.changeGrams > 0 ? '+' : '' }}{{ row.changeGrams }} 克</strong>
             </span>
-            <span class="v-right">{{ row.afterPieces }} 件 / {{ row.afterGrams }} g</span>
+            <span class="v-right">{{ row.afterPieces }} 件 / {{ row.afterGrams }} 克</span>
             <span class="v-right"><span :class="Number(row.amount) < 0 ? 'text-red' : 'text-green'">¥{{ money(row.amount) }}</span></span>
             <span>{{ row.operator }}</span>
           </div>
@@ -111,6 +114,7 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { mock, paginateRows } from '../mock.js'
 import { batchStatus, roundGram } from '../inventory-store.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -124,7 +128,7 @@ const summary = reactive({ total: 0, active: 0, pieces: 0, grams: 0, cost: 0 })
 const summaryItems = computed(() => [
   { label: '批次总数', value: summary.total, tip: '全部入库批次的合计数量，含已售罄批次' },
   { label: '在库批次', value: summary.active, tip: '仍有剩余库存的批次数量（含部分锁定）' },
-  { label: '库存总量', value: `${summary.pieces} 件 / ${summary.grams} g`, tip: '全部批次剩余件数与克重合计，已扣除已售出部分' },
+  { label: '库存总量', value: `${summary.pieces} 件 / ${summary.grams} 克`, tip: '全部批次剩余件数与克重合计，已扣除已售出部分' },
   { label: '库存成本总额', value: `¥${money(summary.cost)}`, tip: '全部批次剩余克重 × 批次单位成本合计，按历史入库成本口径' },
 ])
 
@@ -140,7 +144,7 @@ const columns = [
   { key: 'inDate', label: '入库时间', width: 150, tip: '批次入账时间，FIFO 先进先出按该时间从早到晚扣减' },
   { key: 'init', label: '入库数量', width: 130, tip: '该批次建账时的初始件数与克重' },
   { key: 'remaining', label: '剩余库存', width: 180, tip: '当前在库数量；锁定为其中已被订单占用、尚未出库的数量，点击可查看占用订单明细' },
-  { key: 'cost', label: '批次成本', width: 150, tip: '单位成本为该批次入库采购金价折算的每克成本；批次成本为剩余克重 × 单位成本' },
+  { key: 'cost', label: '批次成本', width: 150, tip: '单位成本为该批次入库总成本折算的每克成本；批次成本为剩余克重 × 单位成本' },
   { key: 'actions', label: '操作', width: 175, align: 'right' },
 ]
 

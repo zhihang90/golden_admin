@@ -470,7 +470,7 @@ const productCategories = [
 mock.seed('productCategories', productCategories)
 
 /* ---------- 商品中心：成本管理 ----------
- * 成本 = 入库成本（在库批次加权，入库成本 = 采购金价 × 克重）+ 销售成本科目；
+ * 成本 = 入库成本（在库批次加权，入库成本 = 每件入库成本 × 件数）+ 销售成本科目；
  * costParams 存通用科目，分类差异科目只存差异项，未填写的科目按 0 计算；
  * 税只有一项：vatRate 即税费比例（对售价税前合计价外计提，不区分税种）；
  * 成本方案按「商品分类 × 克重规格」维护，科目口径由销售成本科目决定。
@@ -529,7 +529,7 @@ mock.seed('costCategoryOverrides', costCategoryOverrides)
 /* ---------- 价格本：币种 / 区域 / 生效期 + 金价涨跌两档溢价比例 ---------- */
 const priceBooks = [{
   id: 'PB-CNY-01', name: '人民币标准价格本', currency: 'CNY', region: '中国大陆',
-  riseRatio: 0.02, fallRatio: 0.08,
+  riseRatio: 0.02, fallRatio: 0.08, minProfitAmount: 5,
   effectiveFrom: daysAgo(30), status: '启用',
   remark: '实时金价高于购金成本时按 2% 计入溢价，低于时按 8% 补回',
   updatedAt: hoursAgo(2), createdAt: daysAgo(95), operator: '林晓',
@@ -664,11 +664,13 @@ function nextBatchCode() {
 }
 
 /* 期初建账批次：按商品库存拆分 1~3 个批次，展示不同进价与 FIFO 场景 */
+/* 价格检查演示数据：提高金币、生肖的入库成本价，使金币 2 克、生肖 1 克的售价 − 销售成本 ≤ ¥5，触发自动停用 */
+const INBOUND_COST_BOOST = { coin: 18, zodiac: 74 }
 const qcItemsByProduct = {}
 products.forEach((product, index) => {
   const stock = Number(productStockSeed[product.id] || 0)
   if (!stock) return
-  const unitBase = roundMoney(588 + (index % 6) * 3)
+  const unitBase = roundMoney(588 + (index % 6) * 3 + (INBOUND_COST_BOOST[product.category] || 0))
   let parts
   if (stock >= 18) {
     const first = Math.floor(stock * 0.5)
@@ -694,7 +696,7 @@ products.forEach((product, index) => {
       sourceDocNo: 'QC20261101001', warehouse: INVENTORY_WAREHOUSE, inDate,
       initPieces: pieces, initGrams: totalGrams, remainingPieces: pieces, remainingGrams: totalGrams,
       lockedPieces: 0, lockedGrams: 0, unitCost, initCost,
-      costDetail: { goldPrice: unitCost, craftFee: 0, otherCost: 0 },
+      costDetail: { costPrice: roundMoney(unitCost * grams), craftFee: 0, otherCost: 0 },
     })
     const beforePieces = inventoryRunningStock[product.id] || 0
     const afterPieces = beforePieces + pieces
@@ -723,7 +725,7 @@ products.forEach((product, index) => {
 {
   const items = Object.values(qcItemsByProduct).map((item) => ({
     ...item,
-    goldPrice: 0,
+    costPrice: 0,
     craftFee: 0,
     otherCost: 0,
     unitCost: item.totalGrams > 0 ? roundMoney(item.totalCost / item.totalGrams) : 0,
@@ -743,7 +745,7 @@ products.forEach((product, index) => {
   }
 }
 
-/* 部分锁定示例：待发货订单占用 50g 贺岁金条首个批次 2 件 */
+/* 部分锁定示例：待发货订单占用 50 克贺岁金条首个批次 2 件 */
 {
   const lockedBatch = inventoryBatches.find((batch) => batch.productId === skuOf('zodiac-bar-50g'))
   if (lockedBatch) {
@@ -785,7 +787,7 @@ if (inventoryLocks.length) {
     changePieces: 0, changeGrams: 0,
     beforePieces: stockPieces, beforeGrams: stockGrams, afterPieces: stockPieces, afterGrams: stockGrams,
     unitCost: lockBatch?.unitCost || 0, amount: 0, operator: '系统',
-    reason: `订单 ${lock.orderNo} 锁定占用 ${lock.pieces} 件 / ${lock.lockedGrams} g`,
+    reason: `订单 ${lock.orderNo} 锁定占用 ${lock.pieces} 件 / ${lock.lockedGrams} 克`,
     warehouse: INVENTORY_WAREHOUSE, createdAt: lock.lockedAt,
     holdPieces: lock.pieces, holdGrams: lock.lockedGrams,
   })
@@ -830,9 +832,9 @@ if (inventoryLocks.length) {
     const pieces = 5
     const grams = Number(product.grams)
     const totalGrams = roundMoney(pieces * grams)
-    const goldPrice = 590
-    const totalCost = roundMoney(goldPrice * totalGrams)
-    const unitCost = goldPrice
+    const costPrice = roundMoney(590 * grams)
+    const totalCost = roundMoney(costPrice * pieces)
+    const unitCost = roundMoney(totalCost / totalGrams)
     const batchId = nextBatchCode()
     const createdAt = hoursAgo(11)
     const auditedAt = hoursAgo(10)
@@ -841,7 +843,7 @@ if (inventoryLocks.length) {
       category: product.category, grams, supplier: '深圳黄金供应链有限公司', sourceType: '成品入库', sourceDocNo: docNo,
       warehouse: INVENTORY_WAREHOUSE, inDate: auditedAt, initPieces: pieces, initGrams: totalGrams,
       remainingPieces: pieces, remainingGrams: totalGrams, lockedPieces: 0, lockedGrams: 0, unitCost, initCost: totalCost,
-      costDetail: { goldPrice, craftFee: 0, otherCost: 0 },
+      costDetail: { costPrice, craftFee: 0, otherCost: 0 },
     })
     const before = currentStockPieces(product.id)
     const after = before + pieces
@@ -856,7 +858,7 @@ if (inventoryLocks.length) {
       id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '成品入库', supplier: '深圳黄金供应链有限公司',
       relatedOrderNo: '', remark: '12月安全库存补货', reason: '', warehouse: INVENTORY_WAREHOUSE,
       attachments: [], purchaseDate: String(createdAt).slice(0, 10), purchaseOrderNo: 'PO20261212003', stocktakeType: '',
-      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, goldPrice, totalGrams, totalCost, unitCost, batchNo: batchId }],
+      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, costPrice, totalGrams, totalCost, unitCost, batchNo: batchId }],
       status: '已通过', createdByRole: 'warehouse', createdByName: '王磊', createdAt, auditedAt, auditedByName: '陈静', auditOpinion: '数量与采购单一致，同意入库',
     })
   }
@@ -870,9 +872,9 @@ if (inventoryLocks.length) {
     const pieces = 3
     const grams = Number(product.grams)
     const totalGrams = roundMoney(pieces * grams)
-    const goldPrice = 586
-    const totalCost = roundMoney(goldPrice * totalGrams)
-    const unitCost = goldPrice
+    const costPrice = roundMoney(586 * grams)
+    const totalCost = roundMoney(costPrice * pieces)
+    const unitCost = roundMoney(totalCost / totalGrams)
     const batchId = nextBatchCode()
     const createdAt = hoursAgo(32)
     const auditedAt = hoursAgo(30)
@@ -881,7 +883,7 @@ if (inventoryLocks.length) {
       category: product.category, grams, supplier: '上海金裕贵金属精炼有限公司', sourceType: '金料入库', sourceDocNo: docNo,
       warehouse: INVENTORY_WAREHOUSE, inDate: auditedAt, initPieces: pieces, initGrams: totalGrams,
       remainingPieces: pieces, remainingGrams: totalGrams, lockedPieces: 0, lockedGrams: 0, unitCost, initCost: totalCost,
-      costDetail: { goldPrice, craftFee: 0, otherCost: 0 },
+      costDetail: { costPrice, craftFee: 0, otherCost: 0 },
     })
     const before = currentStockPieces(product.id)
     const after = before + pieces
@@ -896,7 +898,7 @@ if (inventoryLocks.length) {
       id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '金料入库', supplier: '上海金裕贵金属精炼有限公司',
       relatedOrderNo: '', remark: '原料金料补充，用于金片压延加工', reason: '', warehouse: INVENTORY_WAREHOUSE,
       attachments: [], purchaseDate: String(createdAt).slice(0, 10), purchaseOrderNo: 'PO20261210001', stocktakeType: '',
-      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, goldPrice, totalGrams, totalCost, unitCost, batchNo: batchId }],
+      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, costPrice, totalGrams, totalCost, unitCost, batchNo: batchId }],
       status: '已通过', createdByRole: 'warehouse', createdByName: '王磊', createdAt, auditedAt, auditedByName: '陈静', auditOpinion: '金料成色与过磅单一致，同意入库',
     })
   }
@@ -911,13 +913,14 @@ if (inventoryLocks.length) {
     const pieces = 2
     const grams = Number(product.grams)
     const totalGrams = roundMoney(pieces * grams)
-    const totalCost = roundMoney(588 * totalGrams)
+    const costPrice = roundMoney(588 * grams)
+    const totalCost = roundMoney(costPrice * pieces)
     const unitCost = roundMoney(totalCost / totalGrams)
     const doc = {
       id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '金料入库', supplier: '上海金裕贵金属精炼有限公司',
       relatedOrderNo: '', remark: '浇铸料补货，待财务核对过磅单', reason: '', warehouse: INVENTORY_WAREHOUSE,
       attachments: [], purchaseDate: daysAgo(0).slice(0, 10), purchaseOrderNo: 'PO20261216002', stocktakeType: '',
-      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, goldPrice: 588, totalGrams, totalCost, unitCost, batchNo }],
+      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, costPrice, totalGrams, totalCost, unitCost, batchNo }],
       status: '待财务审核', createdByRole: 'warehouse', createdByName: '王磊', createdAt: hoursAgo(3), auditedAt: '', auditedByName: '', auditOpinion: '', approvalId: 'AP20261217006',
     }
     inventoryDocs.push(doc)
@@ -938,12 +941,13 @@ if (inventoryLocks.length) {
     const grams = Number(product.grams)
     const pieces = 1
     const totalGrams = roundMoney(pieces * grams)
-    const totalCost = roundMoney(590 * totalGrams)
+    const costPrice = roundMoney(590 * grams)
+    const totalCost = roundMoney(costPrice * pieces)
     inventoryDocs.push({
       id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '金料入库', supplier: '深圳市宝祥贵金属贸易有限公司',
       relatedOrderNo: '', remark: '压延料到货后成色复检不合格，已退回供应商', reason: '', warehouse: INVENTORY_WAREHOUSE,
       attachments: [], purchaseDate: daysAgo(6).slice(0, 10), purchaseOrderNo: 'PO20261208004', stocktakeType: '',
-      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, goldPrice: 590, totalGrams, totalCost, unitCost: roundMoney(totalCost / totalGrams), batchNo: 'B20261211003' }],
+      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, costPrice, totalGrams, totalCost, unitCost: roundMoney(totalCost / totalGrams), batchNo: 'B20261211003' }],
       status: '已作废', createdByRole: 'warehouse', createdByName: '王磊', createdAt: daysAgo(7), auditedAt: '', auditedByName: '', auditOpinion: '',
       voidedAt: daysAgo(6), voidedByName: '陈静',
     })
@@ -1142,12 +1146,13 @@ if (inventoryLocks.length) {
     const pieces = 2
     const grams = Number(sheet.grams)
     const totalGrams = roundMoney(pieces * grams)
-    const totalCost = roundMoney(590 * totalGrams)
+    const costPrice = roundMoney(590 * grams)
+    const totalCost = roundMoney(costPrice * pieces)
     const unitCost = roundMoney(totalCost / totalGrams)
     const doc = {
       id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '成品入库', supplier: '深圳黄金供应链有限公司',
       relatedOrderNo: '', remark: '贺岁金片补货', reason: '', warehouse: INVENTORY_WAREHOUSE,
-      items: [{ productId: sheet.id, productName: sheet.name, productCode: sheet.id, category: sheet.category, grams, pieces, goldPrice: 590, totalGrams, totalCost, unitCost, batchNo }],
+      items: [{ productId: sheet.id, productName: sheet.name, productCode: sheet.id, category: sheet.category, grams, pieces, costPrice, totalGrams, totalCost, unitCost, batchNo }],
       status: '待财务审核', createdByRole: 'warehouse', createdByName: '王磊', createdAt: hoursAgo(2), auditedAt: '', auditedByName: '', auditOpinion: '', approvalId: 'AP20261217003',
     }
     inventoryDocs.push(doc)
@@ -1228,11 +1233,12 @@ if (inventoryLocks.length) {
     const grams = Number(product.grams)
     const pieces = 1
     const totalGrams = roundMoney(pieces * grams)
-    const totalCost = roundMoney(590 * totalGrams + 5 * totalGrams)
+    const costPrice = roundMoney(590 * grams)
+    const totalCost = roundMoney(costPrice * pieces + 5 * totalGrams)
     inventoryDocs.push({
       id: docNo, docNo, docType: 'inbound', typeName: '入库单', subType: '成品入库', supplier: '深圳市宝祥贵金属贸易有限公司',
       relatedOrderNo: '', remark: 'CF 款临时补货', reason: '', warehouse: INVENTORY_WAREHOUSE,
-      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, goldPrice: 590, craftFee: 5, otherCost: 0, totalGrams, totalCost, unitCost: roundMoney(totalCost / totalGrams), batchNo: 'B20261215001' }],
+      items: [{ productId: product.id, productName: product.name, productCode: product.id, category: product.category, grams, pieces, costPrice, craftFee: 5, otherCost: 0, totalGrams, totalCost, unitCost: roundMoney(totalCost / totalGrams), batchNo: 'B20261215001' }],
       status: '已驳回', createdByRole: 'warehouse', createdByName: '王磊', createdAt: daysAgo(2), auditedAt: daysAgo(1), auditedByName: '陈静', auditOpinion: '过磅数量与申报数量不符，请重新核对后提交',
     })
   }
@@ -1340,10 +1346,9 @@ const baseRateConfig = [
 mock.seed('baseRateConfig', baseRateConfig)
 
 /* ---------- 价格行：分类 × 克重规格 ----------
- * 每一行是一个统一「售价口径」：计价方式（金价联动公式 / 固定价）。
- * 金价联动：售价/件 =（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费 + 税费
- *           税费 =（（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费）× 税费比例
- * 固定价：当前价 = 固定单价（特殊款、定制款使用）
+ * 每一行是一个统一「售价口径」，只有一种计价方式：金价联动公式。
+ * 售价/件 =（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费 + 税费
+ * 税费 =（（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费）× 税费比例
  * 电商服务费 / IT 服务费 / 税费默认取销售成本科目，允许按 SKU 单独覆盖。
  * 定价只存公式参数，展示价按上金所实时金价实时算出。
  */
@@ -1354,8 +1359,8 @@ const zodiacTiers = [1, 20, 30, 50, 100, 200]
 function buildPriceRule({ prefix, category, grams, name, craftFee,
   ecomFee = null, itFee = null, taxRate = null,
   useCostEcom = true, useCostIt = true, useCostTax = true,
-  fixedPriceUnit = null, minPriceUnit = null,
-  pricingMethod = 'formula', remark, status = '启用', version = 'V1.0',
+  minPriceUnit = null,
+  remark, status = '启用', version = 'V1.0',
   index = 0 }) {
   const effTime = hoursAgo(1 + index * 0.2)
   const createTime = daysAgo(100 - index)
@@ -1365,7 +1370,6 @@ function buildPriceRule({ prefix, category, grams, name, craftFee,
     name: `${name} ${grams}克`,
     category,
     grams,
-    pricingMethod,
     craftFee,
     ecomFee,
     itFee,
@@ -1373,7 +1377,6 @@ function buildPriceRule({ prefix, category, grams, name, craftFee,
     useCostEcom,
     useCostIt,
     useCostTax,
-    fixedPriceUnit: pricingMethod === 'fixed' ? fixedPriceUnit : null,
     minPriceUnit,
     status,
     version,
@@ -1396,8 +1399,7 @@ const salePremiumRules = [
   })),
   buildPriceRule({
     prefix: RULE_PREFIX.coin, category: 'coin', grams: 2, craftFee: 15,
-    name: '金币', pricingMethod: 'fixed', fixedPriceUnit: 660, minPriceUnit: 630,
-    remark: '金币 2 克为固定价特殊款，不随金价联动；最低限价 ¥630/克',
+    name: '金币', remark: '金币 2 克档：工费 ¥15/克',
   }),
   buildPriceRule({
     prefix: RULE_PREFIX.material, category: 'material', grams: 100, craftFee: 0.6,
@@ -1427,6 +1429,17 @@ function paginateRows(rows, page = 1, pageSize = 20) {
   return { list: rows.slice(start, start + Number(pageSize)), total: rows.length }
 }
 
+/** 树形列表分页：以 group 父行为单位整组翻页，子行随父行同页展示，total 按父行数计 */
+function paginateTreeRows(rows, page = 1, pageSize = 10) {
+  const groups = []
+  rows.forEach((row) => {
+    if (row.group || !groups.length) groups.push([])
+    groups[groups.length - 1].push(row)
+  })
+  const start = (Number(page) - 1) * Number(pageSize)
+  return { list: groups.slice(start, start + Number(pageSize)).flat(), total: groups.length }
+}
+
 const salesStatusSeed = ['待支付', '待支付', '待支付', '待发货', '待发货', '待发货', '待收货', '待收货', '已完成', '已完成', '已完成', '待收货', '已取消', '已取消']
 const saleCustomers = [
   ['张晨', '13800006621', '上海市浦东新区世纪大道 100 号'],
@@ -1453,7 +1466,7 @@ const salesOrders = salesStatusSeed.map((status, index) => {
   return {
     id: `SO202611${String(22001 + index)}`,
     memberId: `M${String(customerIndex + 1).padStart(6, '0')}`,
-    items: [{ productId: product.id, variantId: product.id, productName: product.name, variantLabel: `${product.grams}g`, grams: product.grams, image: product.image, price: product.price, quantity, marketPrice, salePrice }],
+    items: [{ productId: product.id, variantId: product.id, productName: product.name, variantLabel: `${product.grams}克`, grams: product.grams, image: product.image, price: product.price, quantity, marketPrice, salePrice }],
     userName: customer[0], phone: customer[1], receiver: customer[0], address: customer[2],
     goodsAmount, freightAmount: 0, totalAmount: goodsAmount,
     payMethod: ['微信支付', '支付宝', '银行卡', '钱包支付', '云闪付'][index % 5], status,
@@ -1485,7 +1498,7 @@ for (let i = 0; i < 10; i++) {
   salesOrders.push({
     id: `SO202611${String(22001 + idx)}`,
     memberId: `M${String(customerIdx + 1).padStart(6, '0')}`,
-    items: [{ productId: product.id, variantId: product.id, productName: product.name, variantLabel: `${product.grams}g`, grams: product.grams, image: product.image, price: product.price, quantity, marketPrice, salePrice }],
+    items: [{ productId: product.id, variantId: product.id, productName: product.name, variantLabel: `${product.grams}克`, grams: product.grams, image: product.image, price: product.price, quantity, marketPrice, salePrice }],
     userName: customer[0], phone: customer[1], receiver: customer[0], address: customer[2],
     goodsAmount, freightAmount: 0, totalAmount: goodsAmount,
     payMethod: ['微信支付', '支付宝', '银行卡', '钱包支付', '云闪付'][i % 5], status,
@@ -1495,7 +1508,7 @@ for (let i = 0; i < 10; i++) {
     remark: '', internalRemark: '', previousStatus: '',
   })
 }
-/* 锁占示例订单：SO20261216001 已通过销售出库 20g 金条 11 件，50g 金条 2 件仍锁定待发货 */
+/* 锁占示例订单：SO20261216001 已通过销售出库 20 克金条 11 件，50 克金条 2 件仍锁定待发货 */
 {
   const lockedProduct = products.find((item) => item.id === skuOf('zodiac-bar-50g'))
   if (lockedProduct) {
@@ -1504,14 +1517,14 @@ for (let i = 0; i < 10; i++) {
     salesOrders.push({
       id: 'SO20261216001',
       memberId: 'M000003',
-      items: [{ productId: lockedProduct.id, variantId: lockedProduct.id, productName: lockedProduct.name, variantLabel: `${lockedProduct.grams}g`, grams: lockedProduct.grams, image: lockedProduct.image, price: lockedProduct.price, quantity, marketPrice: roundMoney(lockedProduct.price - 22), salePrice: lockedProduct.price }],
+      items: [{ productId: lockedProduct.id, variantId: lockedProduct.id, productName: lockedProduct.name, variantLabel: `${lockedProduct.grams}克`, grams: lockedProduct.grams, image: lockedProduct.image, price: lockedProduct.price, quantity, marketPrice: roundMoney(lockedProduct.price - 22), salePrice: lockedProduct.price }],
       userName: '王磊', phone: '13600007302', receiver: '王磊', address: '深圳市福田区福华三路 16 号',
       goodsAmount, freightAmount: 0, totalAmount: goodsAmount,
       payMethod: '银行卡', status: '待发货',
       aftersaleStatus: '无',
       createdAt: hoursAgo(30), paidAt: hoursAgo(29),
       logistics: null,
-      remark: '贺岁金条企业年礼，礼盒包装', internalRemark: '部分商品已出库，剩余 2 件 50g 锁定待发货',
+      remark: '贺岁金条企业年礼，礼盒包装', internalRemark: '部分商品已出库，剩余 2 件 50 克锁定待发货',
       previousStatus: '',
     })
   }
@@ -1525,7 +1538,7 @@ for (let i = 0; i < 10; i++) {
     salesOrders.push({
       id: 'SO20261217001',
       memberId: 'M000007',
-      items: [{ productId: product.id, variantId: product.id, productName: product.name, variantLabel: `${product.grams}g`, grams: product.grams, image: product.image, price: product.price, quantity, marketPrice: roundMoney(product.price - 18), salePrice: product.price }],
+      items: [{ productId: product.id, variantId: product.id, productName: product.name, variantLabel: `${product.grams}克`, grams: product.grams, image: product.image, price: product.price, quantity, marketPrice: roundMoney(product.price - 18), salePrice: product.price }],
       userName: '李萌', phone: '13500004287', receiver: '李萌', address: '深圳市南山区后海大道 88 号',
       goodsAmount, freightAmount: 0, totalAmount: goodsAmount,
       payMethod: '微信支付', status: '待支付',
@@ -3010,7 +3023,7 @@ const campaignSeed = [
   ['双十二黄金专场', '满赠', '全场通用', '满 10000 赠生肖金片，满 30000 赠红绳手链', 10, -6, '进行中', 3280, 412, 1],
   ['生肖金条首发礼', '满赠', '生肖金条', '购买生肖金条任一款赠开运红绳', 14, -3, '进行中', 986, 186, 2],
   ['投资金条工费直降', '直降', '投资金条', '活动期间工费 5 折，按克重阶梯计算', 12, -6, '进行中', 2154, 327, 1],
-  ['双旦限时秒杀', '秒杀', '投资金条', '每日 10 点限量秒杀 10g 金条', -2, -12, '未开始', 0, 0, 1],
+  ['双旦限时秒杀', '秒杀', '投资金条', '每日 10 点限量秒杀 10 克金条', -2, -12, '未开始', 0, 0, 1],
   ['新人首单礼', '新人礼', '全场通用', '首单立减 88 元并赠送 200 积分', -4, -20, '未开始', 0, 0, 4],
   ['会员日专享', '满赠', '全场通用', '每月 18 日满 5000 赠纪念金币', -6, -16, '未开始', 0, 0, 3],
   ['双十一黄金狂欢', '满赠', '全场通用', '满 12000 赠礼盒，满 50000 赠定制金条', 38, 2, '已结束', 8620, 1246, 1],
@@ -4393,6 +4406,7 @@ export {
   mock,
   roundMoney,
   paginateRows,
+  paginateTreeRows,
   addTradeLog,
   getWalletOpeningView,
   mapEnterpriseWalletAccount,
@@ -4401,6 +4415,5 @@ export {
   MEMBER_REAL_NAME_STATUSES,
   MEMBER_ACCOUNT_STATUS_NAMES,
   memberLevels,
-  getMemberRealNameStatus,
   summarizeMember,
 }

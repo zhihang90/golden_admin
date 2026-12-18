@@ -69,10 +69,13 @@
         :page-size="10"
         empty-text="暂无核销记录"
       >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('门店核销记录')">导出 Excel</button>
+    </template>
         <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
         <template #cell-orderId="{ value }"><span class="mono">{{ value }}</span></template>
         <template #cell-enterpriseName="{ value }"><span class="ellipsis">{{ value }}</span></template>
-        <template #cell-grams="{ value }"><strong>{{ value }}g</strong></template>
+        <template #cell-grams="{ value }"><strong>{{ value }}克</strong></template>
         <template #cell-status="{ value }"><StatusTag :status="value" /></template>
         <template #cell-verifiedAt="{ value }">{{ formatDateTime(value) }}</template>
         <template #cell-actions="{ row }">
@@ -166,7 +169,7 @@
             <div class="desc-item"><span class="desc-label">核销门店</span><span class="desc-value">{{ detail.store }}</span></div>
             <div class="desc-item"><span class="desc-label">核销人</span><span class="desc-value">{{ detail.operator }}</span></div>
             <div class="desc-item"><span class="desc-label">核销时间</span><span class="desc-value">{{ formatDateTime(detail.verifiedAt) }}</span></div>
-            <div class="desc-item"><span class="desc-label">克重</span><span class="desc-value">{{ detail.grams }}g</span></div>
+            <div class="desc-item"><span class="desc-label">克重</span><span class="desc-value">{{ detail.grams }}克</span></div>
             <div class="desc-item"><span class="desc-label">实付金额</span><span class="desc-value">¥{{ money(detail.amount) }}</span></div>
           </div>
         </section>
@@ -187,7 +190,7 @@
       <div v-if="registerTarget" class="form-stack">
         <div class="target-card">
           <div><strong>{{ registerTarget.orderId }}</strong><span>{{ registerTarget.enterpriseName }} · {{ registerTarget.store }}</span></div>
-          <span>{{ registerTarget.grams }}g</span>
+          <span>{{ registerTarget.grams }}克</span>
         </div>
         <div class="notice-box danger">登记后核销记录标记为误核销，订单状态保持已提货，不可回退。</div>
         <div class="form-item">
@@ -210,6 +213,7 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const activeTab = ref('stores')

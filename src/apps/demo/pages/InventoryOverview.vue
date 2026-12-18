@@ -13,6 +13,9 @@
   </div>
 
   <ListPage ref="listRef" title="库存总览" :fields="fields" :columns="columns" :request="request">
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('库存总览')">导出 Excel</button>
+    </template>
     <template #cell-product="{ row }">
       <div v-if="row.group" class="spu-group">
         <span class="tree-branch"></span>
@@ -34,19 +37,19 @@
       </div>
     </template>
     <template #cell-inStock="{ row }">
-      <div class="quantity-cell"><strong>{{ row.pieces }} 件</strong><span>{{ row.grams }} g</span></div>
+      <div class="quantity-cell"><strong>{{ row.pieces }} 件</strong><span>{{ row.grams }} 克</span></div>
     </template>
     <template #cell-locked="{ row }">
       <div v-if="Number(row.lockedPieces) > 0" class="quantity-cell">
         <button v-if="!row.group" class="lock-link" type="button" title="查看订单占用明细" @click="openLocks(row)">{{ row.lockedPieces }} 件</button>
         <strong v-else>{{ row.lockedPieces }} 件</strong>
-        <span>{{ row.lockedGrams }} g</span>
+        <span>{{ row.lockedGrams }} 克</span>
       </div>
       <span v-else class="text-muted">—</span>
     </template>
     <template #cell-available="{ row }">
       <div class="quantity-cell" :class="{ 'text-red': !row.group && row.stockStatus !== '充足' }">
-        <strong>{{ row.availablePieces }} 件</strong><span>{{ row.availableGrams }} g</span>
+        <strong>{{ row.availablePieces }} 件</strong><span>{{ row.availableGrams }} 克</span>
       </div>
     </template>
     <template #cell-batchInfo="{ row }">
@@ -89,6 +92,7 @@ import { formatMoney as money } from '../../../framework/utils/money.js'
 import { mock, PRODUCT_CATEGORY_NAMES } from '../mock.js'
 import { categoryScope, categorySelectOptions } from '../categoryTree.js'
 import { aggregateBatches, loadProductPickerContext, roundGram, roundMoney, WAREHOUSE_NAME } from '../inventory-store.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const router = useRouter()
 const listRef = ref(null)

@@ -11,6 +11,7 @@
       empty-text="暂无符合条件的客户"
     >
       <template #actions>
+      <button class="btn" type="button" @click="exportExcel('客户列表')">导出 Excel</button>
         <button class="btn" type="button" v-permission="'member:edit'" @click="openTagManage">标签管理</button>
       </template>
       <template #cell-userName="{ row }">
@@ -310,6 +311,7 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 import {
   MEMBER_ACCOUNT_STATUS_NAMES,
   MEMBER_REAL_NAME_STATUSES,

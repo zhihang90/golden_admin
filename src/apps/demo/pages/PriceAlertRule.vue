@@ -13,6 +13,7 @@
       empty-text="暂无提醒规则"
     >
       <template #actions>
+      <button class="btn" type="button" @click="exportExcel('提醒规则')">导出 Excel</button>
         <button class="btn" type="button" @click="openTriggers()">触发记录</button>
         <button class="btn btn-primary" type="button" v-permission="'market:edit'" @click="openEditor()">新增规则</button>
       </template>
@@ -250,6 +251,7 @@ import UnitInput from '../../../framework/components/UnitInput.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const summary = reactive({ enabled: 0, todayTriggered: 0, todaySuccess: 0, todayFailed: 0 })

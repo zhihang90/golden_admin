@@ -1,12 +1,13 @@
 <template>
   <ListPage ref="listRef" title="出库管理" description="销售、人工与损耗出库，默认按 FIFO 先进先出扣减批次，提交后需财务审核" :fields="fields" :columns="columns" :request="request">
     <template #actions>
+      <button class="btn" type="button" @click="exportExcel('出库单')">导出 Excel</button>
       <button v-permission="'product:edit'" class="btn btn-primary" @click="openCreate()">新建出库单</button>
     </template>
     <template #cell-items="{ row }">
       <div class="cell-main">
         <span>{{ row.items?.[0]?.productName || '—' }}<template v-if="(row.items?.length || 0) > 1"> 等 {{ row.items.length }} 种商品</template></span>
-        <small>共 {{ row.items?.reduce((sum, item) => sum + Number(item.pieces || 0), 0) || 0 }} 件 / {{ row.items?.reduce((sum, item) => sum + Number(item.totalGrams || Number(item.pieces || 0) * Number(item.grams || 0)), 0) }} g</small>
+        <small>共 {{ row.items?.reduce((sum, item) => sum + Number(item.pieces || 0), 0) || 0 }} 件 / {{ row.items?.reduce((sum, item) => sum + Number(item.totalGrams || Number(item.pieces || 0) * Number(item.grams || 0)), 0) }} 克</small>
       </div>
     </template>
     <template #cell-totalCost="{ row }">
@@ -94,7 +95,7 @@
               <option value="">请选择商品</option>
               <template v-for="group in groupedProductOptions" :key="group.name">
                 <option value="" disabled data-group>{{ group.name }} · {{ group.items.length }} 个商品</option>
-                <option v-for="product in group.items" :key="product.id" :value="product.id" :data-depth="1" :data-img="product.image" :data-desc="product.__desc">{{ product.name }} · {{ product.grams }}g</option>
+                <option v-for="product in group.items" :key="product.id" :value="product.id" :data-depth="1" :data-img="product.image" :data-desc="product.__desc">{{ product.name }} · {{ product.grams }}克</option>
               </template>
             </ProSelect>
             <div class="static-cell">{{ item.batchMode === '指定批次' ? (productOf(item)?.pricingMethod === '个别计价' ? '指定批次（个别计价）' : '指定批次') : 'FIFO先进先出' }}</div>
@@ -115,14 +116,14 @@
           </div>
           <div v-if="previewOf(item).allocations.length" class="item-preview">
             <span v-for="alloc in previewOf(item).allocations" :key="alloc.batchId" class="preview-chip">
-              {{ alloc.batchNo }}：扣 {{ alloc.pieces }} 件 / {{ alloc.grams }}g · ¥{{ money(alloc.unitCost) }}/克 · 成本 ¥{{ money(alloc.costAmount) }}
+              {{ alloc.batchNo }}：扣 {{ alloc.pieces }} 件 / {{ alloc.grams }}克 · ¥{{ money(alloc.unitCost) }}/克 · 成本 ¥{{ money(alloc.costAmount) }}
             </span>
           </div>
         </div>
       </div>
       <div class="doc-total">
         <span>出库合计</span>
-        <strong>{{ formTotalPieces }} 件 / {{ formTotalGrams }} g · 成本 ¥{{ money(formTotalCost) }}</strong>
+        <strong>{{ formTotalPieces }} 件 / {{ formTotalGrams }} 克 · 成本 ¥{{ money(formTotalCost) }}</strong>
       </div>
     </div>
     <template #footer>
@@ -162,14 +163,14 @@
         <div class="detail-items">
           <div v-for="(item, index) in activeDoc.items" :key="index" class="detail-item-card">
             <div class="detail-item-head">
-              <strong>{{ item.productName }} · {{ item.grams }}g<small class="doc-code">{{ item.productCode }}</small></strong>
-              <span>{{ item.pieces }} 件 · {{ item.totalGrams || (Number(item.pieces) * Number(item.grams)) }} g · 成本 ¥{{ money(item.totalCost) }}<template v-if="item.unitCost">（¥{{ money(item.unitCost) }}/克）</template></span>
+              <strong>{{ item.productName }} · {{ item.grams }}克<small class="doc-code">{{ item.productCode }}</small></strong>
+              <span>{{ item.pieces }} 件 · {{ item.totalGrams || (Number(item.pieces) * Number(item.grams)) }} 克 · 成本 ¥{{ money(item.totalCost) }}<template v-if="item.unitCost">（¥{{ money(item.unitCost) }}/克）</template></span>
               <span class="tag tag-gray">{{ item.batchMode }}</span>
               <span v-if="activeDoc.status !== '已通过' && Number(item.totalCost || 0) > 0" class="tag tag-warning">成本预估</span>
             </div>
             <div v-if="item.allocations?.length" class="allocation-list">
               <span v-for="alloc in item.allocations" :key="alloc.batchId" class="preview-chip">
-                {{ alloc.batchNo }}：{{ alloc.pieces }} 件 / {{ alloc.grams }}g · ¥{{ money(alloc.unitCost) }}/克 · ¥{{ money(alloc.costAmount) }}
+                {{ alloc.batchNo }}：{{ alloc.pieces }} 件 / {{ alloc.grams }}克 · ¥{{ money(alloc.unitCost) }}/克 · ¥{{ money(alloc.costAmount) }}
               </span>
             </div>
             <div v-else class="text-muted detail-empty">审核通过后扣减库存并写入批次成本结转流水</div>
@@ -216,6 +217,7 @@ import {
 } from '../inventory-store.js'
 import { submitInventoryApproval } from '../approval-store.js'
 import { compressImageFiles } from '../attachment.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const route = useRoute()
 const router = useRouter()

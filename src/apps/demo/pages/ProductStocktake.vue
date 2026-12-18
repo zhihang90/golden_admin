@@ -8,6 +8,7 @@
 
   <ListPage ref="listRef" title="库存盘点" description="按商品核对账面库存与实盘数量，盘盈盘亏经财务审核后生成批次与流水" :fields="fields" :columns="columns" :request="request">
     <template #actions>
+      <button class="btn" type="button" @click="exportExcel('盘点单')">导出 Excel</button>
       <button v-permission="'product:edit'" class="btn btn-primary" @click="openCreate">新建盘点单</button>
     </template>
     <template #cell-items="{ row }">
@@ -19,7 +20,7 @@
     <template #cell-diff="{ row }">
       <div class="cell-main">
         <span v-for="(item, index) in row.items" :key="index">
-          {{ item.productName }}：<strong :class="item.diffPieces > 0 ? 'text-green' : item.diffPieces < 0 ? 'text-red' : ''">{{ item.diffPieces > 0 ? '盘盈 ' : item.diffPieces < 0 ? '盘亏 ' : '无差异 ' }}{{ item.diffPieces !== 0 ? `${Math.abs(item.diffPieces)} 件 / ${roundMoney(Math.abs(diffGramsOf(item)))} g` : '' }}</strong>
+          {{ item.productName }}：<strong :class="item.diffPieces > 0 ? 'text-green' : item.diffPieces < 0 ? 'text-red' : ''">{{ item.diffPieces > 0 ? '盘盈 ' : item.diffPieces < 0 ? '盘亏 ' : '无差异 ' }}{{ item.diffPieces !== 0 ? `${Math.abs(item.diffPieces)} 件 / ${roundMoney(Math.abs(diffGramsOf(item)))} 克` : '' }}</strong>
         </span>
       </div>
     </template>
@@ -97,11 +98,11 @@
             <option value="">请选择商品</option>
             <template v-for="group in groupedProductOptions" :key="group.name">
               <option value="" disabled data-group>{{ group.name }} · {{ group.items.length }} 个商品</option>
-              <option v-for="product in group.items" :key="product.id" :value="product.id" :data-depth="1" :data-img="product.image" :data-desc="product.__desc">{{ product.name }} · {{ product.grams }}g</option>
+              <option v-for="product in group.items" :key="product.id" :value="product.id" :data-depth="1" :data-img="product.image" :data-desc="product.__desc">{{ product.name }} · {{ product.grams }}克</option>
             </template>
           </ProSelect>
           <div class="static-cell">
-            <span v-if="item.productId">{{ bookOf(item).pieces }} 件 / {{ bookOf(item).grams }} g</span>
+            <span v-if="item.productId">{{ bookOf(item).pieces }} 件 / {{ bookOf(item).grams }} 克</span>
             <span v-else class="text-muted">—</span>
           </div>
           <input v-model.number="item.actualPieces" class="form-control" type="number" min="0" step="1" placeholder="实盘件数" />
@@ -144,10 +145,10 @@
             <span>商品</span><span class="v-right">账面数量</span><span class="v-right">实盘数量</span><span class="v-right">差异</span><span class="v-right">盘点后结存</span><span class="v-right">成本影响</span><span>批次号</span>
           </div>
           <div v-for="(item, index) in activeDoc.items" :key="index" class="doc-row">
-            <span>{{ item.productName }} · {{ item.grams }}g</span>
-            <span class="v-right">{{ item.bookPieces }} 件 / {{ roundMoney(Number(item.bookPieces) * Number(item.grams || 0)) }} g</span>
+            <span>{{ item.productName }} · {{ item.grams }}克</span>
+            <span class="v-right">{{ item.bookPieces }} 件 / {{ roundMoney(Number(item.bookPieces) * Number(item.grams || 0)) }} 克</span>
             <span class="v-right">{{ item.actualPieces }} 件</span>
-            <span class="v-right"><strong :class="item.diffPieces > 0 ? 'text-green' : item.diffPieces < 0 ? 'text-red' : ''">{{ item.diffPieces > 0 ? '+' : '' }}{{ item.diffPieces }} 件 / {{ diffGramsOf(item) > 0 ? '+' : '' }}{{ roundMoney(diffGramsOf(item)) }} g</strong></span>
+            <span class="v-right"><strong :class="item.diffPieces > 0 ? 'text-green' : item.diffPieces < 0 ? 'text-red' : ''">{{ item.diffPieces > 0 ? '+' : '' }}{{ item.diffPieces }} 件 / {{ diffGramsOf(item) > 0 ? '+' : '' }}{{ roundMoney(diffGramsOf(item)) }} 克</strong></span>
             <span class="v-right">{{ Number(item.bookPieces || 0) + Number(item.diffPieces || 0) }} 件</span>
             <span class="v-right">
               ¥{{ money(item.costAmount ?? roundMoney(Number(item.diffPieces || 0) * Number(item.grams || 0) * Number(item.unitCost || 0))) }}
@@ -194,6 +195,7 @@ import { useAuth } from '../../../framework/permission/auth.js'
 import { mock, paginateRows } from '../mock.js'
 import { aggregateBatches, createInventoryDoc, groupProductsByCategory, loadProductPickerContext, productOptionDesc, resubmitInventoryDoc, roundMoney, voidInventoryDocument, WAREHOUSE_NAME } from '../inventory-store.js'
 import { submitInventoryApproval } from '../approval-store.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const route = useRoute()
 const router = useRouter()

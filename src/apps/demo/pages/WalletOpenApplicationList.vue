@@ -12,6 +12,9 @@
       :page-size="10"
       empty-text="暂无个人开通申请"
     >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('钱包开通审核')">导出 Excel</button>
+    </template>
       <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
       <template #cell-memberName="{ row }">
         <div class="goods-cell"><span>{{ row.memberName }}</span><span class="sub">{{ row.memberId }} · {{ row.phone }}</span></div>
@@ -72,6 +75,7 @@ import SummaryBar from '../../../framework/components/SummaryBar.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { getWalletOpeningView, mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const summary = reactive({ total: 0, processing: 0, failed: 0, opened: 0 })

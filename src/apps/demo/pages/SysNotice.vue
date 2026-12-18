@@ -9,6 +9,7 @@
     empty-text="暂无符合条件的通知"
   >
     <template #actions>
+      <button class="btn" type="button" @click="exportExcel('消息通知')">导出 Excel</button>
       <button v-permission="'notice:create'" class="btn btn-primary" type="button" @click="openCreate">新建通知</button>
     </template>
 
@@ -208,6 +209,7 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const TYPE_OPTIONS = ['系统通知', '活动公告', '风控提醒']
 const CHANNEL_OPTIONS = ['站内信', '短信', '小程序订阅消息', '邮件']

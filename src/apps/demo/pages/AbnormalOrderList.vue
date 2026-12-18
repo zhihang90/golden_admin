@@ -10,6 +10,9 @@
       :page-size="10"
       empty-text="暂无异常单"
     >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('异常订单')">导出 Excel</button>
+    </template>
       <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
       <template #cell-orderId="{ value }"><span class="mono">{{ value }}</span></template>
       <template #cell-amount="{ value }"><strong class="price">¥{{ money(value) }}</strong></template>
@@ -83,6 +86,7 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const fields = [

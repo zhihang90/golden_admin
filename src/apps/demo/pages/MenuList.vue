@@ -8,6 +8,7 @@
     :request="request"
   >
     <template #actions>
+      <button class="btn" type="button" @click="exportExcel('菜单')">导出 Excel</button>
       <button v-permission="'menu:create'" class="btn btn-primary" @click="openCreate()">新增菜单</button>
     </template>
 
@@ -130,6 +131,7 @@ import { mock, paginateRows } from '../mock.js'
 import { reloadMenus } from '../menu-data.js'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const parentOptions = ref([])

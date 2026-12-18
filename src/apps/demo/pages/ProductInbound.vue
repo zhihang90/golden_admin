@@ -1,18 +1,18 @@
 <template>
   <ListPage ref="listRef" title="入库管理" description="成品入库、金料入库与期初入库，提交后需财务审核生效并生成批次" :fields="fields" :columns="columns" :request="request">
     <template #actions>
+      <button class="btn" type="button" @click="exportExcel('入库单')">导出 Excel</button>
       <button v-permission="'product:edit'" class="btn btn-primary" @click="openCreate()">新建入库单</button>
     </template>
     <template #cell-items="{ row }">
       <div class="cell-main">
         <span>{{ row.items?.[0]?.productName || '—' }}<template v-if="(row.items?.length || 0) > 1"> 等 {{ row.items.length }} 种商品</template></span>
-        <small><span class="mono">{{ row.items?.[0]?.productCode || '—' }}</span><template v-if="(row.items?.length || 0) > 1"> 等</template> · 共 {{ row.items?.reduce((sum, item) => sum + Number(item.pieces || 0), 0) || 0 }} 件 / {{ totalGrams(row) }} g</small>
+        <small><span class="mono">{{ row.items?.[0]?.productCode || '—' }}</span><template v-if="(row.items?.length || 0) > 1"> 等</template> · 共 {{ row.items?.reduce((sum, item) => sum + Number(item.pieces || 0), 0) || 0 }} 件 / {{ totalGrams(row) }} 克</small>
       </div>
     </template>
     <template #cell-totalCost="{ row }">
       <div class="cell-main">
         <span>¥{{ money(row.items?.reduce((sum, item) => sum + Number(item.totalCost || 0), 0) || 0) }}</span>
-        <small v-if="row.status !== '已通过' && row.items?.some((item) => Number(item.totalCost || 0) > 0)">预估</small>
       </div>
     </template>
     <template #cell-supplier="{ row }">
@@ -119,7 +119,7 @@
       </div>
       <div class="item-table">
         <div class="item-row item-head">
-          <span>款式<InfoTip text="先选款式（同款多个克重共用一个 SPU），再在右侧选择克重规格" /></span><span>克重<InfoTip text="一个克重即一个 SKU，选中后自动带出 SKU 编码与上次入库金价" /></span><span>数量<InfoTip text="本次入库的数量（件），须为正整数；总克重 = 数量 × 商品克重" /></span><span>采购金价<InfoTip text="每克金料的采购成本，按入库时的实际采购价填写" /></span><span>入库成本<InfoTip text="入库成本 = 采购金价 × 总克重" /></span><span></span>
+          <span>款式<InfoTip text="先选款式（同款多个克重共用一个 SPU），再在右侧选择商品规格" /></span><span>商品规格<InfoTip text="一个克重规格即一个 SKU，选中后自动带出 SKU 编码与上次入库成本" /></span><span>数量<InfoTip text="本次入库的数量（件），须为正整数" /></span><span>入库成本<InfoTip text="每件的入库成本（元/件），按入库时的实际采购价填写" /></span><span>总克重<InfoTip text="总克重 = 数量 × 商品克重，商品克重取自商品档案" /></span><span>入库总成本<InfoTip text="入库总成本 = 入库成本 × 数量" /></span><span></span>
         </div>
         <div v-for="(item, index) in form.items" :key="item.key" class="item-row">
           <ProSelect v-model="item.spuId" class="form-control" placeholder="选择款式" @change="onItemSpuChange(item)">
@@ -130,18 +130,14 @@
             </template>
           </ProSelect>
           <ProSelect v-model="item.productId" class="form-control" :disabled="!item.spuId" @change="onItemProductChange(item)">
-            <option value="">{{ item.spuId ? '请选择克重' : '请先选款式' }}</option>
-            <option v-for="product in skuOptionsOf(item.spuId)" :key="product.id" :value="product.id" :data-desc="product.__desc">{{ product.grams }}g · {{ product.skuCode || product.id }}</option>
+            <option value="">{{ item.spuId ? '请选择规格' : '请先选款式' }}</option>
+            <option v-for="product in skuOptionsOf(item.spuId)" :key="product.id" :value="product.id" :data-desc="product.__desc">{{ product.grams }}克 · {{ product.skuCode || product.id }}</option>
           </ProSelect>
           <UnitInput v-model="item.pieces" unit="件" :min="1" :step="1" placeholder="数量" />
-          <UnitInput v-model="item.goldPrice" unit="元/克" :min="0" :step="0.01" placeholder="采购金价" />
+          <UnitInput v-model="item.costPrice" unit="元/件" :min="0" :step="0.01" placeholder="入库成本" />
+          <span class="item-grams">{{ itemGrams(item) }} 克</span>
           <div class="item-calc">
             <strong class="item-calc-main">¥{{ money(itemTotalCost(item)) }}</strong>
-            <span class="item-calc-sub">
-              <span class="calc-item">{{ itemGrams(item) }} g<InfoTip text="总克重 = 数量 × 商品克重，商品克重取自商品档案" /></span>
-              <span class="calc-sep">·</span>
-              <span class="calc-item">¥{{ money(itemUnitCost(item)) }}/克<InfoTip text="单克成本 = 入库成本 ÷ 总克重，通常与采购金价一致" /></span>
-            </span>
           </div>
           <button class="btn btn-text danger" type="button" :disabled="form.items.length === 1" @click="form.items.splice(index, 1)">移除</button>
         </div>
@@ -167,7 +163,7 @@
       </div>
       <div class="doc-total">
         <span>入库合计</span>
-        <strong>{{ formTotalPieces }} 件 / {{ formTotalGrams }} g · ¥{{ money(formTotalCost) }}</strong>
+        <strong>{{ formTotalPieces }} 件 / {{ formTotalGrams }} 克 · ¥{{ money(formTotalCost) }}</strong>
       </div>
     </div>
     <template #footer>
@@ -203,13 +199,13 @@
         <h3>入库明细<InfoTip v-if="activeDoc.status !== '已通过'" text="待审核 / 已驳回单据展示按填写的采购价预估的成本；审核通过后按实际成本生成批次" /></h3>
         <div class="doc-table">
           <div class="doc-row doc-head">
-            <span>商品</span><span>件数</span><span class="v-right">克重</span><span class="v-right">采购金价</span><span class="v-right">单位成本</span><span class="v-right">入库成本</span><span>批次号</span>
+            <span>商品</span><span>件数</span><span class="v-right">克重</span><span class="v-right">入库成本</span><span class="v-right">单位成本</span><span class="v-right">入库总成本</span><span>批次号</span>
           </div>
           <div v-for="(item, index) in activeDoc.items" :key="index" class="doc-row">
-            <span>{{ item.productName }} · {{ item.grams }}g<small class="doc-code">{{ item.productCode }}</small></span>
+            <span>{{ item.productName }} · {{ item.grams }}克<small class="doc-code">{{ item.productCode }}</small></span>
             <span>{{ item.pieces }} 件</span>
-            <span class="v-right">{{ item.totalGrams }} g</span>
-            <span class="v-right">{{ item.goldPrice ? `¥${money(item.goldPrice)}/克` : '按历史成本入账' }}</span>
+            <span class="v-right">{{ item.totalGrams }} 克</span>
+            <span class="v-right">{{ item.costPrice ? `¥${money(item.costPrice)}/件` : '按历史成本入账' }}</span>
             <span class="v-right">¥{{ money(item.unitCost) }}/克</span>
             <span class="v-right">¥{{ money(item.totalCost) }}</span>
             <span class="mono">{{ item.batchNo }}</span>
@@ -254,6 +250,7 @@ import { mock, paginateRows } from '../mock.js'
 import { createInventoryDoc, groupProductsByCategory, INBOUND_TYPES, isPurchaseInbound, loadProductPickerContext, loadWarehouseOptions, productOptionDesc, resubmitInventoryDoc, roundMoney, voidInventoryDocument } from '../inventory-store.js'
 import { submitInventoryApproval } from '../approval-store.js'
 import { compressImageFiles } from '../attachment.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 
 const route = useRoute()
@@ -290,7 +287,7 @@ const columns = [
   { key: 'subType', label: '入库类型', width: 100, tip: '成品入库为采购可售成品；金料入库为采购原料金料；期初入库为历史库存建账' },
   { key: 'supplier', label: '供应商 / 来源', minWidth: 180, tip: '成品入库、金料入库展示供应商（来自供应商档案）；期初入库展示历史库存来源' },
   { key: 'items', label: '入库明细', minWidth: 210, tip: '本次入库的商品、件数与合计克重' },
-  { key: 'totalCost', label: '入库成本', width: 120, align: 'right', tip: '入库成本 = 采购金价 × 克重；待审核与已驳回单据展示提交时预估' },
+  { key: 'totalCost', label: '入库成本', width: 120, align: 'right', tip: '入库成本 = 每件入库成本（元/件）× 件数' },
   { key: 'status', label: '单据状态', width: 105, tip: '仓库提交后进入待财务审核；审核通过才真正生成批次并更新库存；驳回单据可编辑重交或作废，均不产生库存变动' },
   { key: 'submitInfo', label: '提交信息', width: 150, tip: '提交人及提交时间' },
   { key: 'auditInfo', label: '审核信息', width: 190, tip: '审核人、审核时间及审核意见' },
@@ -336,7 +333,7 @@ function settlementText(supplier) {
 }
 
 function newItem(productId = '') {
-  return { key: `row-${Date.now()}-${Math.random()}`, spuId: '', productId, pieces: 1, goldPrice: '' }
+  return { key: `row-${Date.now()}-${Math.random()}`, spuId: '', productId, pieces: 1, costPrice: '' }
 }
 function productOf(item) {
   return productOptions.value.find((product) => product.id === item.productId)
@@ -345,7 +342,7 @@ function productOf(item) {
 function lastCostOf(item) {
   const latest = latestBatchMap.value[item.productId]
   const cost = latest?.costDetail
-  return cost && Number(cost.goldPrice) > 0 ? cost : null
+  return cost && Number(cost.costPrice) > 0 ? cost : null
 }
 /** 款式按分类分组：同款多个克重共用一个 SPU，先选款式再选克重 */
 const groupedSpuOptions = computed(() => groupProductsByCategory(productOptions.value).map((group) => {
@@ -362,7 +359,7 @@ const groupedSpuOptions = computed(() => groupProductsByCategory(productOptions.
     name: group.name,
     items: [...map.values()].map((spu) => ({
       ...spu,
-      __desc: `${spu.items.length} 个规格 · 可用 ${spu.availablePieces} 件 / ${roundMoney(spu.availableGrams)} g`,
+      __desc: `${spu.items.length} 个规格 · 可用 ${spu.availablePieces} 件 / ${roundMoney(spu.availableGrams)} 克`,
     })),
   }
 }))
@@ -376,17 +373,17 @@ function skuOptionsOf(spuId) {
 /** 切换款式时清空克重与成本预填，避免出现「款式 A + 规格 B」的错配 */
 function onItemSpuChange(item) {
   item.productId = ''
-  item.goldPrice = ''
+  item.costPrice = ''
 }
 function onItemProductChange(item) {
   const product = productOf(item)
   if (!product) return
   const lastCost = lastCostOf(item)
   if (lastCost) {
-    // 与商品主数据衔接：自动预填上次采购金价，录入人可改
-    item.goldPrice = Number(lastCost.goldPrice)
-  } else if (item.goldPrice === '') {
-    item.goldPrice = 590
+    // 与商品主数据衔接：自动预填上次入库成本（元/件），录入人可改
+    item.costPrice = Number(lastCost.costPrice)
+  } else if (item.costPrice === '') {
+    item.costPrice = roundMoney(590 * Number(product.grams || 0))
   }
 }
 function itemGrams(item) {
@@ -394,7 +391,7 @@ function itemGrams(item) {
   return roundMoney(Number(item.pieces || 0) * Number(product?.grams || 0))
 }
 function itemTotalCost(item) {
-  return roundMoney(Number(item.goldPrice || 0) * itemGrams(item))
+  return roundMoney(Number(item.costPrice || 0) * Number(item.pieces || 0))
 }
 function itemUnitCost(item) {
   const grams = itemGrams(item)
@@ -484,7 +481,7 @@ async function openResubmit(row) {
     spuId: String(productOptions.value.find((product) => String(product.id) === String(raw.productId))?.spuId || ''),
     productId: raw.productId,
     pieces: Number(raw.pieces || 1),
-    goldPrice: raw.goldPrice || '',
+    costPrice: raw.costPrice ?? '',
     batchNo: raw.batchNo || '',
   }))
   Object.assign(form, {
@@ -508,7 +505,7 @@ async function submitForm() {
     const product = productOf(item)
     if (!product) { showToast('请为每条明细选择商品'); return }
     if (!Number.isInteger(Number(item.pieces)) || Number(item.pieces) <= 0) { showToast('入库数量须为正整数'); return }
-    if (Number(item.goldPrice) < 0 || item.goldPrice === '' || Number.isNaN(Number(item.goldPrice))) { showToast('请填写有效的采购金价'); return }
+    if (Number(item.costPrice) < 0 || item.costPrice === '' || Number.isNaN(Number(item.costPrice))) { showToast('请填写有效的入库成本'); return }
   }
   saving.value = true
   try {
@@ -522,7 +519,7 @@ async function submitForm() {
         category: product.category,
         grams: Number(product.grams),
         pieces: Number(item.pieces),
-        goldPrice: Number(item.goldPrice),
+        costPrice: Number(item.costPrice),
         totalGrams,
         totalCost: itemTotalCost(item),
         unitCost: itemUnitCost(item),
@@ -602,14 +599,12 @@ onMounted(async () => {
 .doc-head { background: var(--bg-muted); color: var(--text-muted); }
 .section-heading { display: flex; align-items: center; justify-content: space-between; }
 .item-table { border: 1px solid var(--border-light); border-radius: var(--radius-md); overflow-x: auto; }
-.item-row { display: grid; grid-template-columns: minmax(150px, 1.1fr) 118px 88px 132px minmax(168px, 1fr) 46px; gap: var(--space-sm); align-items: center; padding: 8px var(--space-md); border-top: 1px solid var(--border-lighter); }
+.item-row { display: grid; grid-template-columns: minmax(150px, 1.1fr) 180px 88px 132px 76px minmax(140px, 1fr) 46px; gap: var(--space-sm); align-items: center; padding: 8px var(--space-md); border-top: 1px solid var(--border-lighter); }
 .item-row:first-child { border-top: none; }
 .item-head { background: var(--bg-muted); color: var(--text-muted); font-size: var(--fs-12); }
 .item-calc { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-12); }
 .item-calc-main { font-size: var(--fs-13); font-weight: 600; font-variant-numeric: tabular-nums; }
-.item-calc-sub { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.calc-item { display: inline-flex; align-items: center; gap: 2px; }
-.calc-sep { color: var(--text-disabled, var(--text-muted)); }
+.item-grams { color: var(--text-secondary); font-size: var(--fs-13); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .item-calc strong { color: var(--text-main); font-weight: 500; }
 .doc-total { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-md); padding: var(--space-md) var(--space-lg); background: var(--bg-muted); border-radius: var(--radius-md); font-size: var(--fs-13); }
 .doc-total strong { color: var(--color-danger); }

@@ -12,6 +12,9 @@
       :page-size="10"
       empty-text="暂无企业认证记录"
     >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('企业客户认证')">导出 Excel</button>
+    </template>
       <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
       <template #cell-enterpriseName="{ row }">
         <div class="goods-cell">
@@ -143,6 +146,7 @@ import StatusTabs from '../../../framework/components/StatusTabs.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { addTradeLog, mock, paginateRows, roundMoney } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const statusTabs = ['全部', '草稿', '待初审', '初审中', '待打款验证', '已驳回', '已通过']

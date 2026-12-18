@@ -7,10 +7,10 @@
     :columns="columns"
     :request="request"
     :row-selectable="(row) => !row.group && row.hasRule"
-    :show-pager="false"
     selectable
   >
     <template #actions>
+      <button class="btn" type="button" @click="exportExcel('价格规则')">导出 Excel</button>
       <button class="btn btn-secondary" type="button" @click="trialVisible = true">售价试算</button>
       <button class="btn btn-secondary" type="button" @click="openBook">溢价规则设置</button>
     </template>
@@ -43,38 +43,43 @@
         <div class="rule-text">
           <div class="rule-title-line">
             <strong>{{ row.grams }} 克</strong>
-            <span v-if="!row.hasRule" class="tag tag-warning">待配置价格</span>
           </div>
           <span class="code-text">{{ row.skuCode }}</span>
         </div>
       </div>
     </template>
 
-    <!-- 工费 / 固定价，行内可编辑 -->
+    <!-- 工费，行内可编辑 -->
     <template #cell-craft="{ row }">
       <div v-if="!row.group && row.hasRule">
-        <template v-if="row.rule?.pricingMethod === 'fixed'">
-          <strong class="num">¥{{ money(row.rule?.fixedPriceUnit) }}<small>/克</small></strong><span>固定价</span>
-        </template>
-        <InlineNumber v-else :value="row.rule?.craftFee" :text="`¥${money(row.rule?.craftFee)}`" suffix="/克" @save="(value) => saveCraft(row, value)" />
+        <InlineNumber :value="row.rule?.craftFee" :text="`¥${money(row.rule?.craftFee)}`" suffix="/克" @save="(value) => saveCraft(row, value)" />
       </div>
       <span v-else-if="!row.group" class="text-muted">—</span>
     </template>
 
-    <!-- 销售价 -->
+    <!-- 售价：合计为主，单价为辅 -->
     <template #cell-current="{ row }">
       <div v-if="!row.group && row.hasQuote" class="price-lines">
-        <strong class="num">¥{{ money(row.quote?.sale?.saleUnit, { maxDigits: 0 }) }}<small>/克</small></strong>
-        <small>合计 ¥{{ money(row.quote?.sale?.saleTotal) }}</small>
+        <strong class="num">¥{{ money(row.quote?.sale?.saleTotal) }}</strong>
+        <small>¥{{ money(row.quote?.sale?.saleUnit, { maxDigits: 0 }) }}/克</small>
       </div>
       <span v-else-if="!row.group" class="text-muted">—</span>
     </template>
 
-    <!-- 成本 / 保本价 -->
+    <!-- 销售成本：合计为主，单克为辅 -->
     <template #cell-cost="{ row }">
       <div v-if="!row.group && row.hasQuote" class="price-lines">
-        <strong class="num">¥{{ money(row.quote?.sale?.costUnit) }}<small>/克</small></strong>
-        <small>保本 ¥{{ money(row.quote?.breakevenUnit) }}/克</small>
+        <strong class="num">¥{{ money(row.quote?.sale?.costTotal) }}</strong>
+        <small>¥{{ money(row.quote?.sale?.costUnit) }}/克</small>
+      </div>
+      <span v-else-if="!row.group" class="text-muted">—</span>
+    </template>
+
+    <!-- 保本成本：刚好覆盖全部成本的售价 -->
+    <template #cell-breakeven="{ row }">
+      <div v-if="!row.group && row.hasQuote" class="price-lines">
+        <strong class="num">¥{{ money(row.quote?.breakevenTotal) }}</strong>
+        <small>¥{{ money(row.quote?.breakevenUnit) }}/克</small>
       </div>
       <span v-else-if="!row.group" class="text-muted">—</span>
     </template>
@@ -82,6 +87,22 @@
     <!-- 毛利率 -->
     <template #cell-margin="{ row }">
       <span v-if="!row.group && row.hasQuote" class="num" :class="marginClass(row.quote?.sale?.margin)">{{ marginText(row.quote?.sale?.margin) }}</span>
+      <span v-else-if="!row.group" class="text-muted">—</span>
+    </template>
+
+    <!-- 配置状态 -->
+    <template #cell-config="{ row }">
+      <template v-if="!row.group">
+        <StatusTag :status="row.hasRule ? '已配置' : '未配置'" :type="row.hasRule ? 'success' : 'warning'" />
+      </template>
+    </template>
+
+    <!-- 价格检查：售价 − 销售成本必须大于保底金额，不达标自动停用 -->
+    <template #cell-check="{ row }">
+      <div v-if="!row.group && row.hasRule && row.check" class="check-cell">
+        <StatusTag :status="row.check.pass ? '通过' : '不达标'" :type="row.check.pass ? 'success' : 'danger'" />
+        <small v-if="!row.check.pass" class="check-detail">差额 ¥{{ money(row.check.profit) }} ≤ ¥{{ money(row.check.threshold) }}</small>
+      </div>
       <span v-else-if="!row.group" class="text-muted">—</span>
     </template>
 
@@ -123,8 +144,7 @@
           销售价格
           <span class="section-hint">版本 {{ form.version }}</span>
         </div>
-        <template v-if="form.pricingMethod === 'formula'">
-          <div class="formula-table">
+        <div class="formula-table">
             <span class="ft-label">实时金价<InfoTip text="上金所最新行情价，售价随行情实时波动" /></span>
             <span class="ft-label">金价溢价<InfoTip text="按实时金价与入库成本的差额 × 溢价比例自动算出，涨跌两档比例在「溢价规则设置」里配置" /></span>
             <span class="ft-label">工费<InfoTip text="该规格的加工费，按克计取，可在此直接修改" /></span>
@@ -152,22 +172,11 @@
             <label class="ft-toggle"><input v-model="form.useCostTax" type="checkbox" @change="applyCostSource('taxRate')" />按科目</label>
             <span class="ft-blank"></span>
           </div>
-          <div class="formula-note">
-            <p><strong>公式说明</strong>售价 =（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费 + 税费</p>
-            <p>税费 =（（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费）× 税率</p>
-            <p>电商服务费、IT 服务费按元/件计取；勾选「按科目」时取销售成本科目的配置值，取消勾选可按本规格单独填写。</p>
-          </div>
-        </template>
-        <div v-else class="form-grid">
-          <div class="form-item">
-            <label class="form-label">固定单价</label>
-            <UnitInput v-model="form.fixedPriceUnit" unit="元/克" :min="0" :step="1" />
-          </div>
-        </div>
         <div class="preview-strip">
-          <div><span>销售价<InfoTip text="当前参数下的单件售价，随上方输入实时重算" /></span><strong>{{ previewQuote?.sale?.saleUnit ? `¥${money(previewQuote.sale.saleUnit, { maxDigits: 0 })}` : '—' }}</strong><small>{{ previewQuote?.sale ? `合计 ¥${money(previewQuote.sale.saleTotal)}` : '未配置' }}</small></div>
-          <div><span>成本 / 克<InfoTip text="入库成本 + 销售成本科目的单克全成本；保本价 = 刚好覆盖全部成本的售价" /></span><strong>{{ previewQuote?.sale ? `¥${money(previewQuote.sale.costUnit)}` : '—' }}</strong><small>保本 ¥{{ money(previewQuote?.breakevenUnit || 0) }}/克</small></div>
-          <div><span>毛利率<InfoTip text="（售价 − 全成本）÷ 售价；低于 8% 黄色预警，亏损显示红色" /></span><strong :class="marginClass(previewQuote?.sale?.margin)">{{ marginText(previewQuote?.sale?.margin) }}</strong><small>{{ previewQuote?.sale?.belowMin ? '低于最低限价' : '' }}</small></div>
+          <div><span>售价<InfoTip text="当前参数下的单件售价合计，随上方输入实时重算；保存后立即生效并同步商品售价" /></span><strong>{{ previewQuote?.sale ? `¥${money(previewQuote.sale.saleTotal)}` : '—' }}</strong><small>{{ previewQuote?.sale ? `¥${money(previewQuote.sale.saleUnit, { maxDigits: 0 })}/克` : '未配置' }}</small></div>
+          <div><span>销售成本<InfoTip text="入库成本 + 销售成本科目的全成本（含保费、运费、电商服务费、IT 服务费、税费等）" /></span><strong>{{ previewQuote?.sale ? `¥${money(previewQuote.sale.costTotal)}` : '—' }}</strong><small>{{ previewQuote?.sale ? `¥${money(previewQuote.sale.costUnit)}/克` : '' }}</small></div>
+          <div><span>保本成本<InfoTip text="售价降到该值时，代收款刚好覆盖全部成本；低于该值即亏损" /></span><strong>{{ previewQuote ? `¥${money(previewQuote.breakevenTotal)}` : '—' }}</strong><small>{{ previewQuote ? `¥${money(previewQuote.breakevenUnit)}/克` : '' }}</small></div>
+          <div><span>毛利率<InfoTip text="（售价 − 全成本）÷ 售价；低于 8% 黄色预警，亏损显示红色" /></span><strong :class="marginClass(previewQuote?.sale?.margin)">{{ marginText(previewQuote?.sale?.margin) }}</strong><small>{{ previewQuote?.sale ? `毛利 ¥${money(previewQuote.sale.profit)}${previewQuote.sale.belowMin ? ' · 低于最低限价' : ''}` : '' }}</small></div>
           <div><span>税费<InfoTip text="本单预计税费金额 = 税前合计 × 税率" /></span><strong>{{ previewQuote?.sale ? `¥${money(previewQuote.sale.taxTotal)}` : '—' }}</strong><small>{{ previewQuote?.sale ? `${percentText(previewQuote.sale.taxRate)} · 按税前合计计提` : '' }}</small></div>
         </div>
       </div>
@@ -175,6 +184,16 @@
       <div class="form-item">
         <label class="form-label">备注</label>
         <input v-model="form.remark" class="form-control" placeholder="说明工费与加价依据，例如：工费按 8 月工厂报价调整" />
+      </div>
+
+      <div class="formula-note">
+        <p><strong>公式说明</strong></p>
+        <p>1、售价 =（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费 + 税费</p>
+        <p>2、税费 =（（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费）× 税率</p>
+        <p>3、销售成本 = 入库成本 × 克重 + 保费 + 运费 + 包装费 + 证书费 + 锁价软件费 + 税费 + 第三方支付费 + 账户结算费 + 电商服务费 + IT 服务费 + 自定义科目</p>
+        <p>4、保本成本 =（入库成本 + 保费 + 按单固定费用）÷（1 − 税费折算率 − 支付费率 − 结算费率 − 自定义按售价费率），即刚好覆盖全部成本的售价</p>
+        <p>5、毛利率 =（售价 − 销售成本）÷ 售价；毛利 = 售价 − 销售成本</p>
+        <p>6、电商服务费、IT 服务费按元/件计取；勾选「按科目」时取销售成本科目的配置值，取消勾选可按本规格单独填写。</p>
       </div>
     </div>
     <template #footer>
@@ -204,7 +223,16 @@
           <span class="book-rule-tip">建议区间 5% ~ 10%</span>
         </div>
       </div>
-      <div class="open-note">调整比例后，全部规格的销售价与毛利立即重算，无需逐行修改。</div>
+      <div class="book-rule book-check">
+        <div class="book-rule-row">
+          <span class="book-rule-tag book-rule-check">价格检查</span>
+          <span class="book-rule-formula">售价 − 销售成本 ＞</span>
+          <UnitInput v-model="bookDraft.minProfitAmount" unit="元/件" :min="0" :step="1" class="book-rule-input" />
+          <span class="book-rule-tip">默认 5 元</span>
+        </div>
+        <p class="book-check-note">售价与销售成本的差额不大于该金额时，系统自动将该规格的价格状态设为停用，避免金价波动导致亏损售卖；重新启用需人工操作，且启用时仍会校验该金额。</p>
+      </div>
+      <div class="open-note">调整比例或保底金额后，全部规格的销售价、毛利与价格检查结果立即重算，无需逐行修改。</div>
     </div>
   </ProModal>
 
@@ -215,8 +243,8 @@
         <strong>{{ historyTarget.spuName }} · {{ historyTarget.grams }}克</strong>
         <span>{{ historyTarget.skuCode }} · 历史版本只读</span>
       </div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>序号</th><th>版本</th><th>计价方式</th><th>工费 / 固定价</th><th>电商服务费</th><th>IT 服务费</th><th>税费</th><th>版本状态</th><th>操作人</th><th>生效时间</th></tr></thead>
-      <tbody><tr v-for="(item, index) in historyRows" :key="item.id"><td class="text-muted">{{ index + 1 }}</td><td><span class="tag tag-info">{{ item.version }}</span></td><td>{{ methodLabel(item.pricingMethod) }}</td><td>{{ item.pricingMethod === 'fixed' ? `¥${money(item.fixedPriceUnit)}/克` : `¥${money(item.craftFee)}/克` }}</td><td>{{ item.pricingMethod === 'fixed' ? '—' : (item.useCostEcom === false ? `¥${money(item.ecomFee)}/件` : '按科目') }}</td><td>{{ item.pricingMethod === 'fixed' ? '—' : (item.useCostIt === false ? `¥${money(item.itFee)}/件` : '按科目') }}</td><td>{{ item.pricingMethod === 'fixed' ? '—' : (item.useCostTax === false ? percentText(item.taxRate) : '按科目') }}</td><td><StatusTag :status="item.version === historyTarget.rule?.version ? '当前版本' : '历史版本'" :type="item.version === historyTarget.rule?.version ? 'success' : 'gray'" /></td><td>{{ item.operator }}</td><td>{{ formatDateTime(item.effectiveAt) }}</td></tr></tbody></table></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>序号</th><th>版本</th><th>工费</th><th>电商服务费</th><th>IT 服务费</th><th>税费</th><th>版本状态</th><th>操作人</th><th>生效时间</th></tr></thead>
+      <tbody><tr v-for="(item, index) in historyRows" :key="item.id"><td class="text-muted">{{ index + 1 }}</td><td><span class="tag tag-info">{{ item.version }}</span></td><td>¥{{ money(item.craftFee) }}/克</td><td>{{ item.useCostEcom === false ? `¥${money(item.ecomFee)}/件` : '按科目' }}</td><td>{{ item.useCostIt === false ? `¥${money(item.itFee)}/件` : '按科目' }}</td><td>{{ item.useCostTax === false ? percentText(item.taxRate) : '按科目' }}</td><td><StatusTag :status="item.version === historyTarget.rule?.version ? '当前版本' : '历史版本'" :type="item.version === historyTarget.rule?.version ? 'success' : 'gray'" /></td><td>{{ item.operator }}</td><td>{{ formatDateTime(item.effectiveAt) }}</td></tr></tbody></table></div>
     </div>
   </ProModal>
 
@@ -294,14 +322,14 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import InfoTip from '../../../framework/components/InfoTip.vue'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
-import { mock } from '../mock.js'
+import { mock, paginateTreeRows } from '../mock.js'
 import { liveGold, startLiveGold } from '../liveGold.js'
 import {
-  PRICING_METHODS,
   inboundCostOf, invalidateCostCache, loadCostContext, quotePrice, resolveCostParams,
 } from '../costModel.js'
 import { categorySelectOptions, orderCategoryTree } from '../categoryTree.js'
 import PriceCalculator from './PriceCalculator.vue'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 /* ---------- 基础状态 ---------- */
 const trialVisible = ref(false)
@@ -326,14 +354,18 @@ const fields = computed(() => [
   { key: 'kwName', label: '款式 / SKU 编码', placeholder: '请输入款式名或 SKU 编码' },
   { key: 'category', label: '商品分类', type: 'select', options: categories.value.map((item) => ({ label: item.name, value: item.code, depth: item.depth })) },
   { key: 'status', label: '配置状态', type: 'select', options: [{ label: '已配置', value: 'configured' }, { label: '未配置', value: 'missing' }] },
+  { key: 'priceStatus', label: '价格状态', type: 'select', options: [{ label: '启用', value: '启用' }, { label: '停用', value: '停用' }] },
   { key: 'margin', label: '毛利情况', type: 'select', options: MARGIN_FILTERS },
 ])
 const columns = [
   { key: 'info', label: '款式规格', minWidth: 230, tip: '按款式分组展示：款式行显示款式图片、名称、规格数与 SPU 编号，规格行显示克重与 SKU 编号' },
+  { key: 'current', label: '售价', width: 170, align: 'right', tip: '当前参数下的单件售价，随实时金价实时重算' },
+  { key: 'cost', label: '销售成本', width: 170, align: 'right', tip: '入库成本 + 销售成本科目的全成本（含保费、运费、服务费、税费等）' },
+  { key: 'breakeven', label: '保本成本', width: 170, align: 'right', tip: '售价降到该值时，代收款刚好覆盖全部成本' },
   { key: 'craft', label: '工费', width: 180 },
-  { key: 'current', label: '销售价', width: 160, align: 'right' },
-  { key: 'cost', label: '成本', width: 180, align: 'right' },
   { key: 'margin', label: '毛利率', width: 140, align: 'right' },
+  { key: 'config', label: '配置状态', width: 100, tip: '该规格是否已维护统一销售价：未配置的规格需先补充价格参数后再启用' },
+  { key: 'check', label: '价格检查', width: 150, tip: '系统实时校验：售价 − 销售成本 必须大于保底金额（默认 ¥5），不满足时自动将该规格价格状态设为停用' },
   { key: 'status', label: '价格状态', width: 120 },
   { key: 'actions', label: '操作', width: 140, align: 'right' },
 ]
@@ -342,9 +374,6 @@ const columns = [
 function percentText(value) {
   if (value === null || value === undefined || value === '') return '—'
   return `${Number((Number(value || 0) * 100).toFixed(2))}%`
-}
-function methodLabel(value) {
-  return PRICING_METHODS.find((item) => item.value === value)?.label || '金价联动公式'
 }
 function marginText(value) {
   if (value === null || value === undefined) return '—'
@@ -376,7 +405,6 @@ function previewRuleQuote(category, grams, params) {
     code: 'preview',
     category,
     grams: Number(grams),
-    pricingMethod: params.pricingMethod,
     craftFee: Number(params.craftFee || 0),
     ecomFee: Number(params.ecomFee || 0),
     itFee: Number(params.itFee || 0),
@@ -384,7 +412,6 @@ function previewRuleQuote(category, grams, params) {
     useCostEcom: !!params.useCostEcom,
     useCostIt: !!params.useCostIt,
     useCostTax: !!params.useCostTax,
-    fixedPriceUnit: params.pricingMethod === 'fixed' ? Number(params.fixedPriceUnit || 0) : null,
     minPriceUnit: params.minPriceUnit === '' ? null : Number(params.minPriceUnit || 0),
     status: params.status || '启用',
     version: params.version || 'preview',
@@ -427,6 +454,7 @@ function buildSpuTree(skuList, spuList) {
       const hasRule = !!rule
       const hasQuote = hasRule && !!costContext.value
       const quote = hasQuote ? quoteOf({ category: sku.category, grams: sku.grams }) : null
+      const check = hasQuote ? priceCheckOf(quote) : null
       result.push({
         ...sku,
         level: 2,
@@ -435,6 +463,7 @@ function buildSpuTree(skuList, spuList) {
         hasRule,
         hasQuote,
         quote,
+        check,
         spuName: spu?.name || lead?.name || '',
         categoryName: categoryLabelOf(sku.category),
       })
@@ -454,7 +483,7 @@ function categoryLabelOf(code) {
 
 /* ---------- request ---------- */
 async function request(params) {
-  const { kwName = '', category = '', status = '', margin = '' } = params
+  const { page = 1, pageSize = 10, kwName = '', category = '', status = '', priceStatus = '', margin = '' } = params
   const [skuResult, spuResult, categoryResult, context] = await Promise.all([
     mock.query('products', { page: 1, pageSize: 10000 }),
     mock.query('spus', { page: 1, pageSize: 10000 }),
@@ -464,6 +493,7 @@ async function request(params) {
   allRules.value = context.rules || []
   costContext.value = context
   Object.assign(book, context.priceBookRow || {}, context.priceBook || {})
+  await autoDisableFailedRules()
 
   categories.value = orderCategoryTree(categoryResult.list).map((item) => ({ ...item, level: item.depth + 1 }))
   spus.value = spuResult.list
@@ -483,6 +513,7 @@ async function request(params) {
     const rule = findRule(sku.category, sku.grams)
     if (status === 'configured' && !rule) return false
     if (status === 'missing' && rule) return false
+    if (priceStatus && (!rule || rule.status !== priceStatus)) return false
     // 毛利筛选：按统一销售价毛利率判断
     if (margin) {
       const quote = quotePrice(costContext.value, { category: sku.category }, Number(sku.grams), livePrice.value)
@@ -492,7 +523,7 @@ async function request(params) {
   })
 
   const treeRows = buildSpuTree(skuList, spuResult.list)
-  return { list: treeRows, total: treeRows.length }
+  return paginateTreeRows(treeRows, page, pageSize)
 }
 
 function marginMatches(value, filter) {
@@ -515,33 +546,86 @@ async function loadData() {
 /* ---------- 价格本参数 ---------- */
 const bookVisible = ref(false)
 const bookSaving = ref(false)
-const bookDraft = reactive({ riseRatio: 2, fallRatio: 8 })
+const bookDraft = reactive({ riseRatio: 2, fallRatio: 8, minProfitAmount: 5 })
 
 function openBook() {
   bookDraft.riseRatio = Number((Number(book.riseRatio || 0) * 100).toFixed(2))
   bookDraft.fallRatio = Number((Number(book.fallRatio || 0) * 100).toFixed(2))
+  bookDraft.minProfitAmount = Number(book.minProfitAmount ?? 5)
   bookVisible.value = true
 }
 async function saveBook() {
   if (!(bookDraft.riseRatio >= 0) || !(bookDraft.fallRatio >= 0)) { showToast('溢价比例不能小于 0'); return }
+  if (!(Number(bookDraft.minProfitAmount) >= 0)) { showToast('售价保底金额不能小于 0'); return }
   bookSaving.value = true
   try {
     const now = new Date().toISOString()
     await mock.update('priceBooks', book.id || 'PB-CNY-01', {
       riseRatio: Number(bookDraft.riseRatio) / 100,
       fallRatio: Number(bookDraft.fallRatio) / 100,
+      minProfitAmount: Number(bookDraft.minProfitAmount),
       updatedAt: now,
       operator: '系统管理员',
     })
     invalidateCostCache()
     book.riseRatio = Number(bookDraft.riseRatio) / 100
     book.fallRatio = Number(bookDraft.fallRatio) / 100
+    book.minProfitAmount = Number(bookDraft.minProfitAmount)
     bookVisible.value = false
     await listRef.value?.refresh()
-    showToast('溢价规则已保存，全部规格已按新比例重算')
+    showToast('溢价规则已保存，全部规格已按新规则重算')
   } finally {
     bookSaving.value = false
   }
+}
+
+/* ---------- 价格检查：售价 − 销售成本 必须大于保底金额 ---------- */
+function minProfitAmount() {
+  const value = Number(book.minProfitAmount)
+  return Number.isFinite(value) && value >= 0 ? value : 5
+}
+function priceCheckOf(quote) {
+  if (!quote?.sale) return null
+  const threshold = minProfitAmount()
+  const profit = Number(quote.sale.profit || 0)
+  return { threshold, profit, pass: profit > threshold }
+}
+function failsPriceCheck(row) {
+  if (!row?.rule || !costContext.value) return false
+  const quote = quotePrice(costContext.value, { category: row.category }, Number(row.grams), livePrice.value)
+  const check = priceCheckOf(quote)
+  return !!check && !check.pass
+}
+let autoCheckPending = null
+/** 价格检查不达标的启用中规格，系统自动停用并记录版本 */
+async function autoDisableFailedRules() {
+  if (!costContext.value || !allRules.value.length) return
+  if (autoCheckPending) return autoCheckPending
+  autoCheckPending = (async () => {
+    const now = new Date().toISOString()
+    let changed = false
+    for (const rule of allRules.value) {
+      if (rule.status !== '启用') continue
+      const quote = quotePrice(costContext.value, { category: rule.category }, Number(rule.grams), livePrice.value)
+      const check = priceCheckOf(quote)
+      if (!check || check.pass) continue
+      const oldRule = { ...rule }
+      await archiveRuleVersion(oldRule, now, '价格检查不达标自动停用')
+      const updatedRule = {
+        ...oldRule,
+        status: '停用',
+        version: nextVersion(oldRule.version),
+        effectiveAt: now,
+        updatedAt: now,
+        operator: '系统',
+      }
+      await mock.update('salePremiumRules', oldRule.id, updatedRule)
+      Object.assign(rule, updatedRule)
+      changed = true
+    }
+    if (changed) invalidateCostCache()
+  })().finally(() => { autoCheckPending = null })
+  return autoCheckPending
 }
 
 /* ---------- 版本号 ---------- */
@@ -577,11 +661,10 @@ async function recalculateLinked(skuRow, updatedRule, now) {
 }
 
 /** 归档统一销售价格旧版本 */
-async function archiveRuleVersion(rule, now) {
+async function archiveRuleVersion(rule, now, changeReason = '销售价格修改后归档') {
   await mock.create('salePremiumRuleVersions', {
     ruleId: rule.id,
     id: `${rule.id}-${rule.version}-${Date.now()}`,
-    pricingMethod: rule.pricingMethod,
     craftFee: rule.craftFee,
     ecomFee: rule.ecomFee,
     itFee: rule.itFee,
@@ -589,13 +672,12 @@ async function archiveRuleVersion(rule, now) {
     useCostEcom: rule.useCostEcom,
     useCostIt: rule.useCostIt,
     useCostTax: rule.useCostTax,
-    fixedPriceUnit: rule.fixedPriceUnit,
     minPriceUnit: rule.minPriceUnit,
     status: rule.status,
     version: rule.version,
     effectiveAt: rule.effectiveAt,
     operator: rule.operator || '系统管理员',
-    changeReason: '销售价格修改后归档',
+    changeReason,
     createdAt: now,
   })
 }
@@ -605,7 +687,6 @@ async function saveCraft(row, value) {
   if (!(Number(value) >= 0)) { showToast('工费不能小于 0'); return }
   if (!row.rule) return
   const oldRule = row.rule
-  if (oldRule.pricingMethod === 'fixed') return
   const now = new Date().toISOString()
   const next = nextVersion(oldRule.version)
   await archiveRuleVersion(oldRule, now)
@@ -672,7 +753,6 @@ async function openEdit(row) {
     inboundUnit: inbound?.unitCost ?? livePrice.value,
     remark: row.rule.remark || '',
     categoryCostParams: {},
-    pricingMethod: row.rule.pricingMethod,
     craftFee: Number(row.rule.craftFee ?? 0),
     ecomFee: row.rule.useCostEcom === false ? Number(row.rule.ecomFee ?? 0) : costEcomFee,
     itFee: row.rule.useCostIt === false ? Number(row.rule.itFee ?? 0) : costItFee,
@@ -680,7 +760,6 @@ async function openEdit(row) {
     useCostEcom: row.rule.useCostEcom !== false,
     useCostIt: row.rule.useCostIt !== false,
     useCostTax: row.rule.useCostTax !== false,
-    fixedPriceUnit: Number(row.rule.fixedPriceUnit ?? 0),
     minPriceUnit: row.rule.minPriceUnit ?? '',
     version: row.rule.version,
   }
@@ -690,9 +769,8 @@ async function openEdit(row) {
 async function save() {
   const f = form.value
   if (!f) return
-  if (f.pricingMethod === 'formula' && !(f.craftFee >= 0)) { showToast('工费不能小于 0'); return }
-  if (f.pricingMethod === 'formula' && (!(f.ecomFee >= 0) || !(f.itFee >= 0) || !(f.taxRate >= 0))) { showToast('服务费与税费不能小于 0'); return }
-  if (f.pricingMethod === 'fixed' && !(Number(f.fixedPriceUnit) > 0)) { showToast('固定单价必须大于 0'); return }
+  if (!(f.craftFee >= 0)) { showToast('工费不能小于 0'); return }
+  if ((!(f.ecomFee >= 0) || !(f.itFee >= 0) || !(f.taxRate >= 0))) { showToast('服务费与税费不能小于 0'); return }
 
   saving.value = true
   try {
@@ -701,7 +779,6 @@ async function save() {
     await archiveRuleVersion(oldRule, now)
     const payload = {
       ...oldRule,
-      pricingMethod: f.pricingMethod,
       craftFee: Number(f.craftFee || 0),
       ecomFee: Number(f.ecomFee || 0),
       itFee: Number(f.itFee || 0),
@@ -709,7 +786,6 @@ async function save() {
       useCostEcom: !!f.useCostEcom,
       useCostIt: !!f.useCostIt,
       useCostTax: !!f.useCostTax,
-      fixedPriceUnit: f.pricingMethod === 'fixed' ? Number(f.fixedPriceUnit) : null,
       version: nextVersion(oldRule.version),
       effectiveAt: now,
       remark: f.remark.trim(),
@@ -756,6 +832,12 @@ const statusSaving = ref(false)
 
 function requestStatus(row) {
   if (!row.rule) return
+  if (row.rule.status !== '启用' && failsPriceCheck(row)) {
+    const quote = quotePrice(costContext.value, { category: row.category }, Number(row.grams), livePrice.value)
+    const check = priceCheckOf(quote)
+    showToast(`售价 − 销售成本 为 ¥${money(check.profit)}，未大于保底金额 ¥${money(check.threshold)}，无法启用`)
+    return
+  }
   statusTarget.value = row
   statusTone.value = row.rule.status === '启用' ? 'disable' : 'enable'
   statusVisible.value = true
@@ -767,6 +849,14 @@ async function confirmStatus() {
   try {
     const row = statusTarget.value
     const nextStatus = statusTone.value === 'enable' ? '启用' : '停用'
+    if (nextStatus === '启用' && failsPriceCheck(row)) {
+      const quote = quotePrice(costContext.value, { category: row.category }, Number(row.grams), livePrice.value)
+      const check = priceCheckOf(quote)
+      statusVisible.value = false
+      await listRef.value?.refresh()
+      showToast(`售价 − 销售成本 为 ¥${money(check.profit)}，未大于保底金额 ¥${money(check.threshold)}，无法启用`)
+      return
+    }
     const now = new Date().toISOString()
     const oldRule = row.rule
     await archiveRuleVersion(oldRule, now)
@@ -802,7 +892,6 @@ const BATCH_FIELDS = [
   { key: 'ecomFee', label: '电商服务费' },
   { key: 'itFee', label: 'IT 服务费' },
   { key: 'taxRate', label: '税费比例' },
-  { key: 'fixedPriceUnit', label: '固定单价' },
 ]
 const batchForm = reactive({ fields: ['craftFee'], mode: 'rate', value: 0, remark: '' })
 const batchValueTip = computed(() => batchForm.mode === 'rate'
@@ -813,11 +902,10 @@ const batchValueTip = computed(() => batchForm.mode === 'rate'
 const batchValueUnit = computed(() => (batchForm.mode === 'rate' ? '%' : '元'))
 
 function fieldMeta(rule, key) {
-  if (key === 'craftFee') return rule.pricingMethod === 'fixed' ? null : { label: '工费', value: Number(rule.craftFee || 0), unit: '元/克' }
-  if (key === 'ecomFee') return rule.pricingMethod === 'fixed' ? null : { label: '电商服务费', value: Number(rule.ecomFee || 0), unit: '元/克' }
-  if (key === 'itFee') return rule.pricingMethod === 'fixed' ? null : { label: 'IT 服务费', value: Number(rule.itFee || 0), unit: '元/克' }
-  if (key === 'taxRate') return rule.pricingMethod === 'fixed' ? null : { label: '税费比例', value: Number(((rule.taxRate || 0) * 100).toFixed(2)), unit: '%' }
-  return rule.pricingMethod === 'fixed' ? { label: '固定单价', value: Number(rule.fixedPriceUnit || 0), unit: '元/克' } : null
+  if (key === 'craftFee') return { label: '工费', value: Number(rule.craftFee || 0), unit: '元/克' }
+  if (key === 'ecomFee') return { label: '电商服务费', value: Number(rule.ecomFee || 0), unit: '元/件' }
+  if (key === 'itFee') return { label: 'IT 服务费', value: Number(rule.itFee || 0), unit: '元/件' }
+  return { label: '税费比例', value: Number(((rule.taxRate || 0) * 100).toFixed(2)), unit: '%' }
 }
 function round2(value) { return Math.round((Number(value) + Number.EPSILON) * 100) / 100 }
 function nextBatchValue(old) {
@@ -839,7 +927,6 @@ const batchPreview = computed(() => {
       if (!Number.isFinite(next)) error = '数值无效'
       else if (next < 0) error = '不能小于 0'
       else if (key === 'taxRate' && next > 100) error = '比例超过 100%'
-      else if (key === 'fixedPriceUnit' && next <= 0) error = '固定单价必须大于 0'
       items.push({
         key: `${row.rule.id}:${key}`,
         spec: `${row.spuName || ''} · ${row.grams}克`,
@@ -882,8 +969,7 @@ async function submitBatch() {
         if (key === 'craftFee') patch.craftFee = next
         else if (key === 'ecomFee') { patch.ecomFee = next; patch.useCostEcom = false }
         else if (key === 'itFee') { patch.itFee = next; patch.useCostIt = false }
-        else if (key === 'taxRate') { patch.taxRate = next / 100; patch.useCostTax = false }
-        else patch.fixedPriceUnit = next
+        else { patch.taxRate = next / 100; patch.useCostTax = false }
       }
       await archiveRuleVersion(oldRule, now)
       const updatedRule = {
@@ -920,8 +1006,14 @@ function requestBatchStatus(rows, next, clear) {
 }
 
 async function applyBatchStatus(rows, next, clear) {
-  const targets = rows.filter((r) => r.hasRule)
-  if (!targets.length) return
+  const selected = rows.filter((r) => r.hasRule)
+  if (!selected.length) return
+  const targets = next === '启用' ? selected.filter((row) => !failsPriceCheck(row)) : selected
+  const blocked = selected.length - targets.length
+  if (!targets.length) {
+    showToast(`所选规格价格检查均不达标（售价 − 销售成本需大于 ¥${money(minProfitAmount())}），无法启用`)
+    return
+  }
   const now = new Date().toISOString()
   let skuCount = 0
   try {
@@ -942,7 +1034,7 @@ async function applyBatchStatus(rows, next, clear) {
     }
     await listRef.value?.refresh()
     clear?.()
-    showToast(`已${next} ${targets.length} 个规格` + (skuCount ? `，重算 ${skuCount} 个商品售价` : ''))
+    showToast(`已${next} ${targets.length} 个规格` + (skuCount ? `，重算 ${skuCount} 个商品售价` : '') + (blocked ? `，${blocked} 个价格检查不达标未启用` : ''))
   } catch (e) {
     showToast(e.message || '操作失败')
   }
@@ -1005,6 +1097,11 @@ onMounted(() => {
 .book-rule-formula { color: var(--text-secondary); font-size: var(--fs-14); white-space: nowrap; }
 .book-rule-row .book-rule-input { width: 100%; }
 .book-rule-tip { color: var(--text-muted); font-size: var(--fs-12); white-space: nowrap; }
+.book-check .book-rule-row { grid-template-columns: 160px minmax(0, 1fr) 116px 100px; }
+.book-rule-check { background: var(--bg-muted); color: var(--text-secondary); }
+.book-check-note { margin: 0 0 16px; color: var(--text-muted); font-size: var(--fs-12); line-height: 1.6; }
+.check-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.check-detail { color: var(--color-danger); font-size: var(--fs-12); white-space: nowrap; }
 .open-note { padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); background: var(--color-primary-soft); color: var(--text-secondary); font-size: var(--fs-13); }
 .notice-box { padding: var(--space-md) var(--space-lg); border-radius: var(--radius-md); background: var(--color-info-soft); color: var(--text-secondary); font-size: var(--fs-13); line-height: 1.6; }
 .action-brief { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-md); background: var(--bg-muted); }
@@ -1041,13 +1138,13 @@ onMounted(() => {
 .ft-toggle input { accent-color: var(--color-primary); }
 .ft-label-result, .ft-cell-result { background: var(--color-primary-soft); }
 .ft-cell-result .ft-value { color: var(--color-primary); }
-.formula-note { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; padding: 10px 14px; border-radius: var(--radius-md); background: var(--bg-muted); }
+.formula-note { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; border-radius: var(--radius-md); background: var(--bg-muted); }
 .formula-note p { margin: 0; color: var(--text-secondary); font-size: var(--fs-12); line-height: 1.6; }
 .formula-note strong { margin-right: 8px; color: var(--text-main); font-weight: 600; }
 .sale-form-block { padding: 20px 22px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-card); }
 .form-section-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; font-size: var(--fs-14); font-weight: 600; color: var(--text-main); margin-bottom: 16px; }
 .section-hint { color: var(--text-muted); font-size: var(--fs-12); font-weight: 400; }
-.preview-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); padding: 14px 18px; border-radius: var(--radius-md); background: var(--bg-muted); margin-top: 16px; }
+.preview-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-md); padding: 14px 18px; border-radius: var(--radius-md); background: var(--bg-muted); margin-top: 16px; }
 .preview-strip > div { display: flex; flex-direction: column; gap: 2px; }
 .preview-strip span { color: var(--text-muted); font-size: var(--fs-12); }
 .preview-strip strong { font-size: var(--fs-14); font-weight: 600; }

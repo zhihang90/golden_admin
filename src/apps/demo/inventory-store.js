@@ -19,7 +19,7 @@ export async function loadWarehouseOptions() {
     .map((item) => ({ label: item.name, value: item.name }))
 }
 
-export const DOC_TYPE_META = {
+const DOC_TYPE_META = {
   inbound: { label: '入库单', typeName: '入库单审批', prefix: 'RK' },
   outbound: { label: '出库单', typeName: '出库单审批', prefix: 'CK' },
   stocktake: { label: '盘点单', typeName: '盘点单审批', prefix: 'PD' },
@@ -29,20 +29,20 @@ export const DOC_TYPE_META = {
 export const INBOUND_TYPES = ['成品入库', '金料入库', '期初入库']
 
 /** 采购类入库：需要供应商与采购日期 / 采购单号；期初入库为历史建账，不填这些字段 */
-export const PURCHASE_INBOUND_TYPES = ['成品入库', '金料入库']
+const PURCHASE_INBOUND_TYPES = ['成品入库', '金料入库']
 
 export function isPurchaseInbound(subType) {
   return PURCHASE_INBOUND_TYPES.includes(subType)
 }
 
 /** 出库类型全集：销售出库由订单自动触发，人工出库 / 损耗出库由仓库手动发起 */
-export const OUTBOUND_TYPES = ['销售出库', '人工出库', '损耗出库']
+const OUTBOUND_TYPES = ['销售出库', '人工出库', '损耗出库']
 
 /** 手动出库入口允许的子类型（出库管理页面的"新建出库单"下拉只能出这两个） */
 export const MANUAL_OUTBOUND_TYPES = ['人工出库', '损耗出库']
 
 /** 系统自动生成的出库子类型：销售出库由销售订单发货时触发，用户不可手动创建 */
-export const SYSTEM_OUTBOUND_TYPES = ['销售出库']
+const SYSTEM_OUTBOUND_TYPES = ['销售出库']
 
 export function roundMoney(value) {
   return Math.round(Number(value || 0) * 100) / 100
@@ -59,7 +59,7 @@ function dateStamp(date = new Date()) {
   return `${y}${m}${d}`
 }
 
-export function nextDocNo(prefix, existingIds = []) {
+function nextDocNo(prefix, existingIds = []) {
   const head = `${prefix}${dateStamp()}`
   let seq = existingIds.filter((id) => String(id).startsWith(head)).length + 1
   let no = `${head}${String(seq).padStart(3, '0')}`
@@ -70,7 +70,7 @@ export function nextDocNo(prefix, existingIds = []) {
   return no
 }
 
-export function nextBatchNo(existingIds = []) {
+function nextBatchNo(existingIds = []) {
   const head = 'B'
   let max = 0
   existingIds.forEach((id) => {
@@ -80,7 +80,7 @@ export function nextBatchNo(existingIds = []) {
   return `${head}${String(max + 1).padStart(8, '0')}`
 }
 
-export async function loadBatches() {
+async function loadBatches() {
   const result = await mock.query('inventoryBatches', { page: 1, pageSize: 10000 })
   return result.list
 }
@@ -313,10 +313,10 @@ async function applyInbound(doc, ctx) {
     const pieces = Number(item.pieces || 0)
     const gramsPerPiece = Number(product.grams || item.grams || 0)
     const totalGrams = roundGram(pieces * gramsPerPiece)
-    const goldPrice = Number(item.goldPrice || 0)
+    const costPrice = Number(item.costPrice || 0)
     const craftFee = Number(item.craftFee || 0)
     const otherCost = Number(item.otherCost || 0)
-    const totalCost = roundMoney(goldPrice * totalGrams + craftFee * totalGrams + otherCost)
+    const totalCost = roundMoney(costPrice * pieces + craftFee * totalGrams + otherCost)
     const unitCost = totalGrams > 0 ? roundMoney(totalCost / totalGrams) : 0
     const batchId = item.batchNo
     await mock.create('inventoryBatches', {
@@ -341,7 +341,7 @@ async function applyInbound(doc, ctx) {
       unitCost,
       initCost: totalCost,
       costDetail: {
-        goldPrice: Number(item.goldPrice || 0),
+        costPrice: Number(item.costPrice || 0),
         craftFee: Number(item.craftFee || 0),
         otherCost: Number(item.otherCost || 0),
       },
@@ -649,37 +649,6 @@ export async function lockInventoryForOrder(order) {
     for (const lock of locks) await mock.create('inventoryLocks', lock)
   }
   return { lockCount: locks.length }
-}
-
-/** 释放订单锁：按订单号把所有 inventoryLocks 标记为已释放，并回退批次 lockedPieces/Grams */
-export async function releaseInventoryLock(orderId) {
-  const result = await mock.query('inventoryLocks', { page: 1, pageSize: 10000 })
-  const orderLocks = result.list.filter((row) => row.orderNo === orderId && row.status === '占用中')
-  if (!orderLocks.length) return { released: 0 }
-  const batches = await loadBatches()
-  const stockMap = aggregateBatches(batches)
-  for (const lock of orderLocks) {
-    const batch = batches.find((row) => row.id === lock.batchId)
-    if (batch) {
-      batch.lockedPieces = Math.max(0, Number(batch.lockedPieces || 0) - Number(lock.pieces || 0))
-      batch.lockedGrams = roundGram(Math.max(0, Number(batch.lockedGrams || 0) - Number(lock.lockedGrams || 0)))
-      await mock.update('inventoryBatches', batch.id, { lockedPieces: batch.lockedPieces, lockedGrams: batch.lockedGrams })
-    }
-    const entry = stockMap[lock.productId] || { pieces: 0, grams: 0 }
-    await createMovement({
-      docNo: orderId, docType: '销售订单', movementType: '订单释放',
-      productId: lock.productId, productName: lock.productName, productCode: lock.productId,
-      grams: Number(lock.grams || 0),
-      batchId: lock.batchId, batchNo: lock.batchId,
-      changePieces: 0, changeGrams: 0,
-      beforePieces: entry.pieces, beforeGrams: entry.grams, afterPieces: entry.pieces, afterGrams: entry.grams,
-      unitCost: batch?.unitCost || 0, amount: 0, operator: '系统',
-      reason: `订单 ${orderId} 释放占用 ${Number(lock.pieces || 0)} 件 / ${Number(lock.lockedGrams || 0)} g`,
-      warehouse: WAREHOUSE_NAME, holdPieces: Number(lock.pieces || 0), holdGrams: Number(lock.lockedGrams || 0),
-    })
-    await mock.update('inventoryLocks', lock.id, { status: '已释放', releasedAt: new Date().toISOString() })
-  }
-  return { released: orderLocks.length }
 }
 
 /**

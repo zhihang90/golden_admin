@@ -1,6 +1,7 @@
 <template>
-  <ListPage ref="listRef" title="仓库档案" :fields="fields" :columns="columns" :request="request" :show-pager="false">
+  <ListPage ref="listRef" title="仓库档案" :fields="fields" :columns="columns" :request="request">
     <template #actions>
+      <button class="btn" type="button" @click="exportExcel('仓库档案')">导出 Excel</button>
       <button v-permission="'product:edit'" class="btn btn-primary" type="button" @click="openCreate">新增仓库</button>
     </template>
     <template #cell-name="{ row }">
@@ -19,7 +20,7 @@
     <template #cell-stock="{ row }">
       <div class="cell-main align-right">
         <span>{{ row.batchCount }} 个批次</span>
-        <small>{{ money(row.remainGrams) }} g 在库</small>
+        <small>{{ money(row.remainGrams) }} 克 在库</small>
       </div>
     </template>
     <template #cell-status="{ value }"><StatusTag :status="value" :type="value === '启用' ? 'success' : 'gray'" /></template>
@@ -107,6 +108,7 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const formVisible = ref(false)

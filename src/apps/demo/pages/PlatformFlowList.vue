@@ -10,6 +10,9 @@
       :page-size="10"
       empty-text="暂无交易流水"
     >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('平台交易流水')">导出 Excel</button>
+    </template>
       <template #toolbar>
         <div class="summary">
           <span>当前 <strong>{{ summary.count }}</strong> 笔</span>
@@ -103,6 +106,7 @@ import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows, roundMoney } from '../mock.js'
 import { loadDictOptions } from '../dicts.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const CHANNEL_LABELS = {
   wechat: '微信支付',

@@ -13,6 +13,7 @@
       empty-text="暂无订阅记录"
     >
       <template #actions>
+      <button class="btn" type="button" @click="exportExcel('用户订阅')">导出 Excel</button>
         <button class="btn" type="button" @click="goDelivery">推送记录</button>
       </template>
       <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
@@ -109,6 +110,7 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const router = useRouter()

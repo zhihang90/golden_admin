@@ -8,6 +8,7 @@
     :request="request"
   >
     <template #actions>
+      <button class="btn" type="button" @click="exportExcel('员工列表')">导出 Excel</button>
       <button v-permission="'user:create'" class="btn btn-primary" @click="openCreate">新增账号</button>
     </template>
 
@@ -120,6 +121,7 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import { mock, paginateRows } from '../mock.js'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const route = useRoute()

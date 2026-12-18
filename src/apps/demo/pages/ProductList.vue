@@ -9,11 +9,11 @@
     :columns="columns"
     :request="request"
     :row-selectable="(row) => !row.group"
-    :show-pager="false"
     selectable
     @selection-change="selectedRows = $event"
   >
     <template #actions>
+      <button class="btn" type="button" @click="exportExcel('商品')">导出 Excel</button>
       <button v-permission="'product:create'" class="btn btn-primary" @click="openSpuCreate">新增款式</button>
       <button v-permission="'product:view'" class="btn btn-secondary" @click="openCategoryModal">商品分类</button>
     </template>
@@ -52,7 +52,7 @@
     <template #cell-stock="{ row }">
       <div v-if="!row.group" class="stock-line">
         <strong :class="stockTone(row.stockStatus)">{{ row.availablePieces }} 件</strong>
-        <span class="stock-grams">（{{ row.availableGrams }} g）</span>
+        <span class="stock-grams">（{{ row.availableGrams }} 克）</span>
       </div>
     </template>
     <template #cell-locked="{ row }">
@@ -64,7 +64,7 @@
         @click="openLocksByProduct(row)"
       >
         <span>{{ row.lockedPieces }} 件</span>
-        <span class="stock-grams">（{{ row.lockedGrams }} g）</span>
+        <span class="stock-grams">（{{ row.lockedGrams }} 克）</span>
       </button>
       <span v-else-if="!row.group" class="text-muted">—</span>
     </template>
@@ -140,7 +140,7 @@
         <div class="sku-table">
           <div class="sku-row sku-head">
             <span>SKU 编码<InfoTip text="默认按日期生成，可手动修改；SKU 编码为全系统唯一关联键，不可与已有编码重复" /></span>
-            <span>克重（g）<InfoTip text="克重决定价格管理取值，同一款式下克重不可重复" /></span>
+            <span>克重（克）<InfoTip text="克重决定价格管理取值，同一款式下克重不可重复" /></span>
             <span>预警阈值<InfoTip text="可用库存低于该数量时在商品列表提示补货，填 0 表示不预警" /></span>
             <span></span>
           </div>
@@ -160,7 +160,7 @@
         <div class="form-section-title">规格列表<span class="section-hint">克重与预警阈值可直接修改，售价与库存随价格管理、入库批次实时更新</span></div>
         <div class="sku-table is-edit">
           <div class="sku-row sku-head">
-            <span>SKU 编码</span><span>克重（g）</span><span>预警阈值</span><span>销售价</span><span>可用库存</span><span>已锁库存</span>
+            <span>SKU 编码</span><span>克重（克）</span><span>预警阈值</span><span>销售价</span><span>可用库存</span><span>已锁库存</span>
           </div>
           <div v-for="row in editRows" :key="row.id" class="sku-row">
             <span class="code-text">{{ row.skuCode }}</span>
@@ -169,8 +169,8 @@
             </ProSelect>
             <input v-model.number="row.threshold" class="form-control" type="number" min="0" step="1" :disabled="row.pending" />
             <span class="num">¥{{ money(productPrice({ category: formSpu?.category, grams: row.grams })) }}</span>
-            <span class="sku-stock"><strong>{{ row.availablePieces }} 件</strong><small>{{ row.availableGrams }} g</small></span>
-            <span class="sku-stock"><small>{{ row.lockedPieces }} 件 / {{ row.lockedGrams }} g</small></span>
+            <span class="sku-stock"><strong>{{ row.availablePieces }} 件</strong><small>{{ row.availableGrams }} 克</small></span>
+            <span class="sku-stock"><small>{{ row.lockedPieces }} 件 / {{ row.lockedGrams }} 克</small></span>
           </div>
         </div>
         <p class="form-tip">审批中的规格暂不可修改；本次改动按行提交风控审核，审核通过后生效。</p>
@@ -345,12 +345,13 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { useAuth } from '../../../framework/permission/auth.js'
-import { mock, paginateRows } from '../mock.js'
+import { mock, paginateRows, paginateTreeRows } from '../mock.js'
 import { aggregateBatches } from '../inventory-store.js'
 import LockDetailModal from './LockDetailModal.vue'
 import { liveGold } from '../liveGold.js'
 import { loadCostContext, quotePrice } from '../costModel.js'
 import { categoryScope, categorySelectOptions, orderCategoryTree } from '../categoryTree.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 import {
   approvalById,
   loadApprovals,
@@ -416,7 +417,7 @@ function stockStatusFor(entry, threshold) {
 
 async function request(params) {
   await loadApprovals()
-  const { kwName = '', kwProductNo = '', category = '', stockStatus = '', ...rest } = params
+  const { page = 1, pageSize = 10, kwName = '', kwProductNo = '', category = '', stockStatus = '', ...rest } = params
   const [result, batchesResult, spuResult] = await Promise.all([
     mock.query('products', { ...rest, page: 1, pageSize: 1000 }),
     mock.query('inventoryBatches', { page: 1, pageSize: 10000 }),
@@ -448,7 +449,7 @@ async function request(params) {
       approvalState: productApprovalState(item.id),
     }
   })
-  return { list: buildSpuRows(rows, spuResult.list, filtersActive(params)), total: rows.length }
+  return paginateTreeRows(buildSpuRows(rows, spuResult.list, filtersActive(params)), page, pageSize)
 }
 
 /** 任一筛选条件生效时不再展示「无规格款式」父行，避免筛选结果里混入空款式 */
@@ -665,7 +666,7 @@ async function loadEditRows() {
 }
 
 function quoteErrorOf(grams) {
-  if (!quoteOf({ category: formSpu.value?.category, grams })) return `克重 ${grams} g 暂无价格行，请先在「价格管理」配置`
+  if (!quoteOf({ category: formSpu.value?.category, grams })) return `克重 ${grams} 克 暂无价格行，请先在「价格管理」配置`
   return ''
 }
 
@@ -694,7 +695,7 @@ async function submitCreateRows() {
     if (!code) { showToast('请填写 SKU 编码'); return }
     if (existingSkuCodes.value.has(code) || usedCodes.has(code)) { showToast(`SKU 编码 ${code} 已存在，请换一个`); return }
     if (!(grams > 0)) { showToast('请为每条规格选择克重'); return }
-    if (usedGrams.has(grams)) { showToast(`克重 ${grams} g 在该款式下已存在，请勿重复添加`); return }
+    if (usedGrams.has(grams)) { showToast(`克重 ${grams} 克 在该款式下已存在，请勿重复添加`); return }
     if (!Number.isInteger(Number(row.threshold)) || Number(row.threshold) < 0) { showToast('预警阈值须为非负整数'); return }
     const error = quoteErrorOf(grams)
     if (error) { showToast(error); return }
@@ -748,7 +749,7 @@ async function saveEditRows() {
   for (const row of changed) {
     const grams = Number(row.grams)
     if (!(grams > 0)) { showToast('请选择克重'); return }
-    if (counters.get(grams) > 1) { showToast(`克重 ${grams} g 在该款式下重复`); return }
+    if (counters.get(grams) > 1) { showToast(`克重 ${grams} 克 在该款式下重复`); return }
     if (!Number.isInteger(Number(row.threshold)) || Number(row.threshold) < 0) { showToast('预警阈值须为非负整数'); return }
     const error = quoteErrorOf(grams)
     if (error) { showToast(error); return }

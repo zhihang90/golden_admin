@@ -5,6 +5,9 @@
   </div>
 
   <ListPage ref="listRef" title="库存流水" description="全部库存变动的不可篡改流水，按单据与批次追溯成本结转" :fields="fields" :columns="columns" :request="request">
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('库存流水')">导出 Excel</button>
+    </template>
     <template #cell-createdAt="{ value }">{{ formatDateTime(value) }}</template>
     <template #cell-doc="{ row }">
       <div class="cell-main">
@@ -21,17 +24,17 @@
     <template #cell-product="{ row }">
       <div class="cell-main">
         <strong>{{ row.productName }}</strong>
-        <span>{{ row.productCode }} · {{ row.grams }}g</span>
+        <span>{{ row.productCode }} · {{ row.grams }}克</span>
       </div>
     </template>
     <template #cell-quantity="{ row }">
       <div v-if="row.holdPieces !== undefined" class="cell-main">
         <strong class="text-orange">{{ row.movementType === '订单锁定' ? '锁定' : '释放' }} {{ row.holdPieces }} 件</strong>
-        <span>{{ row.holdGrams }} g</span>
+        <span>{{ row.holdGrams }} 克</span>
       </div>
       <div v-else class="cell-main">
         <strong :class="row.changePieces > 0 ? 'text-green' : 'text-red'">{{ row.changePieces > 0 ? '+' : '' }}{{ row.changePieces }} 件</strong>
-        <span>{{ row.changeGrams > 0 ? '+' : '' }}{{ row.changeGrams }} g</span>
+        <span>{{ row.changeGrams > 0 ? '+' : '' }}{{ row.changeGrams }} 克</span>
       </div>
     </template>
     <template #cell-stockChange="{ row }">
@@ -41,7 +44,7 @@
         <strong>{{ row.afterPieces }}</strong>
         <small>件</small>
       </div>
-      <small class="stock-grams">{{ row.beforeGrams }} g → {{ row.afterGrams }} g</small>
+      <small class="stock-grams">{{ row.beforeGrams }} 克 → {{ row.afterGrams }} 克</small>
     </template>
     <template #cell-unitCost="{ value }">¥{{ money(value) }}/克</template>
     <template #cell-amount="{ value }"><span :class="value < 0 ? 'text-red' : 'text-green'">¥{{ money(value) }}</span></template>
@@ -56,6 +59,7 @@ import ListPage from '../../../framework/page-templates/ListPage.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const router = useRouter()
 const listRef = ref(null)

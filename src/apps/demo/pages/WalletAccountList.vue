@@ -12,6 +12,9 @@
       :page-size="10"
       empty-text="暂无钱包账户"
     >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('客户钱包账户')">导出 Excel</button>
+    </template>
       <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
       <template #cell-customerTypeText="{ value, row }">
         <span class="tag" :class="row.customerType === 'personal' ? 'tag-info' : 'tag-warning'">{{ value }}</span>
@@ -119,6 +122,7 @@ import SummaryBar from '../../../framework/components/SummaryBar.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { mapEnterpriseWalletAccount, mock, paginateRows, roundMoney } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const summary = reactive({ total: 0, opened: 0, frozen: 0, balance: 0 })

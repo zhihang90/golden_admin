@@ -23,6 +23,9 @@
       :page-size="10"
       empty-text="暂无客户冻结记录"
     >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('客户冻结记录')">导出 Excel</button>
+    </template>
       <template #toolbar>
         <div class="summary-line">
           <span>冻结中 <strong class="text-red">{{ summary.frozen }}</strong> 人</span>
@@ -164,6 +167,7 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const sources = ['风控规则自动触发', '异常登录检测', '人工冻结', '风控订单处置', '风险举报', '客服工单']

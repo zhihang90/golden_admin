@@ -7,6 +7,7 @@
 
   <ListPage ref="listRef" title="供应商管理" :fields="fields" :columns="columns" :request="request">
     <template #actions>
+      <button class="btn" type="button" @click="exportExcel('供应商')">导出 Excel</button>
       <button v-permission="'product:edit'" class="btn btn-primary" @click="openCreate">新增供应商</button>
     </template>
     <template #cell-name="{ row }">
@@ -156,6 +157,7 @@ import SummaryBar from '../../../framework/components/SummaryBar.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const SUPPLIER_TYPES = ['精炼厂', '上金所会员单位', '贸易商']
 const SETTLEMENT_TYPES = ['款到发货', '货到付款', '账期']

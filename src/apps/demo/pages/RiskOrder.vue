@@ -23,6 +23,9 @@
       :page-size="10"
       empty-text="暂无风控订单"
     >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('风险订单')">导出 Excel</button>
+    </template>
       <template #toolbar>
         <div class="summary-line">
           <span>待处理 <strong class="text-orange">{{ summary.pending }}</strong> 笔</span>
@@ -139,6 +142,7 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const tabs = [

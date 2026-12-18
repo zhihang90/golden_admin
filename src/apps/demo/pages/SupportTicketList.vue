@@ -10,6 +10,9 @@
       :page-size="10"
       empty-text="暂无客服工单"
     >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('客服工单')">导出 Excel</button>
+    </template>
       <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
       <template #cell-customer="{ row }">
         <div class="customer-cell">
@@ -71,6 +74,7 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const route = useRoute()
 const listRef = ref(null)

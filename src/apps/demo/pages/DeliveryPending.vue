@@ -11,6 +11,9 @@
       selectable
       empty-text="暂无待发货订单"
     >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('待发货订单')">导出 Excel</button>
+    </template>
       <template #batch="{ rows, clear }">
         <button v-permission="'logistics:ship'" class="btn btn-sm btn-primary" type="button" @click="openShip(rows, clear)">批量发货（{{ rows.length }}）</button>
       </template>
@@ -132,6 +135,7 @@ import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { addTradeLog, mock, paginateRows } from '../mock.js'
 import { loadDictOptions } from '../dicts.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const carriers = ['顺丰速运', '京东物流', '中国邮政']
 const carrierPrefix = { 顺丰速运: 'SF', 京东物流: 'JD', 中国邮政: 'EMS' }

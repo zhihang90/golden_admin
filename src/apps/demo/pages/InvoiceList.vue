@@ -10,6 +10,9 @@
       :page-size="10"
       empty-text="暂无发票申请"
     >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('发票')">导出 Excel</button>
+    </template>
       <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
       <template #cell-orderId="{ value }"><span class="mono">{{ value }}</span></template>
       <template #cell-title="{ row }">
@@ -81,6 +84,7 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const router = useRouter()
 const listRef = ref(null)

@@ -5,9 +5,10 @@
   </div>
 
   <template v-if="activeTab === 'calc'">
-    <div class="snapshot-line">按实时金价 ¥{{ money(liveGold.price) }}/克 实时测算</div>
-
-    <ListPage ref="listRef" title="商品成本测算" description="按款式（SPU）与规格（SKU）实时测算入库成本、各项科目与单克总成本" :fields="fields" :columns="columns" :request="request" :show-pager="false">
+    <ListPage ref="listRef" title="商品成本测算" description="按款式（SPU）与规格（SKU）实时测算入库成本、各项科目与单克总成本" :fields="fields" :columns="columns" :request="request">
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('成本测算')">导出 Excel</button>
+    </template>
       <template #cell-product="{ row }">
         <div v-if="row.group" class="spu-group" :style="{ paddingLeft: (row.level - 1) * 18 + 'px' }">
           <span class="tree-branch"></span>
@@ -181,9 +182,10 @@ import UnitInput from '../../../framework/components/UnitInput.vue'
 import InfoTip from '../../../framework/components/InfoTip.vue'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
-import { mock } from '../mock.js'
+import { mock, paginateTreeRows } from '../mock.js'
 import { liveGold, startLiveGold } from '../liveGold.js'
 import { categorySelectOptions } from '../categoryTree.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 import {
   COST_PARAM_GROUPS, CUSTOM_BASES, DEFAULT_COST_PARAMS, OVERRIDE_FIELDS,
   computeCost, inboundCostOf, invalidateCostCache, loadCostContext, resolveCostParams,
@@ -278,13 +280,13 @@ const enabledCostColumns = computed(() => {
 
 const columns = computed(() => [
   { key: 'product', label: '款式 / 规格', minWidth: 220, tip: '按款式分组展示：款式行显示款式图片、名称、规格数与 SPU 编号，规格行显示克重与 SKU 编号；成本按对应规格实时测算' },
-  { key: 'stock', label: '入库成本', width: 130, align: 'right', tip: '入库成本 = 采购金价 × 克重，按该分类在库批次加权；无可售批次时回退当前金价快照' },
+  { key: 'stock', label: '入库成本', width: 130, align: 'right', tip: '入库成本 = 每件入库成本 × 件数，按该分类在库批次加权；无可售批次时回退当前金价快照' },
   ...enabledCostColumns.value,
   { key: 'unitCost', label: '单克总成本', width: 140, align: 'right', tip: '单克总成本 = 入库成本 + 各勾选科目的成本合计，折算到每克；下方合计为该克重规格的总成本' },
 ])
 
 function stockTip(row) {
-  return `入库成本 ¥${money(row.cost.inboundUnit)}/克 = 采购金价 × 克重（在库批次加权）`
+  return `入库成本 ¥${money(row.cost.inboundUnit)}/克 = 每件入库成本 × 件数（在库批次加权）`
 }
 
 /** SPU 作父行、SKU 作子行，成本数值只在规格行展示 */
@@ -319,7 +321,7 @@ function buildSpuRows(rows, spuRows) {
 }
 
 async function request(params = {}) {
-  const { category = '', grams = '', kwProductNo = '', kwName = '' } = params
+  const { page = 1, pageSize = 10, category = '', grams = '', kwProductNo = '', kwName = '' } = params
   const [context, productResult, spuResult] = await Promise.all([
     loadCostContext(),
     mock.query('products', { page: 1, pageSize: 1000 }),
@@ -349,7 +351,7 @@ async function request(params = {}) {
     )
     rows.push({ ...product, grams: Number(product.grams), cost })
   })
-  return { list: buildSpuRows(rows, spuResult.list), total: rows.length }
+  return paginateTreeRows(buildSpuRows(rows, spuResult.list), page, pageSize)
 }
 
 async function loadOptions() {
@@ -612,7 +614,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.snapshot-line { margin-bottom: var(--space-sm); color: var(--text-muted); font-size: var(--fs-12); text-align: right; }
+
 .stage-notice { display: flex; align-items: center; gap: var(--space-md); margin-bottom: var(--space-md); padding: 10px var(--space-lg); background: var(--bg-muted); border-radius: var(--radius-md); color: var(--text-secondary); font-size: var(--fs-13); }
 .notice-text { flex: 1; min-width: 0; }
 .notice-meta { color: var(--text-muted); font-size: var(--fs-12); white-space: nowrap; }

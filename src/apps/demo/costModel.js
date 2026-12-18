@@ -2,7 +2,7 @@
  * 黄金成本测算模型（成本方案 + 销售成本科目）。
  *
  * 成本口径（业务确认）：
- *   成本/克 = 入库成本（在库批次加权，入库成本 = 采购金价 × 克重）
+ *   成本/克 = 入库成本（在库批次加权，入库成本 = 每件入库成本 × 件数）
  *           + 销售成本科目的全部成本项
  *   未填写的科目一律按 0 计算，不做默认值兜底。
  *
@@ -43,10 +43,12 @@ export const DEFAULT_COST_PARAMS = {
   pricingSoftware: 0,
 }
 
-/** 价格本默认定价参数：金价上涨 / 下跌两档溢价比例，可在价格本调整 */
-export const DEFAULT_PRICE_BOOK = {
+/** 价格本默认定价参数：金价上涨 / 下跌两档溢价比例、价格检查保底金额，可在价格本调整 */
+const DEFAULT_PRICE_BOOK = {
   riseRatio: 0.02,
   fallRatio: 0.08,
+  /** 价格检查保底金额（元/件）：售价 − 销售成本必须大于该值 */
+  minProfitAmount: 5,
 }
 
 /** 销售成本科目分组：页面按此分卡片维护，分类可覆盖差异 */
@@ -123,12 +125,6 @@ export const OVERRIDE_FIELDS = [
   { key: 'ecomFee', label: '电商服务费', unit: '元/单', step: 0.5 },
   { key: 'itFee', label: 'IT 服务费', unit: '元/单', step: 0.5 },
 ]
-
-/** 常用克重规格：与金条规格一致，新增成本方案时默认全部勾选 */
-export const COST_TIERS = [1, 2, 5, 10, 20, 30, 50, 100, 200, 500, 1000]
-
-/** 内置科目键集合：用于区分内置与自定义科目的来源 */
-export const BUILTIN_FIELD_KEYS = COST_PARAM_GROUPS.flatMap((group) => group.fields.map((field) => field.key))
 
 function round2(value) {
   return Math.round((Number(value) + Number.EPSILON) * 100) / 100
@@ -298,53 +294,14 @@ export function computeCost(scheme, params, inboundUnit, options = {}) {
   }
 }
 
-/** 成本科目明细，成本方案弹层预览复用 */
-export function costBreakdown(scheme, params, inboundUnit, options = {}) {
-  const cost = computeCost(scheme, params, inboundUnit, options)
-  return [
-    { label: '入库成本', basis: `在库批次加权（¥${round2(cost.inboundUnit)}/克，含工费与其他费用）`, value: cost.stock },
-    { label: '顺丰保费', basis: '入库成本 × 保费率（可封顶）', value: cost.insurance },
-    { label: '顺丰运费', basis: '按单固定', value: cost.freight },
-    { label: '包装费', basis: '按单固定', value: cost.packaging },
-    { label: '证书费', basis: '按单固定', value: cost.certificate },
-    { label: '锁价软件费', basis: '按单固定', value: cost.pricingSoftware },
-    ...(cost.customList || []).map((item) => ({ label: item.label, basis: item.basis, value: item.amount })),
-    { label: '电商服务费', basis: '按单固定', value: cost.ecom },
-    { label: 'IT 服务费', basis: '按单固定', value: cost.it },
-    { label: '税费', basis: '售价（税前合计）× 税费比例', value: cost.taxes },
-    { label: '第三方支付费', basis: '售价 × 支付费率', value: cost.payment },
-    { label: '账户结算费', basis: '售价 × 结算费率', value: cost.settlement },
-  ]
-}
-
 /** 金价溢价（元/克）：金价高于入库成本时按上涨比例加价，低于时按下跌比例补回 */
-export function goldPremiumUnit(baseGold, inboundUnit, priceBook = DEFAULT_PRICE_BOOK) {
+function goldPremiumUnit(baseGold, inboundUnit, priceBook = DEFAULT_PRICE_BOOK) {
   const base = Number(baseGold || 0)
   const inbound = Number(inboundUnit || 0)
   if (!(base > 0) || !(inbound > 0)) return 0
   const riseRatio = Number(priceBook?.riseRatio ?? DEFAULT_PRICE_BOOK.riseRatio)
   const fallRatio = Number(priceBook?.fallRatio ?? DEFAULT_PRICE_BOOK.fallRatio)
   return round2(base >= inbound ? (base - inbound) * riseRatio : (inbound - base) * fallRatio)
-}
-
-/** 计价方式：金价联动公式（主流）或固定价（特殊款） */
-export const PRICING_METHODS = [
-  { value: 'formula', label: '金价联动公式' },
-  { value: 'fixed', label: '固定价' },
-]
-
-/**
- * 售价/件 =（实时金价 + 金价溢价 + 工费）× 克重 + 电商服务费 + IT 服务费 + 税费。
- * 电商服务费、IT 服务费按元/件计取，税费 =（税前合计）× 税费比例。
- */
-export function saleUnitOf({ baseGold, inboundUnit, craftFee = 0, ecomFee = 0, itFee = 0, taxRate = 0, grams = 1, premiumUnit, priceBook }) {
-  const base = Number(baseGold || 0)
-  const premium = premiumUnit === undefined
-    ? goldPremiumUnit(base, inboundUnit, priceBook)
-    : Number(premiumUnit || 0)
-  const goldUnit = base + premium + Number(craftFee || 0)
-  const preTax = goldUnit * Number(grams || 0) + Number(ecomFee || 0) + Number(itFee || 0)
-  return round2(preTax * (1 + Number(taxRate || 0)))
 }
 
 /** 取某分类的入库成本：优先该分类在库批次加权，其次全仓加权 */
@@ -357,12 +314,12 @@ export function inboundCostOf(context, category) {
 }
 
 /** 取某分类 + 克重的价格行，定价参数直接维护在规则顶层 */
-export function priceRowOf(context, category, grams) {
+function priceRowOf(context, category, grams) {
   return (context?.rules || []).find((row) => row.category === category
     && Number(row.grams) === Number(grams)) || null
 }
 
-/** 单个价格行的售价与成本口径：金价联动公式或固定价 */
+/** 单个价格行的售价与成本口径：金价联动公式 */
 function saleQuote(context, category, grams, baseGold, row) {
   const params = resolveCostParams(context.base, context.overrides, category)
   const inbound = inboundCostOf(context, category)
@@ -370,7 +327,6 @@ function saleQuote(context, category, grams, baseGold, row) {
   const inboundUnit = inbound?.unitCost > 0 ? inbound.unitCost : base
   const priceBook = context.priceBook || DEFAULT_PRICE_BOOK
   const premiumUnit = goldPremiumUnit(base, inboundUnit, priceBook)
-  const isFixed = row?.pricingMethod === 'fixed'
   // 电商服务费 / IT 服务费 / 税费：默认取销售成本科目，取消勾选后按该 SKU 单独维护
   const useCostEcom = row?.useCostEcom !== false
   const useCostIt = row?.useCostIt !== false
@@ -382,16 +338,15 @@ function saleQuote(context, category, grams, baseGold, row) {
   const total = Number(grams || 0)
   const goldUnit = round2(base + premiumUnit + craftFee)
   const goldTotal = round2(goldUnit * total)
-  const preTaxTotal = isFixed ? 0 : round2(goldTotal + ecomFee + itFee)
-  const taxTotal = isFixed ? 0 : round2(preTaxTotal * taxRate)
-  const saleTotal = isFixed ? round2(Number(row?.fixedPriceUnit || 0) * total) : round2(preTaxTotal + taxTotal)
-  const saleUnit = isFixed ? round2(Number(row?.fixedPriceUnit || 0)) : round2(total ? saleTotal / total : 0)
+  const preTaxTotal = round2(goldTotal + ecomFee + itFee)
+  const taxTotal = round2(preTaxTotal * taxRate)
+  const saleTotal = round2(preTaxTotal + taxTotal)
+  const saleUnit = round2(total ? saleTotal / total : 0)
   const items = costItemsAt({ grams, inboundUnit, saleUnit, params: { ...params, taxRate }, customFields: context.customFields })
   const profit = round2(saleTotal - items.totalCost)
   const minPriceUnit = Number(row?.minPriceUnit || 0)
   return {
     row,
-    pricingMethod: isFixed ? 'fixed' : 'formula',
     craftFee,
     ecomFee: round2(ecomFee),
     itFee: round2(itFee),
@@ -403,7 +358,6 @@ function saleQuote(context, category, grams, baseGold, row) {
     useCostEcom,
     useCostIt,
     useCostTax,
-    fixedPriceUnit: isFixed ? Number(row?.fixedPriceUnit || 0) : null,
     minPriceUnit: minPriceUnit || null,
     belowMin: minPriceUnit > 0 && saleUnit < minPriceUnit,
     ...items,
@@ -452,8 +406,8 @@ export function quotePrice(context, target, grams, baseGold) {
   }
 }
 
-/** 按分类汇总在库批次的加权成本（元/克），入库成本 = 采购金价 × 克重 */
-export async function loadInboundCostByCategory() {
+/** 按分类汇总在库批次的加权成本（元/克），入库成本 = 每件入库成本 × 件数 */
+async function loadInboundCostByCategory() {
   const result = await mock.query('inventoryBatches', { page: 1, pageSize: 10000 })
   const map = {}
   result.list.forEach((batch) => {
@@ -461,9 +415,12 @@ export async function loadInboundCostByCategory() {
     if (!(grams > 0)) return
     const detail = batch.costDetail || {}
     const unitCost = Number(batch.unitCost || 0)
+    const gramsPerPiece = Number(batch.grams || 0)
+    // 金料本金（元/克）：批次存的是每件入库成本（元/件），按单件克重折算；无明细时回退批次单位成本
+    const goldUnit = Number(detail.costPrice) > 0 && gramsPerPiece > 0 ? Number(detail.costPrice) / gramsPerPiece : unitCost
     const entry = map[batch.category] || { grams: 0, gold: 0, craft: 0, other: 0, cost: 0 }
     entry.grams = round2(entry.grams + grams)
-    entry.gold = round2(entry.gold + grams * Number(detail.goldPrice ?? unitCost))
+    entry.gold = round2(entry.gold + grams * goldUnit)
     entry.craft = round2(entry.craft + grams * Number(detail.craftFee || 0))
     entry.other = round2(entry.other + grams * Number(detail.otherCost || 0))
     entry.cost = round2(entry.cost + grams * unitCost)
@@ -555,7 +512,7 @@ export async function loadCostContext() {
 }
 
 /** 内置分组 + 自定义分组合并，自定义科目挂到对应分组下 */
-export function mergeCostGroups(customGroups = [], customFields = []) {
+function mergeCostGroups(customGroups = [], customFields = []) {
   const activeCustomFields = customFields.filter((field) => field.status !== '停用')
   const groups = COST_PARAM_GROUPS.map((group) => ({
     ...group,

@@ -55,7 +55,7 @@ export const APPROVAL_ACTION_LABELS = {
   stocktake: '盘点单',
 }
 
-export const ROLE_LABELS = {
+const ROLE_LABELS = {
   super_admin: '超级管理员',
   operations: '运营',
   finance: '财务',
@@ -143,7 +143,7 @@ export function pendingApprovalForProduct(productId) {
   return state.rows.find((row) => row.bizType === 'product' && String(row.bizId) === String(productId) && row.status === APPROVAL_STATUS.PENDING) || null
 }
 
-export function draftForProduct(productId) {
+function draftForProduct(productId) {
   const { state: authState } = useAuth()
   const role = authState.role
   const drafts = state.rows.filter((row) => row.bizType === 'product'
@@ -285,47 +285,6 @@ async function notifyResult(row, result, opinion) {
 }
 
 /* ---------- 提交、草稿、撤回 ---------- */
-
-export async function saveProductDraft({ action = 'create', product, before = null }) {
-  await loadApprovals()
-  const { state: authState } = useAuth()
-  const now = new Date().toISOString()
-  const existingDraft = draftForProduct(product.id)
-  const snapshot = {
-    before: before ? productSnapshot(before) : null,
-    after: productSnapshot(product),
-  }
-  const payload = {
-    type: 'product-upsert',
-    typeName: APPROVAL_TYPES['product-upsert'].name,
-    action,
-    bizType: 'product',
-    bizId: product.id,
-    bizName: product.name,
-    submitterRole: existingDraft?.submitterRole || authState.role,
-    submitterName: authState.user.name,
-    submitterDept: authState.user.department,
-    status: APPROVAL_STATUS.DRAFT,
-    submittedAt: '',
-    snapshot,
-    updatedAt: now,
-  }
-  let row
-  if (existingDraft) {
-    row = await mock.update('approvals', existingDraft.id, payload)
-  } else {
-    row = await mock.create('approvals', {
-      id: nextApprovalId(),
-      version: nextVersion(product.id),
-      currentNode: 0,
-      chain: buildChain(APPROVAL_TYPES['product-upsert']),
-      lastOpinion: '',
-      ...payload,
-    })
-  }
-  upsertLocal(row)
-  return row
-}
 
 export async function submitProductApproval({ action = 'create', product, before = null }) {
   await loadApprovals()

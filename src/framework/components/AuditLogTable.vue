@@ -23,6 +23,9 @@
       :page-size="10"
       :empty-text="emptyText"
     >
+      <template #actions>
+        <button class="btn" type="button" @click="exportExcel('操作日志')">导出 Excel</button>
+      </template>
       <template #toolbar>
         <div class="summary-line">
           <span>日志记录 <strong>{{ summary.total }}</strong> 条</span>
@@ -92,6 +95,7 @@ import ProModal from './ProModal.vue'
 import StatusTag from './StatusTag.vue'
 import { formatDateTime } from '../utils/datetime.js'
 import { mock, paginateRows } from '../../apps/demo/mock.js'
+import { exportExcel } from '../utils/export.js'
 
 defineProps({
   title: { type: String, default: '操作日志' },

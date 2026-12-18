@@ -11,6 +11,7 @@
       empty-text="暂无优惠券"
     >
       <template #actions>
+      <button class="btn" type="button" @click="exportExcel('优惠券')">导出 Excel</button>
         <button class="btn btn-primary" type="button" @click="openEditor()">新建优惠券</button>
       </template>
       <template #cell-name="{ row }">
@@ -117,6 +118,7 @@ import UnitInput from '../../../framework/components/UnitInput.vue'
 import { showToast } from '../../../framework/utils/toast.js'
 import { formatMoney } from '../../../framework/utils/money.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const couponTypes = ['满减券', '立减券', '折扣券']

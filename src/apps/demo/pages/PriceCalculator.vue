@@ -10,12 +10,12 @@
       <div class="calculator-body">
         <div class="calculator-inputs">
           <div class="form-item"><label class="form-label">价格行</label><ProSelect v-model="calculator.target" class="form-control"><option v-for="item in targets" :key="item.value" :value="item.value">{{ item.label }}</option></ProSelect></div>
-          <div class="form-item"><label class="form-label">规格克重</label><UnitInput v-model="calculator.grams" unit="g" :min="0.01" :step="0.01" /></div>
+          <div class="form-item"><label class="form-label">规格克重</label><UnitInput v-model="calculator.grams" unit="克" :min="0.01" :step="0.01" /></div>
         </div>
         <div v-if="quote" class="calculation">
-          <div><span>金价金额</span><strong>¥{{ money(calc.baseTotal) }}</strong><small>{{ money(liveGold.price) }} × {{ calcGrams }}g</small></div>
-          <div><span>金价溢价</span><strong>+ ¥{{ money(calc.premiumTotal) }}</strong><small>{{ money(quote.premiumUnit) }} 元/g · 对比入库成本</small></div>
-          <div><span>工费</span><strong>+ ¥{{ money(calc.craftTotal) }}</strong><small>{{ money(side.craftFee) }} 元/g{{ side.pricingMethod === 'fixed' ? ' · 固定价行' : '' }}</small></div>
+          <div><span>金价金额</span><strong>¥{{ money(calc.baseTotal) }}</strong><small>{{ money(liveGold.price) }} × {{ calcGrams }}克</small></div>
+          <div><span>金价溢价</span><strong>+ ¥{{ money(calc.premiumTotal) }}</strong><small>{{ money(quote.premiumUnit) }} 元/克 · 对比入库成本</small></div>
+          <div><span>工费</span><strong>+ ¥{{ money(calc.craftTotal) }}</strong><small>{{ money(side.craftFee) }} 元/克</small></div>
           <div><span>电商服务费</span><strong>+ ¥{{ money(side.ecom) }}</strong><small>元/件 · {{ side.useCostEcom ? '取销售成本科目' : '本规格单独设定' }}</small></div>
           <div><span>IT 服务费</span><strong>+ ¥{{ money(side.it) }}</strong><small>元/件 · {{ side.useCostIt ? '取销售成本科目' : '本规格单独设定' }}</small></div>
           <div><span>税费</span><strong>+ ¥{{ money(calc.taxTotal) }}</strong><small>{{ percent(side.taxRate) }} · 按税前合计计提</small></div>

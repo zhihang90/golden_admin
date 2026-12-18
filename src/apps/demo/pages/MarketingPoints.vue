@@ -61,6 +61,9 @@
       :page-size="10"
       empty-text="暂无积分流水"
     >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('积分记录')">导出 Excel</button>
+    </template>
       <template #cell-member="{ row }">
         <div class="goods-cell"><span>{{ row.memberName }}</span><span class="goods-sku">{{ row.phone }}</span></div>
       </template>
@@ -116,6 +119,7 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const tabs = [
   { label: '规则设置', value: 'rules' },

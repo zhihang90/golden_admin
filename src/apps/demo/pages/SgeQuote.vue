@@ -202,6 +202,7 @@
     <section class="card">
       <div class="card-head tabs-head">
         <StatusTabs v-model="activeTab" :tabs="tabs" />
+        <button class="btn btn-sm" type="button" @click="exportExcel(activeTab === 'order' ? '委托记录' : activeTab === 'trade' ? '成交记录' : '入库记录')">导出 Excel</button>
       </div>
       <div class="card-body table-body">
         <div v-if="activeTab === 'order'" class="filter-bar">
@@ -225,10 +226,14 @@
         <ProTable
           v-if="activeTab === 'order'"
           :columns="orderColumns"
-          :data="filteredOrders"
-          :show-pager="false"
+          :data="pagedOrders"
+          :page="orderPager.page"
+          :page-size="orderPager.size"
+          :total="filteredOrders.length"
           :column-setting="false"
           empty-text="今日暂无委托"
+          @update:page="orderPager.page = $event"
+          @update:page-size="orderPager.size = $event; orderPager.page = 1"
         >
           <template #cell-price="{ row }">
             <span :class="{ 'text-muted': !row.price }">{{ row.price ? money(row.price) : '市价' }}</span>
@@ -256,10 +261,14 @@
         <ProTable
           v-else-if="activeTab === 'trade'"
           :columns="tradeColumns"
-          :data="trades"
-          :show-pager="false"
+          :data="pagedTrades"
+          :page="tradePager.page"
+          :page-size="tradePager.size"
+          :total="trades.length"
           :column-setting="false"
           empty-text="今日暂无成交"
+          @update:page="tradePager.page = $event"
+          @update:page-size="tradePager.size = $event; tradePager.page = 1"
         >
           <template #cell-direction="{ value }">
             <span class="dir-text" :class="value === '买入' ? 'is-buy' : 'is-sell'">{{ value }}</span>
@@ -273,10 +282,14 @@
         <ProTable
           v-else
           :columns="stockColumns"
-          :data="stockIns"
-          :show-pager="false"
+          :data="pagedStockIns"
+          :page="stockPager.page"
+          :page-size="stockPager.size"
+          :total="stockIns.length"
           :column-setting="false"
           empty-text="暂无入库记录"
+          @update:page="stockPager.page = $event"
+          @update:page-size="stockPager.size = $event; stockPager.page = 1"
         >
           <template #cell-grams="{ value }">{{ money(value, { maxDigits: 0 }) }}</template>
           <template #cell-status="{ value }">
@@ -339,6 +352,7 @@ import UnitInput from '../../../framework/components/UnitInput.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 import { mock } from '../mock.js'
 
 /* ---------- 常量 ---------- */
@@ -475,6 +489,19 @@ function resetOrderFilters() {
   orderFilters.status = ''
   orderFilters.direction = ''
 }
+
+/* ---------- 委托 / 成交 / 入库表格分页 ---------- */
+const orderPager = reactive({ page: 1, size: 10 })
+const tradePager = reactive({ page: 1, size: 10 })
+const stockPager = reactive({ page: 1, size: 10 })
+function pagedRows(rows, pager) {
+  const start = (pager.page - 1) * pager.size
+  return rows.slice(start, start + pager.size)
+}
+const pagedOrders = computed(() => pagedRows(filteredOrders.value, orderPager))
+const pagedTrades = computed(() => pagedRows(trades.value, tradePager))
+const pagedStockIns = computed(() => pagedRows(stockIns.value, stockPager))
+watch(orderFilters, () => { orderPager.page = 1 })
 
 const tabs = computed(() => [
   { value: 'order', label: '今日委托', count: filteredOrders.value.length },
@@ -1128,6 +1155,10 @@ td.volume {
 .tabs-head {
   padding-top: 0;
   padding-bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
 }
 .table-body {
   padding-top: 0;

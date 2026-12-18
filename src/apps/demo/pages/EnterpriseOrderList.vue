@@ -9,11 +9,14 @@
     :page-size="10"
     empty-text="暂无企业订单"
   >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('企业订单')">导出 Excel</button>
+    </template>
     <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
     <template #cell-enterpriseName="{ row }">
       <div class="goods-cell"><span>{{ row.enterpriseName }}</span><span class="sub">{{ row.contact }} · {{ row.phone }}</span></div>
     </template>
-    <template #cell-grams="{ value }"><strong>{{ value }}g</strong></template>
+    <template #cell-grams="{ value }"><strong>{{ value }}克</strong></template>
     <template #cell-totalAmount="{ value }"><strong class="price">¥{{ money(value) }}</strong></template>
     <template #cell-status="{ value }"><StatusTag :status="value" /></template>
     <template #cell-createdAt="{ value }">{{ formatDateTime(value) }}</template>
@@ -34,9 +37,9 @@
         <h3>订单信息</h3>
         <div class="desc-grid">
           <div class="desc-item"><span class="desc-label">商品</span><span class="desc-value">{{ detail.goodsName }}</span></div>
-          <div class="desc-item"><span class="desc-label">克重</span><span class="desc-value">{{ detail.grams }}g</span></div>
-          <div class="desc-item"><span class="desc-label">锁价单价</span><span class="desc-value">¥{{ money(detail.unitPrice) }}/g</span></div>
-          <div class="desc-item"><span class="desc-label">工费</span><span class="desc-value">¥{{ money(detail.laborFee) }}/g</span></div>
+          <div class="desc-item"><span class="desc-label">克重</span><span class="desc-value">{{ detail.grams }}克</span></div>
+          <div class="desc-item"><span class="desc-label">锁价单价</span><span class="desc-value">¥{{ money(detail.unitPrice) }}/克</span></div>
+          <div class="desc-item"><span class="desc-label">工费</span><span class="desc-value">¥{{ money(detail.laborFee) }}/克</span></div>
           <div class="desc-item"><span class="desc-label">应付金额</span><span class="desc-value">¥{{ money(detail.totalAmount) }}</span></div>
           <div class="desc-item"><span class="desc-label">下单时间</span><span class="desc-value">{{ formatDateTime(detail.createdAt) }}</span></div>
         </div>
@@ -79,6 +82,7 @@ import StatusTag from '../../../framework/components/StatusTag.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const router = useRouter()
 const listRef = ref(null)

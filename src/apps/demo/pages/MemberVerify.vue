@@ -12,6 +12,9 @@
       :page-size="20"
       empty-text="暂无符合条件的实名核验记录"
     >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('个人客户认证')">导出 Excel</button>
+    </template>
       <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
       <template #cell-memberId="{ value }"><span class="mono">{{ value }}</span></template>
       <template #cell-phone="{ value }">{{ value }}</template>
@@ -98,6 +101,7 @@ import StatusTabs from '../../../framework/components/StatusTabs.vue'
 import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const router = useRouter()
 const route = useRoute()

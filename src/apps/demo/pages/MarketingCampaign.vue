@@ -24,6 +24,7 @@
       empty-text="暂无活动"
     >
       <template #actions>
+      <button class="btn" type="button" @click="exportExcel('营销活动')">导出 Excel</button>
         <button class="btn btn-primary" type="button" @click="openEditor()">新建活动</button>
       </template>
       <template #cell-name="{ row }">
@@ -116,6 +117,7 @@ import ListPage from '../../../framework/page-templates/ListPage.vue'
 import ProModal from '../../../framework/components/ProModal.vue'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const campaignTypes = ['满赠', '直降', '秒杀', '新人礼']

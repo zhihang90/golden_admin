@@ -10,6 +10,9 @@
       :page-size="10"
       empty-text="暂无充值单"
     >
+    <template #actions>
+      <button class="btn" type="button" @click="exportExcel('充值订单')">导出 Excel</button>
+    </template>
       <template #cell-id="{ value }"><span class="mono">{{ value }}</span></template>
       <template #cell-memberName="{ row }">
         <div class="goods-cell"><span>{{ row.memberName }}</span><span class="sub">{{ row.phone }}</span></div>
@@ -76,6 +79,7 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { formatMoney as money } from '../../../framework/utils/money.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const listRef = ref(null)
 const statuses = ['待付款', '确认中', '成功', '失败', '已关闭']

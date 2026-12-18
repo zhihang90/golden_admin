@@ -9,6 +9,7 @@
     empty-text="暂无符合条件的协议"
   >
     <template #actions>
+      <button class="btn" type="button" @click="exportExcel('协议文案')">导出 Excel</button>
       <button v-permission="'agreement:edit'" class="btn btn-primary" type="button" @click="openCreate">新建协议</button>
     </template>
 
@@ -208,6 +209,7 @@ import { formatDate, formatDateTime } from '../../../framework/utils/datetime.js
 import { isEmptyHtml, toHtml } from '../../../framework/utils/richText.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const TYPE_OPTIONS = ['用户协议', '隐私政策', '业务规则']
 const PLATFORM_OPTIONS = ['用户端小程序', '管理端', '全平台']

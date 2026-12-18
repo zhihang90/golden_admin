@@ -9,6 +9,7 @@
     empty-text="暂无符合条件的字典"
   >
     <template #actions>
+      <button class="btn" type="button" @click="exportExcel('基础数据')">导出 Excel</button>
       <button v-permission="'dict:edit'" class="btn btn-primary" type="button" @click="openCreate">新增字典</button>
     </template>
 
@@ -153,6 +154,7 @@ import { formatDateTime } from '../../../framework/utils/datetime.js'
 import { showToast } from '../../../framework/utils/toast.js'
 import { useAuth } from '../../../framework/permission/auth.js'
 import { mock, paginateRows } from '../mock.js'
+import { exportExcel } from '../../../framework/utils/export.js'
 
 const { hasPermission } = useAuth()
 const canEdit = computed(() => hasPermission('dict:edit'))

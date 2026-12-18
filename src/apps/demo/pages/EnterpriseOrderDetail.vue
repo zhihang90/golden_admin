@@ -19,9 +19,9 @@
         <h3>订单信息</h3>
         <div class="desc-grid">
           <div class="desc-item"><span class="desc-label">商品</span><span class="desc-value">{{ order.goodsName }}</span></div>
-          <div class="desc-item"><span class="desc-label">克重</span><span class="desc-value">{{ order.grams }}g</span></div>
-          <div class="desc-item"><span class="desc-label">锁价单价</span><span class="desc-value">¥{{ money(order.unitPrice) }}/g</span></div>
-          <div class="desc-item"><span class="desc-label">工费</span><span class="desc-value">¥{{ money(order.laborFee) }}/g</span></div>
+          <div class="desc-item"><span class="desc-label">克重</span><span class="desc-value">{{ order.grams }}克</span></div>
+          <div class="desc-item"><span class="desc-label">锁价单价</span><span class="desc-value">¥{{ money(order.unitPrice) }}/克</span></div>
+          <div class="desc-item"><span class="desc-label">工费</span><span class="desc-value">¥{{ money(order.laborFee) }}/克</span></div>
           <div class="desc-item"><span class="desc-label">应付金额</span><span class="desc-value price">¥{{ money(order.totalAmount) }}</span></div>
           <div class="desc-item"><span class="desc-label">统一社会信用代码</span><span class="desc-value mono">{{ order.creditCode }}</span></div>
           <div class="desc-item"><span class="desc-label">联系人</span><span class="desc-value">{{ order.contact }} · {{ order.phone }}</span></div>
@@ -58,7 +58,7 @@
         <div v-if="verifications.length" class="verify-list">
           <div v-for="item in verifications" :key="item.id" class="verify-row">
             <div><strong>{{ item.store }}</strong><span>{{ item.operator }} · {{ formatDateTime(item.verifiedAt) }}</span></div>
-            <span>{{ item.grams }}g</span>
+            <span>{{ item.grams }}克</span>
             <StatusTag :status="item.status" />
             <span v-if="item.misReason" class="mis">{{ item.misReason }}</span>
           </div>

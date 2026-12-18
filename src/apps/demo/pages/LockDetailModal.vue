@@ -10,7 +10,7 @@
           <span class="mono">{{ row.orderNo }}</span>
           <span>{{ row.customerName }}</span>
           <span class="v-right">{{ row.pieces }} 件</span>
-          <span class="v-right">{{ row.lockedGrams }} g</span>
+          <span class="v-right">{{ row.lockedGrams }} 克</span>
           <span class="v-right">¥{{ money(row.lockPrice) }}</span>
           <span>{{ formatDateTime(row.lockedAt) }}</span>
         </div>
